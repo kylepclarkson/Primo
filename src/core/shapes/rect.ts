@@ -17,7 +17,12 @@ export const rect = defineShape<RectGeometry>({
   schema: z.strictObject({ width: length(), height: length(), rx: length() }),
   tools: [
     { id: "rect", label: "Rectangle", shortcut: "r" },
-    { id: "rounded-rect", label: "Rounded rectangle", defaults: { rx: 12 } },
+    {
+      id: "rounded-rect",
+      label: "Rounded rectangle",
+      icon: "M8 6h8a4 4 0 014 4v4a4 4 0 01-4 4H8a4 4 0 01-4-4v-4a4 4 0 014-4z",
+      defaults: { rx: 12 },
+    },
   ],
   fixedAspect: false,
   example: () => ({ width: 80, height: 50, rx: 0 }),

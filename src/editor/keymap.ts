@@ -1,0 +1,105 @@
+import type { ToolInfo } from "./tools";
+
+/** Something a shortcut can do. */
+export type EditorAction =
+  | { type: "tool"; tool: string }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "delete" }
+  | { type: "selectAll" }
+  | { type: "escape" }
+  | { type: "nudge"; dx: number; dy: number }
+  | { type: "zoomIn" }
+  | { type: "zoomOut" }
+  | { type: "zoomFit" };
+
+/** The parts of a KeyboardEvent the keymap reads. */
+export interface KeyInput {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}
+
+/** Arrow keys move the selection 1 unit, or 10 with Shift. */
+export const NUDGE = 1;
+export const NUDGE_LARGE = 10;
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/**
+ * The action for a key press, or null. Ctrl and Cmd are treated alike, so the
+ * same shortcuts work on every platform. Tool keys come from the tool list
+ * (V for select, plus each registry tool's `shortcut`).
+ */
+export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): EditorAction | null {
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+
+  if (mod) {
+    if (e.altKey) return null;
+    if (key === "z") return { type: e.shiftKey ? "redo" : "undo" };
+    if (key === "y" && !e.shiftKey) return { type: "redo" };
+    if (key === "a" && !e.shiftKey) return { type: "selectAll" };
+    if (key === "=" || key === "+") return { type: "zoomIn" };
+    if (key === "-" || key === "_") return { type: "zoomOut" };
+    if (key === "0") return { type: "zoomFit" };
+    return null;
+  }
+
+  if (key in ARROWS && !e.altKey) {
+    const step = e.shiftKey ? NUDGE_LARGE : NUDGE;
+    const [x, y] = ARROWS[key];
+    return { type: "nudge", dx: x * step, dy: y * step };
+  }
+  if (key === "Delete" || key === "Backspace") return { type: "delete" };
+  if (key === "Escape") return { type: "escape" };
+  if (e.altKey || e.shiftKey) return null;
+
+  const tool = tools.find((t) => t.shortcut === key);
+  return tool ? { type: "tool", tool: tool.id } : null;
+}
+
+/** Keys a focused control (slider, checkbox, button, …) uses itself. */
+const CONTROL_KEYS = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Delete",
+  "Backspace",
+]);
+
+/**
+ * True if the focused element should get this key instead of the editor:
+ * any key while typing in a field, and arrows, Delete and Backspace on any
+ * other form control (an arrow on the opacity slider changes the opacity, it
+ * doesn't nudge the shape).
+ */
+export function controlOwnsKey(target: EventTarget | null, key: string): boolean {
+  if (isTypingTarget(target)) return true;
+  if (!CONTROL_KEYS.has(key)) return false;
+  return (
+    typeof HTMLElement !== "undefined" &&
+    (target instanceof HTMLInputElement ||
+      target instanceof HTMLButtonElement ||
+      target instanceof HTMLSelectElement)
+  );
+}
+
+/** True if a key event comes from a place that handles its own typing (inputs, selects, …). */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  if (!(target instanceof HTMLInputElement)) return false;
+  return !["button", "checkbox", "radio", "range", "color", "submit", "reset"].includes(
+    target.type,
+  );
+}

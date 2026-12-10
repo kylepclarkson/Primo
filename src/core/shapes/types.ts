@@ -25,6 +25,8 @@ export interface ShapeTool<G> {
   label: string;
   /** Single-key shortcut, if any. */
   shortcut?: string;
+  /** Toolbar icon (24×24 path data), when it should differ from the shape's own. */
+  icon?: string;
   /** Geometry values merged over the result of `fromDrag` (e.g. a corner radius). */
   defaults?: Partial<G>;
 }

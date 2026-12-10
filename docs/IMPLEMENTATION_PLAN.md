@@ -106,19 +106,22 @@ src/
       migrate.ts      # version chain v1 -> vN
       project-file.ts # serializeProject / parseProject -> Result<Document>
   store/
-    document-store.ts # zustand + immer + zundo: { doc } + actions
-    ui-store.ts       # selection, tool, zoom, draft, mode (edit | preview) — not undoable
+    document-store.ts # zustand + zundo: { doc }, apply(recipe), gestures, undo/redo
+    ui-store.ts       # selection, tool, zoom, draft, mode (edit | preview), grid display — not undoable
     playback-store.ts # time, playing, loop
+    editor-stores.ts  # createEditorStores(): one set of stores per editor (tests make their own)
+    react.tsx         # EditorStoresProvider + useDocument / useUi / usePlayback hooks
     storage.ts        # StorageAdapter + localStorage impl
     autosave.ts       # subscribe -> debounce 500 ms -> storage
   editor/
-    tools/ types.ts select.ts draw.ts pen.ts index.ts
+    tools/ types.ts context.ts select.ts draw.ts pen.ts index.ts
     pointer.ts        # client -> artboard coordinates
     keymap.ts         # shortcut table
+    commands.ts       # runAction: shortcuts and toolbar buttons share one implementation
   components/
     BrowserOnlyEditor.tsx  Editor.tsx
-    canvas/   Canvas.tsx SceneView.tsx SvgNodeView.tsx SelectionOverlay.tsx Handles.tsx GridOverlay.tsx PenOverlay.tsx
-    panels/   Toolbar.tsx LayersPanel.tsx Inspector.tsx ArtboardSettings.tsx ProjectMenu.tsx ExportDialog.tsx
+    canvas/   Canvas.tsx SceneView.tsx SvgNodeView.tsx overlays.tsx (grid, hit, selection, draft) Handles.tsx PenOverlay.tsx
+    panels/   Toolbar.tsx LayersPanel.tsx Inspector.tsx ArtboardSettings.tsx fields.tsx ProjectMenu.tsx ExportDialog.tsx
     timeline/ Timeline.tsx TrackRow.tsx KeyframeMarker.tsx TimingForm.tsx EasingEditor.tsx PresetMenu.tsx Transport.tsx
     preview/  useAnimationClock.ts
 scripts/
@@ -279,8 +282,10 @@ shape through the same contract checks.
 - **Edit mode vs. preview mode.** In edit mode an app-only rule (`[data-mode=edit] * { animation: none !important }`)
   shows the static pose, so handles always match what you see. Play or scrub switches to preview mode, which hides the handles.
   Any pointer down on the canvas, or switching tools, returns to edit mode.
-- Shortcuts: V (select), R, O, P (pen), Delete, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, Ctrl/Cmd+G, Shift+Ctrl/Cmd+G, Ctrl/Cmd+D,
+- Shortcuts: V (select), R, O, L, P (pen), Delete or Backspace, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z or Ctrl/Cmd+Y,
+  Ctrl/Cmd+A (select all), Esc, Ctrl/Cmd+= / − / 0 (zoom in, out, fit), Ctrl/Cmd+G, Shift+Ctrl/Cmd+G, Ctrl/Cmd+D,
   arrow keys to nudge (Shift for ×10), `]` and `[` to move a layer up or down, Space to play or pause.
+  Shortcuts are ignored while typing in a text or number field.
 
 ### 5.3 Layers
 
@@ -562,8 +567,8 @@ that inlines each SVG and links its CSS).
 - [x] The `prefers-reduced-motion` block is on by default and can be switched off with an emitter option.
 - [x] Output is deterministic, with numbers rounded to 3 decimal places.
 - [x] Presets are pure functions that return valid, sorted tracks and timing.
-- [ ] **Cross-browser gate passed (see Manual testing),** or the fallback (a single composed `transform` per node) has been
-      adopted and recorded in §11.
+- [x] **Cross-browser gate passed (see Manual testing),** or a fallback has been adopted and recorded in §11.
+      Passed in Chrome, Firefox and Safari with no fallback (decision 9).
 
 **Automated tests**
 
@@ -597,15 +602,15 @@ overlay; zoom (fit, in, out); keymap; undo and redo; the edit-mode rule that tur
 
 **Completion criteria**
 
-- [ ] Every primitive tool draws its shape. Shift constrains to square or circle, snap works, and Alt temporarily disables snap.
-- [ ] Click, Shift-click and drag-to-move work for single and multiple selections.
-- [ ] Fill, stroke, stroke width, opacity and each shape's own parameters can be edited in the Inspector.
-- [ ] Each drag or slider gesture is exactly one undo step. Undo and redo work from the buttons and from the keyboard, and
+- [x] Every primitive tool draws its shape. Shift constrains to square or circle, snap works, and Alt temporarily disables snap.
+- [x] Click, Shift-click and drag-to-move work for single and multiple selections.
+- [x] Fill, stroke, stroke width, opacity and each shape's own parameters can be edited in the Inspector.
+- [x] Each drag or slider gesture is exactly one undo step. Undo and redo work from the buttons and from the keyboard, and
       selection, tool and zoom changes never enter the history.
-- [ ] After undo, the selection no longer contains deleted nodes.
-- [ ] Resizing the artboard changes the exported `viewBox`.
-- [ ] Pointer positions stay accurate at every zoom level and window size.
-- [ ] SceneView's markup is identical to `serializeSvg` output.
+- [x] After undo, the selection no longer contains deleted nodes.
+- [x] Resizing the artboard changes the exported `viewBox`.
+- [x] Pointer positions stay accurate at every zoom level and window size.
+- [x] SceneView's markup is identical to `serializeSvg` output.
 
 **Automated tests**
 
@@ -830,8 +835,35 @@ switching between edit and preview mode.
    - Animated opacity is the keyframe value × the node's static opacity.
    - Colors must match a safe pattern (hex, rgb/hsl, named, `none`, `currentcolor`). Anything else is rejected, not
      escaped. The CSS header comment names only the project id, never the document name.
-   - Pre-checked in headless Chromium 153 (`static-pose-plus-animation`, `preset-draw-on`). Firefox and Safari are
-     still part of the manual gate. Fallback if one fails: a third wrapper `<g>` per animated node.
+   - Cross-browser gate: pre-checked in headless Chromium 153 (`static-pose-plus-animation`, `preset-draw-on`), then
+     passed in the manual check in Chrome, Firefox and Safari after PR #2 merged. No fallback was needed. (Had one failed,
+     the fallback was a third wrapper `<g>` per animated node, which replaced the plan's original idea of one composed
+     `transform` per node.)
+
+10. **Editor shell (M4):**
+    - **Stores** are made by `createEditorStores()` and passed through React context, not module singletons, so every test
+      gets fresh ones. The document store takes pure recipes (`apply(doc => tree.op(doc, …))`) rather than one action per
+      operation, so new `core` operations need no store changes.
+    - **Gestures:** `beginGesture` saves the starting document and pauses history; `endGesture` resumes it and records that
+      one starting state, if the document changed. `cancelGesture` restores it. Undo or redo mid-gesture commits it first.
+      Inspector fields are gestures from focus to blur, and sliders from pointer down to up, so typing "120" is one step.
+      A pointer down on the canvas blurs the focused field first, closing its step before the canvas starts its own.
+    - **Selection pruning** lives in the UI store: it watches the document and drops ids that no longer exist, which covers
+      undo, redo and delete alike.
+    - **Draw tools:** a click without a drag adds a default-size shape (the shape's `example()`, plus the tool's defaults)
+      centered on the click. Shift-click on a node toggles it in the selection. Esc cancels a drag in progress; otherwise
+      it leaves a draw tool, then clears the selection.
+    - **Locked or hidden nodes can't be selected on the canvas** (listed in M5's criteria; it fell out of M4's hit testing).
+    - **Hit area for unfilled shapes:** an editor-only overlay above the scene gives each unfilled shape a 12px invisible
+      stroke with the same `data-node-id`. Trade-off: within that band a line wins over a shape painted above it. Revisit if it
+      gets in the way.
+    - **Inspector extras:** X, Y and rotation for any single node, and width and height (one size field for fixed-aspect
+      shapes) through the shape's `resize`, so stroke width is unaffected. Colors accept anything export accepts; invalid
+      text is never applied. Artboard and grid settings go through `core/model/settings.ts` (`setArtboard`, `setGrid`).
+    - **Grid** display is a UI setting (`showGrid`), separate from the document's snap setting, and the grid hides itself when
+      its lines would be under 6px apart on screen.
+    - **Parity test** compares element trees (tags, attributes, text) rather than raw strings, because React writes
+      `<rect></rect>` where the serializer writes `<rect/>`. It includes values that need rounding.
 
 ### Open
 

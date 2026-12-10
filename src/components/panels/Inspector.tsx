@@ -1,0 +1,165 @@
+"use client";
+
+import { normalizeDegrees } from "@/core/geometry/matrix";
+import { updateNode, type NodePatch } from "@/core/model/tree";
+import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
+import { shapes } from "@/core/shapes";
+import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { ArtboardSettings } from "./ArtboardSettings";
+import { ColorField, NumberField, RangeField, Section } from "./fields";
+
+/** Largest shape size the size fields accept. */
+const SIZE_MAX = 10000;
+const STROKE_WIDTH_MAX = 200;
+
+/** Apply `patch(node)` to each node, as one document change. */
+const patchNodes = (
+  doc: PrimoDocument,
+  ids: readonly NodeId[],
+  patch: (node: SceneNode) => NodePatch | null,
+): PrimoDocument =>
+  ids.reduce((d, id) => {
+    const p = patch(d.nodes[id]);
+    return p ? updateNode(d, id, p) : d;
+  }, doc);
+
+/**
+ * Edits the selection: position and rotation for one node, size and the
+ * shape's own parameters for one shape, and style for every selected shape.
+ * With nothing selected it shows the artboard settings.
+ */
+export function Inspector() {
+  const selection = useUi((s) => s.selection);
+  const nodes = useDocument((s) => s.doc.nodes);
+  const selected = selection.map((id) => nodes[id]).filter((n): n is SceneNode => !!n);
+
+  if (selected.length === 0) return <ArtboardSettings />;
+  const shapeNodes = selected.filter((n): n is ShapeNode => n.kind === "shape");
+  const single = selected.length === 1 ? selected[0] : null;
+
+  return (
+    <>
+      <p className="truncate font-medium" title={single?.name}>
+        {single ? single.name : `${selected.length} selected`}
+      </p>
+      {single && <TransformSection node={single} />}
+      {single?.kind === "shape" && <ShapeSection node={single} />}
+      {shapeNodes.length > 0 && <StyleSection nodes={shapeNodes} />}
+    </>
+  );
+}
+
+function useApply() {
+  const { documents } = useEditorStores();
+  return (recipe: (doc: PrimoDocument) => PrimoDocument) => documents.getState().apply(recipe);
+}
+
+function TransformSection({ node }: { node: SceneNode }) {
+  const apply = useApply();
+  const set = (patch: Partial<SceneNode["transform"]>) =>
+    apply((d) =>
+      updateNode(d, node.id, { transform: { ...d.nodes[node.id].transform, ...patch } }),
+    );
+  const t = node.transform;
+  return (
+    <Section title="Position">
+      <NumberField label="X" value={t.x} onChange={(x) => set({ x })} />
+      <NumberField label="Y" value={t.y} onChange={(y) => set({ y })} />
+      <NumberField
+        label="Rotation"
+        value={t.rotation}
+        suffix="°"
+        onChange={(r) => set({ rotation: normalizeDegrees(r) })}
+      />
+    </Section>
+  );
+}
+
+function ShapeSection({ node }: { node: ShapeNode }) {
+  const apply = useApply();
+  const def = shapes.get(node.shape);
+  const box = def.bounds(node.geometry);
+  /** Apply a geometry change only if the shape's schema accepts it. */
+  const setGeometry = (geometry: unknown) => {
+    if (!def.schema.safeParse(geometry).success) return;
+    apply((d) => updateNode(d, node.id, { geometry }));
+  };
+  const resize = (width: number, height: number) =>
+    setGeometry(def.resize(node.geometry, width, height));
+  const g = node.geometry as Record<string, number>;
+
+  return (
+    <Section title={def.label}>
+      {def.fixedAspect ? (
+        <NumberField
+          label="Size"
+          value={box.width}
+          min={0.001}
+          max={SIZE_MAX}
+          onChange={(s) => resize(s, s)}
+        />
+      ) : (
+        <>
+          <NumberField
+            label="Width"
+            value={box.width}
+            min={0}
+            max={SIZE_MAX}
+            onChange={(w) => resize(w, box.height)}
+          />
+          <NumberField
+            label="Height"
+            value={box.height}
+            min={0}
+            max={SIZE_MAX}
+            onChange={(h) => resize(box.width, h)}
+          />
+        </>
+      )}
+      {def.params.map((field) => (
+        <NumberField
+          key={field.key}
+          label={field.label}
+          value={g[field.key]}
+          min={field.min}
+          max={field.max}
+          step={field.step}
+          integer={field.integer}
+          onChange={(v) => setGeometry({ ...g, [field.key]: v })}
+        />
+      ))}
+    </Section>
+  );
+}
+
+function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
+  const apply = useApply();
+  const ids = nodes.map((n) => n.id);
+  const style = nodes[0].style;
+  const set = (patch: Partial<Style>) =>
+    apply((d) => patchNodes(d, ids, (n) => (n.kind === "shape" ? { style: patch } : null)));
+
+  return (
+    <Section title={nodes.length > 1 ? `Style (${nodes.length} shapes)` : "Style"}>
+      <ColorField label="Fill" value={style.fill} onChange={(fill) => set({ fill })} />
+      <ColorField label="Stroke" value={style.stroke} onChange={(stroke) => set({ stroke })} />
+      <NumberField
+        label="Stroke width"
+        value={style.strokeWidth}
+        min={0}
+        max={STROKE_WIDTH_MAX}
+        step={0.5}
+        onChange={(strokeWidth) => set({ strokeWidth })}
+      />
+      <RangeField
+        label="Opacity"
+        value={style.opacity}
+        min={0}
+        max={1}
+        step={0.01}
+        format={(v) => `${Math.round(v * 100)}%`}
+        onChange={(opacity) => set({ opacity })}
+      />
+    </Section>
+  );
+}

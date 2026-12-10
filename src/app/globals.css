@@ -40,3 +40,18 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/*
+ * Edit mode shows every node's resting pose, so what you see always matches
+ * the selection outlines and handles. App-only: never part of an export.
+ */
+.primo-canvas[data-mode="edit"] * {
+  animation: none !important;
+}
+
+/* Shown behind a transparent artboard. */
+.primo-checkerboard {
+  background-color: #ffffff;
+  background-image: conic-gradient(#e4e4e7 25%, transparent 0 50%, #e4e4e7 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
