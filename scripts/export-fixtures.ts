@@ -6,14 +6,18 @@
  *   examples/index.html                              — every fixture inlined, its CSS linked
  *   examples/no-css.html                             — the same SVGs with no CSS (resting frames)
  *
+ * It also copies them to `public/examples/` (git-ignored), so the dev server
+ * serves them at http://localhost:3000/examples/index.html.
+ *
  * Usage: pnpm export:fixtures
  */
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { exportProject } from "../src/core/export";
 import { EXPORT_FIXTURES } from "../src/core/export/fixtures";
 
 const OUT = join(process.cwd(), "examples");
+const SERVED = join(process.cwd(), "public", "examples");
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -95,4 +99,8 @@ writeFileSync(
   ),
 );
 
+rmSync(SERVED, { recursive: true, force: true });
+cpSync(OUT, SERVED, { recursive: true });
+
 console.log(`Wrote ${EXPORT_FIXTURES.length} fixtures to ${OUT}`);
+console.log("With `pnpm dev` running, open http://localhost:3000/examples/index.html");

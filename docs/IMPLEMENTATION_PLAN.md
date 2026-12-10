@@ -583,7 +583,8 @@ that inlines each SVG and links its CSS).
 
 **Manual testing (the gate for the rendering strategy)**
 
-Open `examples/index.html` in current Chrome, Firefox and Safari (or WebKit through GNOME Web or Playwright's WebKit if
+Open `examples/index.html` (or, with `pnpm dev` running, http://localhost:3000/examples/index.html after
+`pnpm export:fixtures`) in current Chrome, Firefox and Safari (or WebKit through GNOME Web or Playwright's WebKit if
 no Mac is available). Record the results as a browser matrix in the pull request. Check:
 
 - Every example animates.

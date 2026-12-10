@@ -20,6 +20,9 @@
 # production
 /build
 
+# copy of examples/ served by the dev server (pnpm export:fixtures)
+/public/examples/
+
 # misc
 .DS_Store
 *.pem
