@@ -19,7 +19,9 @@ export function createToolContext(
     selection: () => ui.getState().selection,
     select: (ids) => ui.getState().select(ids),
     setDraft: (draft) => ui.getState().setDraft(draft),
+    setMarquee: (marquee) => ui.getState().setMarquee(marquee),
     setTool: (tool) => ui.getState().setTool(tool),
+    zoom: () => ui.getState().zoom,
     snap(point, event) {
       const { grid } = documents.getState().doc;
       return grid.snap && !event.alt ? snapPoint(point, grid.size) : point;

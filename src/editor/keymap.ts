@@ -11,7 +11,12 @@ export type EditorAction =
   | { type: "nudge"; dx: number; dy: number }
   | { type: "zoomIn" }
   | { type: "zoomOut" }
-  | { type: "zoomFit" };
+  | { type: "zoomFit" }
+  | { type: "group" }
+  | { type: "ungroup" }
+  | { type: "duplicate" }
+  /** Move the selection one layer up (+1, paints over more) or down (−1). */
+  | { type: "layer"; delta: 1 | -1 };
 
 /** The parts of a KeyboardEvent the keymap reads. */
 export interface KeyInput {
@@ -47,6 +52,8 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
     if (key === "z") return { type: e.shiftKey ? "redo" : "undo" };
     if (key === "y" && !e.shiftKey) return { type: "redo" };
     if (key === "a" && !e.shiftKey) return { type: "selectAll" };
+    if (key === "g") return { type: e.shiftKey ? "ungroup" : "group" };
+    if (key === "d" && !e.shiftKey) return { type: "duplicate" };
     if (key === "=" || key === "+") return { type: "zoomIn" };
     if (key === "-" || key === "_") return { type: "zoomOut" };
     if (key === "0") return { type: "zoomFit" };
@@ -61,6 +68,8 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
   if (key === "Delete" || key === "Backspace") return { type: "delete" };
   if (key === "Escape") return { type: "escape" };
   if (e.altKey || e.shiftKey) return null;
+  if (key === "]") return { type: "layer", delta: 1 };
+  if (key === "[") return { type: "layer", delta: -1 };
 
   const tool = tools.find((t) => t.shortcut === key);
   return tool ? { type: "tool", tool: tool.id } : null;

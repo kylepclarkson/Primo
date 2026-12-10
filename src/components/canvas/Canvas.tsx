@@ -1,11 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { createToolContext, createTools, type ToolPointerEvent } from "@/editor/tools";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  createToolContext,
+  createTools,
+  type HandleTarget,
+  type ToolPointerEvent,
+} from "@/editor/tools";
 import { eventToArtboard } from "@/editor/pointer";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { SELECT_TOOL } from "@/store/ui-store";
-import { DraftOverlay, GridOverlay, HitOverlay, SelectionOverlay } from "./overlays";
+import {
+  DraftOverlay,
+  GridOverlay,
+  HandlesOverlay,
+  HitOverlay,
+  MarqueeOverlay,
+  SelectionOverlay,
+} from "./overlays";
 import { SceneView } from "./SceneView";
 
 /** Space kept around the artboard in fit mode (px, total per axis). */
@@ -29,6 +47,8 @@ export function Canvas() {
   const ctx = useMemo(() => createToolContext(stores), [stores]);
   const activeTool = tools.get(tool) ?? tools.get(SELECT_TOOL)!;
   const dragging = useRef(false);
+  /** The node under the last pointer down: a double-click's own target is the captured canvas. */
+  const lastHit = useRef<string | null>(null);
 
   // Fit mode: keep the artboard fitted to the viewport as either changes size.
   useEffect(() => {
@@ -70,8 +90,16 @@ export function Canvas() {
   const toToolEvent = (e: ReactPointerEvent): ToolPointerEvent | null => {
     const point = svg.current && eventToArtboard(svg.current, e);
     if (!point) return null;
-    const hit = (e.target as Element).closest?.("[data-node-id]")?.getAttribute("data-node-id");
-    return { point, shift: e.shiftKey, alt: e.altKey, hit: hit ?? null };
+    const target = e.target as Element;
+    const hit = target.closest?.("[data-node-id]")?.getAttribute("data-node-id");
+    const handle = target.closest?.("[data-handle]")?.getAttribute("data-handle");
+    return {
+      point,
+      shift: e.shiftKey,
+      alt: e.altKey,
+      hit: hit ?? null,
+      handle: (handle as HandleTarget | null | undefined) ?? null,
+    };
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -84,6 +112,7 @@ export function Canvas() {
     stores.ui.getState().setMode("edit");
     e.currentTarget.setPointerCapture(e.pointerId);
     dragging.current = true;
+    lastHit.current = event.hit;
     activeTool.onPointerDown(event, ctx);
   };
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -97,6 +126,14 @@ export function Canvas() {
     const event = toToolEvent(e);
     if (event) activeTool.onPointerUp(event, ctx);
     else activeTool.cancel(ctx);
+  };
+  const onDoubleClick = (e: ReactMouseEvent<SVGSVGElement>) => {
+    const point = svg.current && eventToArtboard(svg.current, e);
+    if (!point || dragging.current) return;
+    activeTool.onDoubleClick?.(
+      { point, shift: e.shiftKey, alt: e.altKey, hit: lastHit.current, handle: null },
+      ctx,
+    );
   };
   const onPointerCancel = () => {
     if (!dragging.current) return;
@@ -116,7 +153,7 @@ export function Canvas() {
           aria-label="Artboard"
           aria-roledescription="drawing canvas"
           data-mode={mode}
-          className={`primo-canvas m-auto shrink-0 overflow-hidden text-foreground shadow-sm ${
+          className={`primo-canvas m-auto shrink-0 overflow-visible text-foreground shadow-sm ${
             background === null ? "primo-checkerboard" : ""
           } ${tool === SELECT_TOOL ? "cursor-default" : "cursor-crosshair"}`}
           style={{ touchAction: "none" }}
@@ -124,6 +161,9 @@ export function Canvas() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
+          onDoubleClick={onDoubleClick}
+          // Shift+press would otherwise extend the page's text selection.
+          onMouseDown={(e) => e.preventDefault()}
           onLostPointerCapture={onPointerCancel}
         >
           <SceneView />
@@ -131,6 +171,8 @@ export function Canvas() {
           <HitOverlay />
           <SelectionOverlay />
           <DraftOverlay />
+          <MarqueeOverlay />
+          <HandlesOverlay />
         </svg>
       </div>
     </div>

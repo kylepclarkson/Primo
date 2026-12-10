@@ -5,8 +5,12 @@ import type { RegisteredTool } from "@/core/shapes/registry";
 import { SELECT_TOOL, type Draft } from "@/store/ui-store";
 import type { Tool, ToolContext } from "./types";
 
-/** A drag shorter than this (artboard units, on both axes) counts as a click. */
+/** A drag shorter than this on screen (CSS pixels, on both axes) counts as a click. */
 export const CLICK_SLOP = 2;
+
+/** True if the pointer moved less than `CLICK_SLOP` screen pixels between two artboard points. */
+export const withinClickSlop = (a: Vec2, b: Vec2, zoom: number): boolean =>
+  Math.abs(b.x - a.x) * zoom < CLICK_SLOP && Math.abs(b.y - a.y) * zoom < CLICK_SLOP;
 
 /**
  * The shape for a drag from `start` to `end`: geometry from the shape's
@@ -50,10 +54,8 @@ function draftFromClick(registered: RegisteredTool, ctx: ToolContext, at: Vec2):
 export function createDrawTool(registered: RegisteredTool): Tool {
   let start: Vec2 | null = null;
 
-  const isClick = (end: Vec2) =>
-    start !== null &&
-    Math.abs(end.x - start.x) < CLICK_SLOP &&
-    Math.abs(end.y - start.y) < CLICK_SLOP;
+  const isClick = (end: Vec2, ctx: ToolContext) =>
+    start !== null && withinClickSlop(start, end, ctx.zoom());
 
   return {
     id: registered.tool.id,
@@ -65,13 +67,15 @@ export function createDrawTool(registered: RegisteredTool): Tool {
     onPointerMove(event, ctx) {
       if (!start) return;
       const end = ctx.snap(event.point, event);
-      ctx.setDraft(isClick(end) ? null : draftFromDrag(registered, ctx, start, end, event.shift));
+      ctx.setDraft(
+        isClick(end, ctx) ? null : draftFromDrag(registered, ctx, start, end, event.shift),
+      );
     },
 
     onPointerUp(event, ctx) {
       if (!start) return;
       const end = ctx.snap(event.point, event);
-      const draft = isClick(end)
+      const draft = isClick(end, ctx)
         ? draftFromClick(registered, ctx, start)
         : draftFromDrag(registered, ctx, start, end, event.shift);
       start = null;

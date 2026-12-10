@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import { apply } from "@/core/geometry/matrix";
+import { worldMatrix } from "@/core/model/selectors";
 import { addNode } from "@/core/model/tree";
 import { createShapeNode } from "@/core/model/defaults";
-import { emptyDoc, withShape } from "@/core/testing";
+import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { updateNode } from "@/core/model/tree";
 import { createEditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
@@ -45,6 +47,11 @@ describe("resolveShortcut", () => {
     ["+", { metaKey: true, shiftKey: true }, { type: "zoomIn" }],
     ["-", { ctrlKey: true }, { type: "zoomOut" }],
     ["0", { ctrlKey: true }, { type: "zoomFit" }],
+    ["g", { ctrlKey: true }, { type: "group" }],
+    ["G", { metaKey: true, shiftKey: true }, { type: "ungroup" }],
+    ["d", { metaKey: true }, { type: "duplicate" }],
+    ["]", {}, { type: "layer", delta: 1 }],
+    ["[", {}, { type: "layer", delta: -1 }],
   ] as const)("%s %o → %o", (k, mods, expected) => {
     expect(resolve(k, mods)).toEqual(expected);
   });
@@ -57,6 +64,8 @@ describe("resolveShortcut", () => {
     ["z", { ctrlKey: true, altKey: true }],
     ["ArrowLeft", { altKey: true }],
     ["y", { ctrlKey: true, shiftKey: true }],
+    ["d", { ctrlKey: true, shiftKey: true }],
+    ["]", { altKey: true }],
   ] as const)("%s %o does nothing", (k, mods) => {
     expect(resolve(k, mods)).toBeNull();
   });
@@ -166,5 +175,101 @@ describe("runAction", () => {
     expect(stores.ui.getState().zoom).toBe(0.75);
     runAction({ type: "zoomFit" }, stores);
     expect(stores.ui.getState().zoomToFit).toBe(true);
+  });
+
+  it("groups the selection as one undo step, selecting the new group", () => {
+    const stores = setup();
+    const world = (id: string) =>
+      apply(worldMatrix(stores.documents.getState().doc, id), { x: 0, y: 0 });
+    const before = [world("a"), world("b")];
+    stores.ui.getState().select(["a", "b"]);
+    expect(runAction({ type: "group" }, stores)).toBe(true);
+    const doc = stores.documents.getState().doc;
+    const [groupId] = stores.ui.getState().selection;
+    expect(doc.nodes[groupId]).toMatchObject({ kind: "group", children: ["a", "b"] });
+    expect(doc.root).toEqual([groupId, "c"]);
+    expect([world("a"), world("b")]).toEqual(before);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  it("ungroups, selecting the children; asks first when the group is animated", () => {
+    let doc = withGroup(emptyDoc(), "g", { transform: { x: 50, rotation: 30 } });
+    doc = withShape(doc, "x", { parent: "g" });
+    doc = withShape(doc, "y", { parent: "g" });
+    doc = withShape(doc, "z");
+    const animated = updateNode(doc, "g", {
+      animation: {
+        ...doc.nodes.g.animation,
+        tracks: [{ prop: "opacity", keyframes: [{ id: "k0", offset: 0, value: 1 }] }],
+      },
+    });
+
+    const plain = createEditorStores(doc);
+    plain.ui.getState().select(["g", "z"]);
+    const never = () => {
+      throw new Error("should not ask");
+    };
+    runAction({ type: "ungroup" }, plain, { confirm: never });
+    expect(plain.documents.getState().doc.root).toEqual(["x", "y", "z"]);
+    expect(plain.ui.getState().selection).toEqual(["z", "x", "y"]);
+
+    const stores = createEditorStores(animated);
+    stores.ui.getState().select(["g"]);
+    const asked: string[] = [];
+    runAction({ type: "ungroup" }, stores, { confirm: (m) => (asked.push(m), false) });
+    expect(asked[0]).toContain('"Group"');
+    expect(stores.documents.getState().doc.nodes.g).toBeDefined();
+    runAction({ type: "ungroup" }, stores, { confirm: () => true });
+    expect(stores.documents.getState().doc.nodes.g).toBeUndefined();
+    expect(stores.ui.getState().selection).toEqual(["x", "y"]);
+  });
+
+  it("ungroup does nothing without a selected group", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a"]);
+    expect(runAction({ type: "ungroup" }, stores)).toBe(false);
+  });
+
+  it("duplicates with new ids and a small offset, selecting the copies", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a"]);
+    runAction({ type: "duplicate" }, stores);
+    const doc = stores.documents.getState().doc;
+    const [copy] = stores.ui.getState().selection;
+    expect(copy).not.toBe("a");
+    expect(doc.root).toEqual(["a", copy, "b", "c"]);
+    expect(doc.nodes[copy].transform).toMatchObject({ x: 20, y: 20 });
+    expect(doc.nodes[copy].name).toBe(`${doc.nodes.a.name} copy`);
+  });
+
+  it("moves the selection a layer up or down", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a"]);
+    runAction({ type: "layer", delta: 1 }, stores);
+    expect(stores.documents.getState().doc.root).toEqual(["b", "a", "c"]);
+    runAction({ type: "layer", delta: -1 }, stores);
+    expect(stores.documents.getState().doc.root).toEqual(["a", "b", "c"]);
+  });
+
+  it("group, duplicate and layer moves need a selection", () => {
+    const stores = setup();
+    for (const type of ["group", "duplicate"] as const) {
+      expect(runAction({ type }, stores)).toBe(false);
+    }
+    expect(runAction({ type: "layer", delta: 1 }, stores)).toBe(false);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  it("ungrouping a group with a selected group inside it never selects a deleted id", () => {
+    let doc = withGroup(emptyDoc(), "outer");
+    doc = withGroup(doc, "inner", { parent: "outer" });
+    doc = withShape(doc, "x", { parent: "inner" });
+    doc = withShape(doc, "y", { parent: "outer" });
+    const stores = createEditorStores(doc);
+    stores.ui.getState().select(["outer", "inner"]);
+    runAction({ type: "ungroup" }, stores);
+    const after = stores.documents.getState().doc;
+    expect(after.root).toEqual(["x", "y"]);
+    expect(stores.ui.getState().selection).toEqual(["y", "x"]);
   });
 });

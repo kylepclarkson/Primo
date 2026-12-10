@@ -8,6 +8,7 @@ import type { EditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider, useEditorStores } from "@/store/react";
 import { Canvas } from "./canvas/Canvas";
 import { Inspector } from "./panels/Inspector";
+import { LayersPanel } from "./panels/LayersPanel";
 import { Toolbar } from "./panels/Toolbar";
 
 /** The editor. Pass `stores` to start from a given state (tests); otherwise it starts empty. */
@@ -20,9 +21,8 @@ export function Editor({ stores }: { stores?: EditorStores }) {
           <Toolbar />
         </header>
 
-        <aside aria-label="Layers" className="bg-panel p-3">
-          <h2 className="mb-2 font-medium">Layers</h2>
-          <p className="text-muted">The layers panel arrives in M5.</p>
+        <aside aria-label="Layers" className="min-h-0 bg-panel p-3">
+          <LayersPanel />
         </aside>
 
         <main aria-label="Canvas" className="min-h-0 min-w-0 overflow-hidden bg-background">

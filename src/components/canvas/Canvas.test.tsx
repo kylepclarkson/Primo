@@ -7,7 +7,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { updateNode } from "@/core/model/tree";
-import { emptyDoc, withShape } from "@/core/testing";
+import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider } from "@/store/react";
 import { SELECT_TOOL } from "@/store/ui-store";
@@ -170,5 +170,96 @@ describe("<Canvas />", () => {
       stores.ui.getState().setShowGrid(false);
     });
     expect(artboard.querySelector('[data-overlay="grid"]')).toBeNull();
+  });
+
+  /** A 100×60 rectangle centered at (100, 100), rotated 90°. */
+  const rotatedRect = () =>
+    updateNode(withShape(emptyDoc(), "r", { transform: { x: 100, y: 100, rotation: 90 } }), "r", {
+      geometry: { width: 100, height: 60, rx: 0 },
+    });
+
+  it("shows 8 handles and a rotate knob for a single selection, the same size at every zoom", () => {
+    const { stores, artboard } = setup(rotatedRect());
+    const handles = () => artboard.querySelectorAll('[data-overlay="handles"] [data-handle]');
+    expect(handles()).toHaveLength(0);
+    act(() => stores.ui.getState().select(["r"]));
+    expect([...handles()].map((h) => h.getAttribute("data-handle"))).toEqual([
+      "rotate",
+      ...["n", "ne", "e", "se", "s", "sw", "w", "nw"],
+    ]);
+    act(() => stores.ui.getState().setZoom(2));
+    const e = artboard.querySelector('[data-handle="e"]')!;
+    expect(e.getAttribute("width")).toBe("4"); // 8px on screen at 200%
+    // Rotated 90°: the east handle sits below the center and resizes vertically.
+    expect([Number(e.getAttribute("x")) + 2, Number(e.getAttribute("y")) + 2]).toEqual([100, 150]);
+    expect((e as SVGElement).style.cursor).toBe("ns-resize");
+    act(() => stores.ui.getState().setZoom(0.5));
+    expect(artboard.querySelector('[data-handle="e"]')!.getAttribute("width")).toBe("16");
+  });
+
+  it("hides handles for multiple, locked or preview-mode selections", () => {
+    const doc = withShape(rotatedRect(), "s", { transform: { x: 300 } });
+    const { stores, artboard } = setup(doc);
+    const count = () => artboard.querySelectorAll("[data-handle]").length;
+    act(() => stores.ui.getState().select(["r", "s"]));
+    expect(count()).toBe(0);
+    act(() => stores.ui.getState().select(["r"]));
+    expect(count()).toBe(9);
+    act(() => stores.ui.getState().setMode("preview"));
+    expect(count()).toBe(0);
+    act(() => {
+      stores.ui.getState().setMode("edit");
+      stores.documents.getState().apply((d) => updateNode(d, "r", { locked: true }));
+    });
+    expect(count()).toBe(0);
+  });
+
+  it("dragging a handle resizes the shape; dragging the knob rotates it", () => {
+    const { stores, artboard, drag, doc } = setup(rotatedRect());
+    act(() => stores.ui.getState().select(["r"]));
+    drag(artboard.querySelector('[data-handle="e"]')!, [100, 150], [100, 170]);
+    const r = doc().nodes.r;
+    expect(r.kind === "shape" && r.geometry).toMatchObject({ width: 120, height: 60 });
+    expect(r.transform).toMatchObject({ x: 100, y: 110 });
+
+    const knob = artboard.querySelector('[data-handle="rotate"]')!;
+    drag(knob, [Number(knob.getAttribute("cx")), Number(knob.getAttribute("cy"))], [100, 0]);
+    expect(doc().nodes.r.transform.rotation).toBeCloseTo(0);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(2);
+  });
+
+  it("dragging on empty canvas shows a marquee and selects what it touches", () => {
+    const { stores, artboard, pointer } = setup(rotatedRect());
+    pointer("pointerDown", artboard, [0, 0]);
+    pointer("pointerMove", artboard, [90, 90]);
+    expect(artboard.querySelector('[data-overlay="marquee"]')?.getAttribute("width")).toBe("90");
+    expect(stores.ui.getState().selection).toEqual(["r"]);
+    pointer("pointerUp", artboard, [90, 90]);
+    expect(artboard.querySelector('[data-overlay="marquee"]')).toBeNull();
+  });
+
+  it("double-click enters a group, using the node under the first press", () => {
+    let doc = withGroup(emptyDoc(), "g");
+    doc = withShape(doc, "a", { parent: "g", transform: { x: 50, y: 50 } });
+    const { stores, artboard, pointer } = setup(doc);
+    const shape = artboard.querySelector('[data-node-id="a"]')!;
+    pointer("pointerDown", shape, [50, 50]);
+    pointer("pointerUp", artboard, [50, 50]);
+    expect(stores.ui.getState().selection).toEqual(["g"]);
+    // With pointer capture, the double-click itself targets the canvas.
+    fireEvent.doubleClick(artboard, at(50, 50));
+    expect(stores.ui.getState().selection).toEqual(["a"]);
+  });
+
+  it("clips the draft preview to the artboard, like the finished shape", () => {
+    const { stores, artboard, pointer } = setup();
+    act(() => stores.ui.getState().setTool("rect"));
+    pointer("pointerDown", artboard, [350, 250]);
+    pointer("pointerMove", artboard, [500, 400]);
+    const draft = artboard.querySelector('[data-overlay="draft"]')!;
+    const clip = draft.getAttribute("clip-path")!.match(/url\(#(.+)\)/)![1];
+    const rect = draft.querySelector(`clipPath[id="${clip}"] rect`)!;
+    expect([rect.getAttribute("width"), rect.getAttribute("height")]).toEqual(["400", "300"]);
+    pointer("pointerUp", artboard, [500, 400]);
   });
 });

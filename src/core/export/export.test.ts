@@ -3,7 +3,7 @@ import { applyPreset, getPreset } from "../animation/presets";
 import { createDocument, createShapeNode, defaultTiming } from "../model/defaults";
 import { rect } from "../shapes/rect";
 import { createShapeRegistry } from "../shapes/registry";
-import { addNode, updateNode } from "../model/tree";
+import { addNode, moveNode, shiftZMany, updateNode } from "../model/tree";
 import type { PrimoDocument } from "../model/types";
 import { emptyDoc, withGroup, withShape } from "../testing";
 import { buildIR, emitCss, exportProject, ExportError, fileBaseFor, serializeSvg } from ".";
@@ -158,6 +158,20 @@ describe("element structure", () => {
       .svg.children.slice(1)
       .map((g) => g.children[0].tag);
     expect(tags).toEqual(["rect", "circle", "polygon"]);
+  });
+
+  it("follows a reorder and a move into a group", () => {
+    let doc = withShape(withShape(withShape(emptyDoc(), "a"), "b", { shape: "circle" }), "c", {
+      shape: "star",
+    });
+    const tags = (d: PrimoDocument) =>
+      serializeSvg(buildIR(d).svg).match(/<(rect|circle|polygon)/g);
+    doc = shiftZMany(doc, ["a"], 1);
+    expect(tags(doc)).toEqual(["<circle", "<rect", "<polygon"]);
+    doc = withGroup(doc, "g");
+    doc = moveNode(doc, "c", "g", 0);
+    doc = moveNode(doc, "g", null, 0);
+    expect(tags(doc)).toEqual(["<polygon", "<circle", "<rect"]);
   });
 
   it("draws the background first and omits it when null", () => {

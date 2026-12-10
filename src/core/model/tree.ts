@@ -197,6 +197,29 @@ export function shiftZ(doc: PrimoDocument, id: NodeId, delta: number): PrimoDocu
   return index === list.indexOf(id) ? doc : reorder(doc, id, index);
 }
 
+/**
+ * Move several nodes one place up (+1) or down (−1) within their own lists.
+ * Selected neighbours move together: a node blocked by the end of its list,
+ * or by a selected node that couldn't move, stays put, so the selection
+ * never reorders among itself.
+ */
+export function shiftZMany(
+  doc: PrimoDocument,
+  ids: readonly NodeId[],
+  delta: 1 | -1,
+): PrimoDocument {
+  const selected = new Set(topLevelSelection(doc, ids));
+  const ordered = byDrawOrder(doc, [...selected]);
+  if (delta > 0) ordered.reverse();
+  return ordered.reduce((d, id) => {
+    const { parent } = d.nodes[id];
+    const list = parent === null ? d.root : getGroup(d, parent).children;
+    const j = list.indexOf(id) + delta;
+    if (j < 0 || j >= list.length || selected.has(list[j])) return d;
+    return reorder(d, id, j);
+  }, doc);
+}
+
 export interface GroupOptions {
   id?: NodeId;
   name?: string;
