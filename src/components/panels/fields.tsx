@@ -1,0 +1,316 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { safeColor } from "@/core/export/format";
+import { round3 } from "@/core/geometry/num";
+import { useEditorStores } from "@/store/react";
+
+/**
+ * Handlers that make every change made through one control a single undo
+ * step: the gesture starts when the control gets focus (or the pointer goes
+ * down on it) and ends when it loses focus (or the pointer comes up).
+ */
+export function useGestureProps() {
+  const { documents } = useEditorStores();
+  /** Whether this control opened the current gesture (only then may it close it). */
+  const open = useRef(false);
+  const end = useCallback(() => {
+    if (!open.current) return;
+    open.current = false;
+    documents.getState().endGesture();
+  }, [documents]);
+  const begin = () => {
+    if (open.current) return;
+    open.current = true;
+    documents.getState().beginGesture();
+  };
+  // A control removed while focused gets no blur (e.g. its shape was deleted):
+  // close its gesture so history doesn't stay paused.
+  useEffect(() => end, [end]);
+  return {
+    onFocus: begin,
+    onBlur: end,
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      begin();
+      // The pointer may be released anywhere, not just over the control. If the
+      // control still has focus afterwards, its blur ends the gesture instead.
+      const target = e.currentTarget;
+      window.addEventListener(
+        "pointerup",
+        () => {
+          if (document.activeElement !== target) end();
+        },
+        { once: true },
+      );
+    },
+  };
+}
+
+const inputClass =
+  "w-full min-w-0 rounded border border-border bg-background px-1.5 py-0.5 text-foreground " +
+  "focus:outline-2 focus:outline-accent disabled:opacity-50";
+
+function Row({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[6rem_1fr] items-center gap-2">
+      <label htmlFor={htmlFor} className="truncate text-muted">
+        {label}
+      </label>
+      <div className="flex min-w-0 items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * The `min` to give the browser. Its arrow buttons step from `min`, so a `min`
+ * that isn't a multiple of `step` (0.001 with step 1) would step 100 to
+ * 99.001. Such a `min` is left off; `NumberField` still enforces it.
+ */
+export function stepBase(min: number | undefined, step: number): number | undefined {
+  if (min === undefined) return undefined;
+  const steps = min / step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9 ? min : undefined;
+}
+
+/**
+ * A number input. It keeps what you type while you type, and reports a value
+ * only when the text is a number within range; otherwise it shows the stored
+ * value again when you leave it.
+ */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  integer = false,
+  suffix,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  integer?: boolean;
+  suffix?: string;
+}) {
+  const id = useId();
+  const gesture = useGestureProps();
+  const shown = String(round3(value));
+  const stepSize = integer ? 1 : step;
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  const accept = (raw: string): number | null => {
+    if (raw.trim() === "") return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return null;
+    if (integer && !Number.isInteger(n)) return null;
+    if ((min !== undefined && n < min) || (max !== undefined && n > max)) return null;
+    return n;
+  };
+
+  return (
+    <Row label={label} htmlFor={id}>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        className={inputClass}
+        value={editing ? text : shown}
+        min={stepBase(min, stepSize)}
+        max={max}
+        step={stepSize}
+        aria-invalid={editing && accept(text) === null}
+        onFocus={() => {
+          setEditing(true);
+          setText(shown);
+          gesture.onFocus();
+        }}
+        onBlur={() => {
+          setEditing(false);
+          gesture.onBlur();
+        }}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = accept(e.target.value);
+          if (n !== null && n !== value) onChange(n);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+      {suffix && <span className="text-muted">{suffix}</span>}
+    </Row>
+  );
+}
+
+/** A slider with its value shown beside it. Each drag is one undo step. */
+export function RangeField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  format = (v) => String(round3(v)),
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  format?: (value: number) => string;
+}) {
+  const id = useId();
+  const gesture = useGestureProps();
+  return (
+    <Row label={label} htmlFor={id}>
+      <input
+        id={id}
+        type="range"
+        className="min-w-0 flex-1 accent-accent"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        {...gesture}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      <output htmlFor={id} className="w-10 text-right tabular-nums">
+        {format(value)}
+      </output>
+    </Row>
+  );
+}
+
+const isValidColor = (value: string): boolean => {
+  try {
+    safeColor(value, "color");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** `#rgb` / `#rrggbb` to `#rrggbb`, or null for anything a color swatch can't show. */
+export function swatchValue(color: string): string | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return null;
+  const hex = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
+  return `#${hex.toLowerCase()}`;
+}
+
+/**
+ * A color: a swatch that opens the system picker, plus a text box that takes
+ * any color export accepts (hex, rgb(), hsl(), a name, or "none").
+ */
+export function ColorField({
+  label,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const gesture = useGestureProps();
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false);
+  const swatch = swatchValue(value);
+
+  return (
+    <Row label={label} htmlFor={id}>
+      <input
+        type="color"
+        aria-label={`${label} swatch`}
+        className="h-6 w-8 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0 disabled:cursor-default"
+        value={swatch ?? "#000000"}
+        disabled={disabled}
+        onFocus={gesture.onFocus}
+        onBlur={gesture.onBlur}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <input
+        id={id}
+        type="text"
+        spellCheck={false}
+        className={`${inputClass} font-mono text-xs`}
+        value={editing ? text : value}
+        disabled={disabled}
+        aria-invalid={editing && !isValidColor(text)}
+        onFocus={() => {
+          setEditing(true);
+          setText(value);
+          gesture.onFocus();
+        }}
+        onBlur={() => {
+          setEditing(false);
+          gesture.onBlur();
+        }}
+        onChange={(e) => {
+          setText(e.target.value);
+          const next = e.target.value.trim();
+          if (isValidColor(next) && next !== value) onChange(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </Row>
+  );
+}
+
+export function CheckboxField({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <Row label={label} htmlFor={id}>
+      <input
+        id={id}
+        type="checkbox"
+        className="accent-accent"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </Row>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5 border-b border-border pb-3 last:border-b-0">
+      <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
+      {children}
+    </section>
+  );
+}
