@@ -1,0 +1,56 @@
+/* Primo export: primo-edited */
+
+.primo-edited-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-edited-n0-translate, primo-edited-n0-opacity, primo-edited-n0-rotate, primo-edited-n0-fill;
+  animation-duration: 1200ms;
+  animation-delay: 300ms;
+  animation-timing-function: ease-out;
+  animation-iteration-count: 2;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-edited-n0-translate {
+  0% {
+    translate: -60px 0px;
+  }
+  100% {
+    translate: 0px 0px;
+  }
+}
+
+@keyframes primo-edited-n0-opacity {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes primo-edited-n0-rotate {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  100% {
+    rotate: 180deg;
+  }
+}
+
+@keyframes primo-edited-n0-fill {
+  50% {
+    fill: #ec4899;
+  }
+  100% {
+    fill: #ec4899;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-edited-n0 {
+    animation: none;
+  }
+}

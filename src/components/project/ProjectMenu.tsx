@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { createDocument, isBlankDocument } from "@/core/model/defaults";
 import { PROJECT_NAME_MAX, setName } from "@/core/model/settings";
 import type { PrimoDocument } from "@/core/model/types";
@@ -13,10 +13,8 @@ import {
 } from "@/core/persistence/project-file";
 import { PROJECT_FILE_EXTENSION } from "@/core/brand";
 import { useDocument, useEditorStores } from "@/store/react";
+import { menuItemClass as menuItem, menuPopupClass, useDismiss } from "../ui/menu";
 import { downloadFile } from "./download";
-
-const menuItem =
-  "block w-full rounded px-3 py-1.5 text-left text-foreground hover:bg-background focus:bg-background focus:outline-none";
 
 /** Things the menu needs from the browser. Tests pass their own. */
 export interface ProjectMenuEnv {
@@ -32,7 +30,7 @@ const REPLACE_MESSAGE = "Replace the current project? It is only saved in this b
  * this one as `<name>.primo.json`.
  */
 export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
-  const { documents, ui } = useEditorStores();
+  const { documents, ui, playback } = useEditorStores();
   const name = useDocument((s) => s.doc.name);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
@@ -42,30 +40,17 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const confirm = env.confirm ?? ((message: string) => window.confirm(message));
   const download = env.download ?? downloadFile;
 
-  // Close on a click outside, or Esc.
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!menu.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointer);
-    window.addEventListener("keydown", onKey, { capture: true });
-    return () => {
-      window.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("keydown", onKey, { capture: true });
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, menu, close);
 
   /** Swap in another project: ask first unless the current one is still blank. */
   const replaceWith = (doc: PrimoDocument): boolean => {
     if (!isBlankDocument(documents.getState().doc) && !confirm(REPLACE_MESSAGE)) return false;
     documents.getState().reset(doc);
+    // Playback belongs to the old project too (its length override, the playhead).
+    playback.getState().reset();
     const view = ui.getState();
+    view.setMode("edit");
     // Messages about the old project no longer apply.
     view.dismissNotice();
     view.select([]);
@@ -149,11 +134,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
         Project ▾
       </button>
       {open && (
-        <div
-          role="menu"
-          aria-label="Project"
-          className="absolute top-full left-0 z-20 mt-1 w-56 rounded-md border border-border bg-panel p-1 shadow-lg"
-        >
+        <div role="menu" aria-label="Project" className={`${menuPopupClass} top-full left-0 mt-1`}>
           <button type="button" role="menuitem" className={menuItem} onClick={newProject}>
             New project
           </button>

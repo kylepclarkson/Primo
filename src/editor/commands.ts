@@ -3,6 +3,7 @@ import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { EditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
 import type { EditorAction } from "./keymap";
+import { togglePlay } from "./animation";
 import { movableNodes, moveBy } from "./tools/select";
 
 /** Things commands need from outside the stores. Tests pass their own. */
@@ -29,9 +30,10 @@ export function animatedGroups(doc: PrimoDocument, ids: readonly NodeId[]): Node
  */
 export function runAction(
   action: EditorAction,
-  { documents, ui }: EditorStores,
+  stores: EditorStores,
   env: CommandEnv = {},
 ): boolean {
+  const { documents, ui } = stores;
   const docs = documents.getState();
   const view = ui.getState();
   const selection = view.selection.filter((id) => id in docs.doc.nodes);
@@ -121,6 +123,9 @@ export function runAction(
       view.select(copies);
       return true;
     }
+    case "togglePlay":
+      togglePlay(stores);
+      return true;
     case "layer": {
       if (selection.length === 0) return false;
       docs.apply((doc) => shiftZMany(doc, selection, action.delta));

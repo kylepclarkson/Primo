@@ -700,12 +700,12 @@ switching between edit and preview mode.
 
 **Completion criteria**
 
-- [ ] A keyframe can be added at the playhead with the property's current value, and edited, dragged (one undo step) and deleted.
-- [ ] Every timing field (duration, delay, iterations, direction, fill-mode, easing) is reflected in the export.
-- [ ] Every preset can be applied to shapes. For groups, only transform and opacity presets and tracks are offered.
-- [ ] Play, pause, loop and scrub use the browser's real CSS animations: pause, then set `currentTime`.
-- [ ] Changing the animation while it's playing restarts the browser's animations; the clock re-syncs to the stored playhead time without jumping.
-- [ ] Edit mode shows the resting pose (a fade-in shape is visible while you edit), and Preview mode hides the handles.
+- [x] A keyframe can be added at the playhead with the property's current value, and edited, dragged (one undo step) and deleted.
+- [x] Every timing field (duration, delay, iterations, direction, fill-mode, easing) is reflected in the export.
+- [x] Every preset can be applied to shapes. For groups, only transform and opacity presets and tracks are offered.
+- [x] Play, pause, loop and scrub use the browser's real CSS animations: pause, then set `currentTime`.
+- [x] Changing the animation while it's playing restarts the browser's animations; the clock re-syncs to the stored playhead time without jumping.
+- [x] Edit mode shows the resting pose (a fade-in shape is visible while you edit), and Preview mode hides the handles.
       Space toggles play.
 
 **Automated tests**
@@ -729,6 +729,10 @@ switching between edit and preview mode.
 ### M8: Pen tool and vertex editing
 
 **Scope:** the pen tool and vertex editing for `path` shapes.
+
+Design the `path` geometry to support cubic Bézier segments, several subpaths (separate pieces and holes) and a fill
+rule from the start, even if the pen tool draws one straight-edged subpath at first. Combining shapes (issue #5, after
+M9) needs all three, and settling the format here means it changes once.
 
 **Completion criteria**
 
@@ -919,6 +923,43 @@ switching between edit and preview mode.
     - **Project name** is edited in the toolbar (one undo step); a blank name becomes "Untitled". It names the exported
       files.
     - **Two tabs:** last write wins, documented in the README. Syncing tabs is out of scope.
+
+13. **Animation editing (M7):**
+    - **Where things live.** Pure sampling in `core/animation/sample.ts` (easing curves solved like the browser,
+      `offsetAtTime` for delay, iterations and direction, `valueAt` with CSS's implicit 0% and 100% stops, and
+      `timelineLength`). Commands in `editor/animation.ts`. The clock is plain code in `editor/animation-clock.ts`
+      (tested with fake `Animation` objects); `useAnimationClock` only wires it to the canvas.
+    - **The clock** drives the canvas's real CSS animations. Paused: `pause()`, then `currentTime = playhead`. Playing:
+      `play()`, then the seek (in that order, so a finished animation isn't rewound to 0), and the playhead follows the
+      wall clock (`performance.now()`), not one animation's `currentTime`, which stops when that animation ends. Any
+      document change re-syncs after React commits, so editing while playing doesn't jump. At the end it loops or stops.
+    - **A new keyframe holds the current value** at the playhead (computed with the same math as the browser, colors
+      blended in sRGB with premultiplied alpha; `none` and `currentcolor` switch half-way, as CSS's discrete animation
+      does), so adding one never changes the picture. On an existing keyframe it only selects it (of two at one spot,
+      an instant jump, the later one), so a jump is never flattened. The playhead maps to an offset within the node's
+      current iteration, following its delay and direction.
+    - **Markers show the first iteration**, in its direction (mirrored for `reverse` and `alternate-reverse`), over a
+      shaded span from delay to delay + duration; dragging maps the pointer to that iteration (clamped to 0–100%). Each
+      drag is one undo step. The Inspector only takes delays of 0 or more: a negative delay would put keyframes before
+      the timeline's start. (Files with one still load and export.)
+    - **Timing and the selected keyframe are edited in the Inspector**, which has room for the easing curve; the
+      timeline stays a compact row per property. Presets and timing are shared by all of a node's tracks, as in the
+      export (one `animation` per node).
+    - **Timeline length** is not saved in the document: an override lives in the playback store for the session, and is
+      cleared (with the playhead and playback) when the project is replaced. The playhead is pulled back inside when the
+      timeline gets shorter.
+    - **Only the playhead, its slider and the time readout follow playback** frame by frame; the ruler's ticks and the
+      rows don't re-render. Undo steps opened by drags (keyframes, curve handles) close on pointer up, lost capture or
+      unmount.
+    - **Space** plays and pauses everywhere except text fields and focused controls that use it (buttons, checkboxes),
+      but a focused keyframe marker passes it on, since one is usually focused after a drag.
+    - **Preview mode** hides the handles and the selection outline: both follow the resting pose.
+    - **The timeline panel resizes and collapses.** Its height (96 px up to the window's height minus 160 px for the
+      canvas) and collapsed state live in the UI store, so they last for the session but aren't saved. The top edge is a
+      focusable separator: drag, ↑/↓ (Shift for larger steps), Home/End, Enter or double-click to collapse. Collapsed,
+      the header row (transport, presets) stays usable.
+    - **Custom curves** keep y within −0.5 to 1.5, so the handles stay on the graph; x is clamped to 0–1 as CSS
+      requires.
 
 ### Open
 

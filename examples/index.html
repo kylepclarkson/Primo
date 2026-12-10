@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="nested-groups.css">
 <link rel="stylesheet" href="draw-every-shape.css">
 <link rel="stylesheet" href="hidden-and-z-order.css">
+<link rel="stylesheet" href="edited-timeline.css">
 </head>
 <body>
 <h1>Primo export fixtures</h1>
@@ -344,6 +345,22 @@ them. Check each item in current Chrome, Firefox and Safari (or WebKit). Also:</
   </g>
   <g transform="translate(150 80)">
     <polygon points="0,-35 10.816,-11.957 35,-8.262 17.5,9.674 21.631,35 0,23.043 -21.631,35 -17.5,9.674 -35,-8.262 -10.816,-11.957" fill="#10b981" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+</svg>
+</section>
+<section id="edited-timeline">
+<h2>A preset, then edited on the timeline</h2>
+<p><code>edited-timeline.svg</code> + <code>edited-timeline.css</code></p>
+<ul>
+  <li>For 0.3 s nothing shows: the first frame (invisible, 60 px to the left) holds during the delay.</li>
+  <li>Then an amber star slides in and fades in while spinning half a turn with a slight overshoot, turning pink half-way.</li>
+  <li>It then plays back in reverse and stays on that frame: invisible again, to the left.</li>
+</ul>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160" class="primo-edited" role="img">
+  <title>Edited timeline</title>
+  <rect width="240" height="160" fill="#f8fafc"/>
+  <g transform="translate(120 80)">
+    <polygon class="primo-edited-n0" points="0,-35 10.816,-11.957 35,-8.262 17.5,9.674 21.631,35 0,23.043 -21.631,35 -17.5,9.674 -35,-8.262 -10.816,-11.957" fill="#f59e0b" stroke="#1e1b4b" stroke-width="2"/>
   </g>
 </svg>
 </section>

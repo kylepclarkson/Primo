@@ -1,0 +1,99 @@
+/**
+ * Animation commands the timeline and the Inspector share. Each one is a
+ * single undo step.
+ */
+import { applyPreset, getPreset, type PresetTarget } from "@/core/animation/presets";
+import { effectiveLength, nodeValueAt, offsetAtTime } from "@/core/animation/sample";
+import { keyframeAt, removeKeyframe, setValueAt } from "@/core/animation/tracks";
+import type { AnimProp } from "@/core/animation/types";
+import { newNodeId, type IdGenerator } from "@/core/model/ids";
+import { updateNode } from "@/core/model/tree";
+import type { NodeId, SceneNode } from "@/core/model/types";
+import { shapes } from "@/core/shapes";
+import type { EditorStores } from "@/store/editor-stores";
+import type { KeyframeRef } from "@/store/ui-store";
+
+/** What the presets need to know about a node. */
+export const presetTarget = (node: SceneNode): PresetTarget => ({
+  kind: node.kind,
+  supportsDraw: node.kind === "shape" && shapes.get(node.shape).supportsDraw,
+});
+
+/**
+ * Add a keyframe for `prop` at the playhead, holding the value the property
+ * has there now (so adding one never changes what you see). If a keyframe is
+ * already at that spot, it is selected instead. Returns its id.
+ */
+export function addKeyframeAtPlayhead(
+  { documents, ui, playback }: EditorStores,
+  nodeId: NodeId,
+  prop: AnimProp,
+  newId: IdGenerator = newNodeId,
+): string | null {
+  const node = documents.getState().doc.nodes[nodeId];
+  if (!node) return null;
+  const time = playback.getState().time;
+  const offset = offsetAtTime(node.animation.timing, time);
+  const existing = keyframeAt(node.animation, prop, offset);
+  if (existing) {
+    // Leave it as it is (it may be half of an instant jump): just select it.
+    ui.getState().selectKeyframe({ nodeId, prop, id: existing.id });
+    return existing.id;
+  }
+  const value = nodeValueAt(node, prop, time);
+  const result = setValueAt(node.animation, prop, offset, value, newId());
+  documents.getState().apply((doc) => updateNode(doc, nodeId, { animation: result.animation }));
+  ui.getState().selectKeyframe({ nodeId, prop, id: result.id });
+  return result.id;
+}
+
+export function deleteKeyframe({ documents, ui }: EditorStores, ref: KeyframeRef): void {
+  documents.getState().apply((doc) => {
+    const node = doc.nodes[ref.nodeId];
+    if (!node) return doc;
+    return updateNode(doc, ref.nodeId, {
+      animation: removeKeyframe(node.animation, ref.prop, ref.id),
+    });
+  });
+  const selected = ui.getState().keyframe;
+  if (selected?.id === ref.id) ui.getState().selectKeyframe(null);
+}
+
+/** Apply a preset to a node. Its tracks replace the node's tracks for the same properties. */
+export function applyPresetTo(
+  { documents, ui }: EditorStores,
+  nodeId: NodeId,
+  presetId: string,
+  newId: IdGenerator = newNodeId,
+): void {
+  const preset = getPreset(presetId);
+  documents.getState().apply((doc) => {
+    const node = doc.nodes[nodeId];
+    if (!node) return doc;
+    return updateNode(doc, nodeId, {
+      animation: applyPreset(node.animation, preset, presetTarget(node), newId),
+    });
+  });
+  ui.getState().selectKeyframe(null);
+}
+
+/** Space: play from the playhead (or from the start, if it's at the end), or pause. */
+export function togglePlay({ documents, ui, playback }: EditorStores): void {
+  const state = playback.getState();
+  if (state.playing) {
+    state.setPlaying(false);
+    return;
+  }
+  const length = effectiveLength(documents.getState().doc, state.lengthOverride);
+  if (state.time >= length) state.setTime(0);
+  ui.getState().setMode("preview");
+  state.setPlaying(true);
+}
+
+/** Move the playhead (pausing playback) and show that frame. */
+export function scrubTo({ ui, playback }: EditorStores, time: number): void {
+  ui.getState().setMode("preview");
+  const state = playback.getState();
+  if (state.playing) state.setPlaying(false);
+  state.setTime(time);
+}
