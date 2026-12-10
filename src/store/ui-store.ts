@@ -12,6 +12,16 @@ export const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] as const
 export const MIN_ZOOM = ZOOM_STEPS[0];
 export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1];
 
+/** A message shown over the canvas until dismissed. */
+export interface Notice {
+  kind: "info" | "error";
+  message: string;
+  /** An optional button next to the message. */
+  action?: { label: string; run(): void };
+  /** Runs when the notice goes away (dismissed, or replaced along with the project). */
+  onDismiss?(): void;
+}
+
 /** A shape being drawn, shown on the canvas but not yet in the document. */
 export interface Draft {
   shape: string;
@@ -34,6 +44,9 @@ export interface UiState {
   mode: "edit" | "preview";
   /** Show the grid on the canvas (snapping is a document setting). */
   showGrid: boolean;
+  notice: Notice | null;
+  /** Set while autosave is failing: storage is full, or unavailable. */
+  saveProblem: "quota" | "unavailable" | null;
 
   select(ids: readonly NodeId[]): void;
   setTool(tool: string): void;
@@ -48,6 +61,14 @@ export interface UiState {
   setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
   setShowGrid(show: boolean): void;
+  /** Show a notice. Any current one is dismissed first. */
+  setNotice(notice: Notice | null): void;
+  /** Close the current notice, running its `onDismiss`. */
+  dismissNotice(): void;
+  /** While true, autosave holds changes back (to protect data that couldn't be backed up). */
+  autosavePaused: boolean;
+  setAutosavePaused(paused: boolean): void;
+  setSaveProblem(problem: UiState["saveProblem"]): void;
 }
 
 export type UiStore = StoreApi<UiState>;
@@ -68,6 +89,9 @@ export function createUiStore(documents: DocumentStore): UiStore {
     marquee: null,
     mode: "edit",
     showGrid: true,
+    notice: null,
+    saveProblem: null,
+    autosavePaused: false,
 
     select: (ids) => set({ selection: [...new Set(ids)] }),
     setTool: (tool) => set({ tool, draft: null, marquee: null, mode: "edit" }),
@@ -86,6 +110,18 @@ export function createUiStore(documents: DocumentStore): UiStore {
     setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),
     setShowGrid: (showGrid) => set({ showGrid }),
+    setNotice(notice) {
+      get().dismissNotice();
+      set({ notice });
+    },
+    dismissNotice() {
+      const { notice } = get();
+      if (!notice) return;
+      set({ notice: null });
+      notice.onDismiss?.();
+    },
+    setAutosavePaused: (autosavePaused) => set({ autosavePaused }),
+    setSaveProblem: (saveProblem) => set({ saveProblem }),
   }));
 
   documents.subscribe((state, previous) => {

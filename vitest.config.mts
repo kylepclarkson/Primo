@@ -21,6 +21,7 @@ export default defineConfig({
         "src/core/shapes/**": { lines: 90 },
         "src/core/animation/**": { lines: 90 },
         "src/core/export/**": { lines: 90 },
+        "src/core/persistence/**": { lines: 90 },
         "src/store/**": { lines: 90 },
         "src/editor/**": { lines: 90 },
       },

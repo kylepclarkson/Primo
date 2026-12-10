@@ -4,6 +4,12 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { newNodeId, newProjectId } from "./ids";
 import type { GroupNode, NodeId, PrimoDocument, ShapeNode, Style, Transform } from "./types";
 
+/** Longest project or layer name. Longer names are cut short, never rejected. */
+export const NAME_MAX = 200;
+
+/** `name`, cut to `NAME_MAX` characters. */
+export const clampName = (name: string): string => name.slice(0, NAME_MAX);
+
 export const defaultStyle = (): Style => ({
   fill: "#6366f1",
   stroke: "#1e1b4b",
@@ -32,6 +38,15 @@ export function createDocument(options: { projectId?: string; name?: string } = 
     root: [],
     nodes: {},
   };
+}
+
+/**
+ * True if the document is what `createDocument` makes (apart from its
+ * project id): replacing it loses nothing.
+ */
+export function isBlankDocument(doc: PrimoDocument): boolean {
+  const blank = createDocument({ projectId: doc.projectId });
+  return JSON.stringify(doc) === JSON.stringify(blank);
 }
 
 interface NodeOptions {

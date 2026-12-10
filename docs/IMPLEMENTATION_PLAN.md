@@ -668,12 +668,12 @@ Export JSON).
 
 **Completion criteria**
 
-- [ ] Autosave debounces at 500 ms and flushes on `visibilitychange`. A reload restores the project.
-- [ ] Unreadable stored data is moved to `primo:project:backup`, a fresh project starts, and the user is told.
-- [ ] A full storage quota shows a warning without blocking editing.
-- [ ] Imports from a newer version, imports with ids that aren't CSS-safe, and invalid geometry are rejected with a readable message.
-- [ ] New and Import ask before replacing the current project. Import as copy assigns a new `projectId`.
-- [ ] Export downloads a `<name>.primo.json` file.
+- [x] Autosave debounces at 500 ms and flushes on `visibilitychange`. A reload restores the project.
+- [x] Unreadable stored data is moved to `primo:project:backup`, a fresh project starts, and the user is told.
+- [x] A full storage quota shows a warning without blocking editing.
+- [x] Imports from a newer version, imports with ids that aren't CSS-safe, and invalid geometry are rejected with a readable message.
+- [x] New and Import ask before replacing the current project. Import as copy assigns a new `projectId`.
+- [x] Export downloads a `<name>.primo.json` file.
 
 **Automated tests**
 
@@ -891,6 +891,34 @@ switching between edit and preview mode.
     - **Shortcuts:** Ctrl/Cmd+G and Shift+Ctrl/Cmd+G (group, ungroup), Ctrl/Cmd+D (duplicate, +10/+10 in the parent's
       space), `]` and `[` (one layer up or down; selected neighbours move together, via `shiftZMany`). Ungrouping a group
       that has animation asks first (`window.confirm`, injectable through `runAction`'s `env` for tests).
+
+12. **Persistence (M6):**
+    - **Modules:** `core/persistence/schema.ts` (zod, with geometry checked by each shape's schema) and `project-file.ts`
+      (`serializeProject`, `parseProject`, `migrate`, `withNewProjectId`, `projectFileName`), pure and tested in Node;
+      `store/storage.ts` (`StorageAdapter`, `loadProject`) and `store/autosave.ts`.
+    - **Validation is strict.** Unknown fields are rejected, every id (project, node, keyframe) must be CSS-safe, colors must
+      pass the export's color check (keyframe values too: each must fit its property, e.g. `{x, y}` for translate and a
+      number from 0 to 1 for opacity and draw), numbers must be finite and in range, and the structural checks of
+      `validateDocument` run last. The one leniency: names longer than 200 characters are cut short, not rejected, and the
+      editor never makes longer ones (duplicate's " copy" suffix is capped). Error messages give one readable line plus up to five `path: reason` details.
+    - **Versions:** the envelope's `version` drives the migration chain (`MIGRATIONS[n]` upgrades n to n + 1; none yet).
+      `fixtures/project.v1.json` was generated once and must never be regenerated; it covers every shape, nested groups,
+      every animated property, a bezier easing, hidden and locked nodes and an empty group.
+    - **Recovery:** unreadable stored data is copied to `primo:project:backup` (or `:2`, `:3`, … up to `:10`, so an earlier,
+      different backup is never overwritten; the same data reuses its own slot), and only once that worked is a fresh
+      project saved in its place, so the next reload is clean. If the backup can't be written, the old data is left in
+      place and autosave is paused: the notice offers it as a download, and closing the notice resumes saving. The notice
+      names the backup key in one line, without the validation details.
+    - **Autosave** runs only when the document object changes, 500 ms after the last change, and flushes on
+      `visibilitychange` (hidden) and `pagehide`. Failures are classified as "quota" or "unavailable" and reported only on
+      change, so the warning appears once and clears when saving works again. Dismissing it hides it until the problem
+      comes back.
+    - **Replacing the project** (New, Import, Import as copy) asks first unless the current project is exactly a new, blank
+      one (any layer, rename or setting change counts). A file is parsed before asking, so a bad file never prompts.
+      Replacing resets undo history, the selection and the zoom, and closes notices about the old project.
+    - **Project name** is edited in the toolbar (one undo step); a blank name becomes "Untitled". It names the exported
+      files.
+    - **Two tabs:** last write wins, documented in the README. Syncing tabs is out of scope.
 
 ### Open
 

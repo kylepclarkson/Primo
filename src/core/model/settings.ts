@@ -1,3 +1,4 @@
+import { NAME_MAX } from "./defaults";
 import type { PrimoDocument } from "./types";
 
 /** Limits for artboard size, in artboard units. */
@@ -42,4 +43,13 @@ export function setGrid(doc: PrimoDocument, patch: GridPatch): PrimoDocument {
   if (typeof patch.snap === "boolean") next.snap = patch.snap;
   const same = next.size === doc.grid.size && next.snap === doc.grid.snap;
   return same ? doc : { ...doc, grid: next };
+}
+
+/** Longest project name. Matches the limit on imported files. */
+export const PROJECT_NAME_MAX = NAME_MAX;
+
+/** Rename the project. Blank names become "Untitled". */
+export function setName(doc: PrimoDocument, name: string): PrimoDocument {
+  const next = name.trim().slice(0, PROJECT_NAME_MAX) || "Untitled";
+  return next === doc.name ? doc : { ...doc, name: next };
 }

@@ -1,0 +1,132 @@
+/**
+ * Project files and stored projects: `{ format, version, document }`.
+ *
+ * `parseProject` is the only way untrusted JSON becomes a document. It parses,
+ * migrates old versions forward, validates with zod and the structural
+ * checks, and returns a Result rather than throwing, with a message a user can
+ * read.
+ */
+import { PROJECT_FILE_EXTENSION, PROJECT_FILE_FORMAT } from "../brand";
+import { fileBaseFor } from "../export";
+import { isCssSafeId, newProjectId } from "../model/ids";
+import type { PrimoDocument } from "../model/types";
+import { validateDocument } from "../model/validate";
+import { shapes, type ShapeRegistry } from "../shapes";
+import { documentSchema } from "./schema";
+
+/** The file format version this build writes. */
+export const CURRENT_VERSION = 1;
+
+/**
+ * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
+ * version-n document into version n + 1. Each is a pure function of plain
+ * JSON. Never edit one once released; add the next instead, and keep a
+ * fixture file of every version (see `fixtures/`).
+ */
+export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>> = {};
+
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+export type ProjectErrorCode =
+  "invalid-json" | "wrong-format" | "newer-version" | "bad-version" | "invalid-document";
+
+export interface ProjectError {
+  code: ProjectErrorCode;
+  /** One line, for the user. */
+  message: string;
+  /** Specific problems (path: reason), at most `MAX_DETAILS`. */
+  details: string[];
+}
+
+const MAX_DETAILS = 5;
+
+const fail = (code: ProjectErrorCode, message: string, details: string[] = []) =>
+  ({ ok: false, error: { code, message, details: details.slice(0, MAX_DETAILS) } }) as const;
+
+/** The JSON text of a project file (also what autosave stores). */
+export function serializeProject(doc: PrimoDocument): string {
+  return JSON.stringify(
+    { format: PROJECT_FILE_FORMAT, version: CURRENT_VERSION, document: doc },
+    null,
+    2,
+  );
+}
+
+/** Run the migrations from `version` up to the current version. */
+export function migrate(document: unknown, version: number): unknown {
+  let doc = document;
+  for (let v = version; v < CURRENT_VERSION; v++) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new Error(`No migration from version ${v}`);
+    doc = step(doc);
+  }
+  return doc;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Parse and validate a project file. Never throws. */
+export function parseProject(
+  text: string,
+  registry: ShapeRegistry = shapes,
+): Result<PrimoDocument, ProjectError> {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return fail("invalid-json", "This file isn't valid JSON.");
+  }
+  if (!isRecord(data) || data.format !== PROJECT_FILE_FORMAT) {
+    return fail("wrong-format", "This isn't a Primo project file.");
+  }
+  const { version } = data;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
+    return fail("bad-version", "This project file has an unknown version.");
+  }
+  if (version > CURRENT_VERSION) {
+    return fail(
+      "newer-version",
+      `This project was made with a newer version of Primo (file version ${version}). Update Primo to open it.`,
+    );
+  }
+
+  let migrated: unknown;
+  try {
+    migrated = migrate(data.document, version);
+  } catch (err) {
+    return fail("invalid-document", "This project file couldn't be upgraded.", [String(err)]);
+  }
+
+  const parsed = documentSchema(registry).safeParse(migrated);
+  if (!parsed.success) {
+    const details = parsed.error.issues.map((i) =>
+      i.path.length > 0 ? `${i.path.map(String).join(".")}: ${i.message}` : i.message,
+    );
+    return fail("invalid-document", "This project file is damaged or incomplete.", details);
+  }
+  const doc = parsed.data as PrimoDocument;
+  const problems = validateDocument(doc);
+  if (problems.length > 0) {
+    return fail("invalid-document", "This project file is damaged or incomplete.", problems);
+  }
+  return { ok: true, value: doc };
+}
+
+/** A copy of the document under a new project id, so its exported class names don't clash with the original's. */
+export function withNewProjectId(
+  doc: PrimoDocument,
+  newId: () => string = newProjectId,
+): PrimoDocument {
+  let projectId = newId();
+  while (projectId === doc.projectId || !isCssSafeId(projectId)) projectId = newId();
+  return { ...doc, projectId };
+}
+
+/** `<name>.primo.json`, with the name made file-safe. */
+export const projectFileName = (doc: PrimoDocument): string =>
+  `${fileBaseFor(doc.name, "untitled")}${PROJECT_FILE_EXTENSION}`;
+
+/** A readable summary of a parse error: the message, then its details. */
+export const describeProjectError = (error: ProjectError): string =>
+  [error.message, ...error.details].join("\n");

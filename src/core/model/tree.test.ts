@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { matricesClose, type Mat2D } from "../geometry/matrix";
 import { deepFreeze, emptyDoc, withGroup, withShape } from "../testing";
-import { createGroupNode, createShapeNode } from "./defaults";
+import {
+  createDocument,
+  createGroupNode,
+  createShapeNode,
+  isBlankDocument,
+  NAME_MAX,
+} from "./defaults";
 import { isCssSafeId, newNodeId, newProjectId, sequentialIds } from "./ids";
 import { ancestors, boundsIn, drawOrder, placementOf, worldMatrix } from "./selectors";
 import {
@@ -439,5 +445,22 @@ describe("validateDocument", () => {
     expect(problems).toMatch(/not sorted/);
     expect(problems).toMatch(/more than one "rotate"/);
     expect(problems).toMatch(/outside \[0, 1\]/);
+  });
+});
+
+describe("names stay within the limit", () => {
+  it("duplicating a long-named node keeps the name at most NAME_MAX characters", () => {
+    let doc = updateNode(withShape(emptyDoc(), "a"), "a", { name: "x".repeat(NAME_MAX - 2) });
+    const result = duplicate(doc, ["a"]);
+    doc = result.doc;
+    expect(doc.nodes[result.ids[0]].name).toHaveLength(NAME_MAX);
+  });
+
+  it("isBlankDocument is true only for an untouched new document", () => {
+    const doc = emptyDoc();
+    expect(isBlankDocument(createDocument({ projectId: "abc" }))).toBe(true);
+    expect(isBlankDocument({ ...createDocument(), name: "Logo" })).toBe(false);
+    expect(isBlankDocument(withShape(createDocument(), "a"))).toBe(false);
+    expect(isBlankDocument({ ...doc, artboard: { ...doc.artboard, width: 1920 } })).toBe(false);
   });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CLASS_PREFIX, PROJECT_FILE_FORMAT, STORAGE_KEY } from "./brand";
+import {
+  BACKUP_STORAGE_KEY,
+  CLASS_PREFIX,
+  PROJECT_FILE_EXTENSION,
+  PROJECT_FILE_FORMAT,
+  STORAGE_KEY,
+} from "./brand";
 
 describe("brand identifiers", () => {
   it("uses a prefix that is a valid start of a CSS class name", () => {
@@ -11,5 +17,7 @@ describe("brand identifiers", () => {
   it("derives the file format and storage key from the prefix", () => {
     expect(PROJECT_FILE_FORMAT).toBe("primo-project");
     expect(STORAGE_KEY).toBe("primo:project");
+    expect(BACKUP_STORAGE_KEY).toBe("primo:project:backup");
+    expect(PROJECT_FILE_EXTENSION).toBe(".primo.json");
   });
 });

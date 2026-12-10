@@ -21,7 +21,7 @@ import {
   type Mat2D,
 } from "../geometry/matrix";
 import { shapes, type ShapeRegistry } from "../shapes";
-import { emptyAnimation } from "./defaults";
+import { clampName, emptyAnimation } from "./defaults";
 import { newNodeId, type IdGenerator } from "./ids";
 import {
   boundsIn,
@@ -364,7 +364,7 @@ export function duplicate(
       const source = getNode(doc, id);
       const copyId = cloneSubtree(id, source.parent);
       const copy = draft.nodes[copyId];
-      copy.name = `${source.name} copy`;
+      copy.name = clampName(`${source.name} copy`);
       copy.transform.x += offset.x;
       copy.transform.y += offset.y;
       const list = listOf(draft, source.parent);

@@ -21,6 +21,9 @@ export const escapeXml = (s: string): string => s.replace(/[&<>"']/g, (c) => XML
 const COLOR =
   /^(none|transparent|currentcolor|[a-z]{3,20}|#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|(rgba?|hsla?)\([\d\s.,%+\-/deg]+\))$/i;
 
+/** True if `value` is a color that export accepts (see `safeColor`). */
+export const isSafeColor = (value: string): boolean => COLOR.test(value.trim());
+
 /**
  * Validate a color before it goes into SVG or CSS. Colors are user data and
  * end up inside a CSS declaration, so anything that isn't a plain color
@@ -28,6 +31,6 @@ const COLOR =
  */
 export function safeColor(value: string, where: string): string {
   const v = value.trim();
-  if (!COLOR.test(v)) throw new ExportError(`${where}: "${value}" is not a supported color`);
+  if (!isSafeColor(v)) throw new ExportError(`${where}: "${value}" is not a supported color`);
   return v;
 }
