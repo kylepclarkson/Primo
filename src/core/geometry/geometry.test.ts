@@ -11,6 +11,7 @@ import {
   multiply,
   normalizeDegrees,
   rotation,
+  shiftOrigin,
   toTransform,
   type Transform,
 } from "./matrix";
@@ -48,6 +49,30 @@ describe("matrix", () => {
     const p = apply(m, { x: 1, y: 0 });
     expect(p.x).toBeCloseTo(10, 9);
     expect(p.y).toBeCloseTo(22, 9);
+  });
+
+  it("toTransform keeps scaleY and rotation when scaleX is 0", () => {
+    const m = fromTransform({ x: 5, y: 6, rotation: 30, scaleX: 0, scaleY: 2 });
+    const t = toTransform(m);
+    expect(t.scaleX).toBe(0);
+    expect(t.scaleY).toBeCloseTo(2, 9);
+    expect(t.rotation).toBeCloseTo(30, 9);
+    expect(matricesClose(fromTransform(t), m, 1e-9)).toBe(true);
+    expect(toTransform(fromTransform({ x: 1, y: 2, rotation: 45, scaleX: 0, scaleY: 0 }))).toEqual({
+      x: 1,
+      y: 2,
+      rotation: 0,
+      scaleX: 0,
+      scaleY: 0,
+    });
+  });
+
+  it("shiftOrigin moves the origin along the node's own axes", () => {
+    const t = { x: 10, y: 20, rotation: 90, scaleX: 2, scaleY: 1 };
+    const shifted = shiftOrigin(t, { x: 5, y: 0 });
+    expect(shifted.x).toBeCloseTo(10, 9);
+    expect(shifted.y).toBeCloseTo(30, 9);
+    expect(shifted.rotation).toBe(90);
   });
 
   it("refuses to invert a singular matrix", () => {
@@ -202,6 +227,24 @@ describe("resizeFromHandle", () => {
     expect(r.y).toBeCloseTo(t.y, 9);
     expect(r.width).toBeCloseTo(120, 6);
     expect(r.height).toBeCloseTo(90, 6);
+  });
+
+  it("keeps both sides at least minSize when Shift scales a thin shape down", () => {
+    const t = transforms[0];
+    for (const handle of ["e", "n", "se"] as const) {
+      const r = resizeFromHandle({
+        width: 100,
+        height: 2,
+        transform: t,
+        handle,
+        pointer: { x: t.x - 500, y: t.y + 500 },
+        keepAspect: true,
+        minSize: 1,
+      });
+      expect(r.width, handle).toBeGreaterThanOrEqual(1);
+      expect(r.height, handle).toBeGreaterThanOrEqual(1 - 1e-9);
+      expect(r.width / r.height, handle).toBeCloseTo(50, 9);
+    }
   });
 
   it("never flips: dragging past the anchor clamps to the minimum size", () => {

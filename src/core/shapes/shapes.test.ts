@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { apply, fromTransform, shiftOrigin } from "../geometry/matrix";
 import { circle } from "./circle";
 import { cylinder, cylinderPath } from "./cylinder";
 import { line } from "./line";
@@ -66,7 +67,7 @@ describe("line", () => {
   });
 
   it("has no fill by default", () => {
-    expect(line.defaultStyle?.fill).toBe("none");
+    expect(line.defaultStyle?.(line.example()).fill).toBe("none");
   });
 });
 
@@ -121,18 +122,49 @@ describe("path", () => {
     expect(path.schema.safeParse({ ...open, closed: true }).success).toBe(false);
   });
 
-  it("edits vertices without going below the minimum", () => {
+  it("edits vertices, keeping points centered and reporting the shift", () => {
     const v = path.vertices!;
-    const inserted = v.insert(open, 1, { x: 5, y: 5 });
-    expect(v.get(inserted)).toEqual([
-      { x: 0, y: 0 },
-      { x: 5, y: 5 },
-      { x: 10, y: 0 },
+    // open: (0,0) → (10,0), centered on (5,0) in its own frame.
+    const inserted = v.insert(open, 1, { x: 5, y: 10 });
+    expect(inserted.shift).toEqual({ x: 5, y: 5 });
+    expect(v.get(inserted.geometry)).toEqual([
+      { x: -5, y: -5 },
+      { x: 0, y: 5 },
+      { x: 5, y: -5 },
     ]);
-    expect(v.get(v.set(inserted, 0, { x: -1, y: -1 }))[0]).toEqual({ x: -1, y: -1 });
-    expect(v.get(v.remove(inserted, 1))).toEqual(open.points);
-    expect(v.remove(open, 0)).toBe(open);
+    const moved = v.set(inserted.geometry, 0, { x: -25, y: -5 });
+    expect(moved.shift).toEqual({ x: -10, y: 0 });
+    expect(path.bounds(moved.geometry)).toEqual({ x: -15, y: -5, width: 30, height: 10 });
+    const removed = v.remove(moved.geometry, 1);
+    expect(path.bounds(removed.geometry).y).toBe(0);
     expect(v.minPoints(open)).toBe(2);
+  });
+
+  it("refuses to remove below the minimum point count", () => {
+    const result = path.vertices!.remove(open, 0);
+    expect(result.geometry).toBe(open);
+    expect(result.shift).toEqual({ x: 0, y: 0 });
+  });
+
+  it("applying the shift with shiftOrigin keeps every vertex where it was on screen", () => {
+    const v = path.vertices!;
+    const g = path.example();
+    const t = { x: 120, y: 80, rotation: 35, scaleX: 2, scaleY: 0.5 };
+    const edit = v.set(g, 1, { x: 90, y: 60 });
+    const after = shiftOrigin(t, edit.shift);
+    const worldBefore = [...g.points.slice(0, 1), { x: 90, y: 60 }, ...g.points.slice(2)].map((p) =>
+      apply(fromTransform(t), p),
+    );
+    const worldAfter = v.get(edit.geometry).map((p) => apply(fromTransform(after), p));
+    worldAfter.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(worldBefore[i].x, 9);
+      expect(p.y).toBeCloseTo(worldBefore[i].y, 9);
+    });
+  });
+
+  it("open paths default to no fill; closed ones keep the default", () => {
+    expect(path.defaultStyle?.(open)).toEqual({ fill: "none" });
+    expect(path.defaultStyle?.(path.example())).toEqual({});
   });
 
   it("centerPoints recenters and reports the shift", () => {

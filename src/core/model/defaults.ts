@@ -1,5 +1,6 @@
 import type { Animation, AnimationTiming } from "../animation/types";
 import { identityTransform } from "../geometry/matrix";
+import { shapes, type ShapeRegistry } from "../shapes";
 import { newNodeId, newProjectId } from "./ids";
 import type { GroupNode, NodeId, PrimoDocument, ShapeNode, Style, Transform } from "./types";
 
@@ -39,11 +40,16 @@ interface NodeOptions {
   transform?: Partial<Transform>;
 }
 
+/**
+ * A new shape node. Its style is the global default, then the shape's own
+ * defaults (e.g. no fill for a line), then `options.style`.
+ */
 export function createShapeNode(
   shape: string,
   geometry: unknown,
-  options: NodeOptions & { style?: Partial<Style> } = {},
+  options: NodeOptions & { style?: Partial<Style>; registry?: ShapeRegistry } = {},
 ): ShapeNode {
+  const def = (options.registry ?? shapes).get(shape);
   return {
     kind: "shape",
     id: options.id ?? newNodeId(),
@@ -55,7 +61,7 @@ export function createShapeNode(
     animation: emptyAnimation(),
     shape,
     geometry,
-    style: { ...defaultStyle(), ...options.style },
+    style: { ...defaultStyle(), ...def.defaultStyle?.(geometry), ...options.style },
   };
 }
 

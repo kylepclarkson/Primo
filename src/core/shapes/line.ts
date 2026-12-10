@@ -41,6 +41,6 @@ export const line = defineShape<LineGeometry>({
     attrs: { x1: -g.dx / 2, y1: -g.dy / 2, x2: g.dx / 2, y2: g.dy / 2 },
   }),
   supportsDraw: true,
-  defaultStyle: { fill: "none", strokeWidth: 4 },
+  defaultStyle: () => ({ fill: "none", strokeWidth: 4 }),
   params: [],
 });

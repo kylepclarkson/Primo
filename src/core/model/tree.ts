@@ -9,6 +9,7 @@
  * skew is dropped (see plan §5.3).
  */
 import { produce, type Draft } from "immer";
+import { GROUP_ANIM_PROPS } from "../animation/types";
 import { center, union } from "../geometry/bbox";
 import {
   fromTransform,
@@ -114,25 +115,47 @@ export type NodePatch = Partial<
   Pick<SceneNode, "name" | "visible" | "locked" | "transform" | "animation">
 > & { geometry?: unknown; style?: Partial<Extract<SceneNode, { kind: "shape" }>["style"]> };
 
+/**
+ * Patch a node's fields. Keys whose value is `undefined` are ignored, so a
+ * patch can never blank out a required field.
+ */
 export function updateNode(doc: PrimoDocument, id: NodeId, patch: NodePatch): PrimoDocument {
   const node = getNode(doc, id);
   if (node.kind === "group" && (patch.geometry !== undefined || patch.style !== undefined)) {
     throw new TreeError("Groups have no geometry or style");
   }
+  const groupOnly = new Set<string>(GROUP_ANIM_PROPS);
+  const paintTrack = patch.animation?.tracks.find((t) => !groupOnly.has(t.prop));
+  if (node.kind === "group" && paintTrack) {
+    throw new TreeError(`Groups can't animate "${paintTrack.prop}"`);
+  }
   return produce(doc, (draft) => {
     const target = draft.nodes[id];
     const { style, geometry, ...rest } = structuredClone(patch);
-    Object.assign(target, rest);
+    Object.assign(target, definedOnly(rest));
     if (target.kind === "shape") {
       if (geometry !== undefined) target.geometry = geometry;
-      if (style) Object.assign(target.style, style);
+      if (style) Object.assign(target.style, definedOnly(style));
     }
   });
 }
 
+/** Copy of `obj` without the keys whose value is `undefined`. */
+const definedOnly = <T extends object>(obj: T): Partial<T> =>
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
+
+/** Invert a parent-space matrix, or explain why nodes can't be placed in it. */
+function invertSpace(m: Mat2D): Mat2D {
+  try {
+    return invert(m);
+  } catch {
+    throw new TreeError("Can't place nodes inside a group that is scaled to zero");
+  }
+}
+
 /** Transform that keeps a node's world matrix when its parent space becomes `newParentWorld`. */
 const rebase = (oldWorld: Mat2D, newParentWorld: Mat2D): Transform =>
-  toTransform(multiply(invert(newParentWorld), oldWorld));
+  toTransform(multiply(invertSpace(newParentWorld), oldWorld));
 
 /**
  * Move a node to `index` in `parent`'s child list (counted after the node is
@@ -200,7 +223,7 @@ export function group(
   const targetWorld = parentWorldMatrix(doc, topmost);
 
   // Center the group on the selection's bounds, measured in the target space.
-  const toTarget = invert(targetWorld);
+  const toTarget = invertSpace(targetWorld);
   const bounds = union(
     members
       .map((id) => boundsIn(doc, id, toTarget, options.registry ?? shapes))
@@ -244,8 +267,9 @@ export function group(
 
 /**
  * Dissolve a group: its children take its place in its parent, in the same
- * order, keeping their world pose. The group's own animation is dropped (the
- * editor asks for confirmation first).
+ * order, keeping their world pose. A hidden or locked group passes that state
+ * on to its children, so nothing appears or becomes editable. The group's own
+ * animation is dropped (the editor asks for confirmation first).
  */
 export function ungroup(
   doc: PrimoDocument,
@@ -266,7 +290,10 @@ export function ungroup(
     detach(draft, groupId);
     childIds.forEach((id, i) => {
       attach(draft, id, g.parent, index + i);
-      draft.nodes[id].transform = transforms.get(id)!;
+      const child = draft.nodes[id];
+      child.transform = transforms.get(id)!;
+      if (!g.visible) child.visible = false;
+      if (g.locked) child.locked = true;
     });
     delete draft.nodes[groupId];
   });

@@ -1,4 +1,4 @@
-import { ANIM_PROPS, type Animation } from "../animation/types";
+import { ANIM_PROPS, GROUP_ANIM_PROPS, type Animation } from "../animation/types";
 import { isCssSafeId } from "./ids";
 import type { NodeId, PrimoDocument } from "./types";
 
@@ -10,7 +10,8 @@ import type { NodeId, PrimoDocument } from "./types";
  * - Every node appears exactly once, in exactly one ordered list (`root` or
  *   a group's `children`), and its `parent` points at that list's owner.
  * - Every listed id exists (so there are no dangling references or cycles).
- * - Animation tracks: at most one per property, keyframes sorted, offsets in [0, 1].
+ * - Animation tracks: at most one per property, keyframes sorted, offsets in [0, 1],
+ *   and groups only animate transform and opacity.
  */
 export function validateDocument(doc: PrimoDocument): string[] {
   const problems: string[] = [];
@@ -48,16 +49,21 @@ export function validateDocument(doc: PrimoDocument): string[] {
     if (node.id !== key) problems.push(`Node stored under "${key}" has id "${node.id}"`);
     if (!isCssSafeId(node.id)) problems.push(`Node id "${node.id}" is not CSS-safe`);
     if (!seen.has(key)) problems.push(`Node "${key}" is not reachable from root`);
-    problems.push(...validateAnimation(node.animation).map((p) => `Node "${key}": ${p}`));
+    problems.push(
+      ...validateAnimation(node.animation, node.kind).map((p) => `Node "${key}": ${p}`),
+    );
   }
   return problems;
 }
 
-function validateAnimation(animation: Animation): string[] {
+function validateAnimation(animation: Animation, kind: "shape" | "group"): string[] {
   const problems: string[] = [];
   const props = new Set<string>();
   for (const track of animation.tracks) {
     if (!ANIM_PROPS.includes(track.prop)) problems.push(`unknown property "${track.prop}"`);
+    else if (kind === "group" && !GROUP_ANIM_PROPS.includes(track.prop)) {
+      problems.push(`groups can't animate "${track.prop}"`);
+    }
     if (props.has(track.prop)) problems.push(`more than one "${track.prop}" track`);
     props.add(track.prop);
     track.keyframes.forEach((kf, i) => {

@@ -518,7 +518,9 @@ bbox, snap, handle math), and the shape registry with `rect` (plus a rounded-rec
 
 - [x] Every built-in shape is registered by one line in `core/shapes/index.ts`. The registry exposes tool entries,
       including "Rounded rectangle" as `rect` with `rx > 0`.
-- [x] Shape geometry is centered on (0,0), so `bounds()` of an `fromDrag(w, h)` result is a `w × h` box centered on the origin.
+- [x] Shape geometry is centered on (0,0), so `bounds()` of an `fromDrag(w, h)` result is a `w × h` box centered on the
+      origin. Fixed-aspect shapes (the circle) fit inside the box instead: `min(w, h)` on both sides. Drawing tools
+      should place new shapes using `bounds()`, not the drag box.
 - [x] Tree operations (add, remove with cascade, reorder, group, ungroup, reparent, duplicate) are pure and never mutate their input.
 - [x] Group and ungroup preserve each node's world pose (to within 1e-6) and z-order. The new group takes the topmost selected node's z-position.
 - [x] Node and project ids use only `[a-z0-9]`, and `isCssSafeId` rejects everything else.
@@ -803,6 +805,15 @@ switching between edit and preview mode.
    `reorder`, `shiftZ`, `group`, `ungroup`, `duplicate`). They keep world poses exactly unless a group combines
    rotation with non-uniform scale, in which case the skew is dropped. Bounds of rotated curves use the corners of the
    local box, so they are conservative rather than tight.
+8. **Review fixes on PR #1 (M2):**
+   - Ungrouping a hidden or locked group passes `visible: false` / `locked: true` on to its children.
+   - Groups can only animate translate, rotate, scale and opacity. `updateNode` and `validateDocument` enforce this.
+   - `updateNode` ignores keys whose value is `undefined`.
+   - Placing nodes in a group scaled to zero throws `TreeError`.
+   - `defaultStyle` is now a function of the geometry, so an open path has no fill.
+   - Vertex edits return `{ geometry, shift }` and keep path points centered. Callers apply the shift with
+     `shiftOrigin(transform, shift)` so the shape doesn't move. M6's importer should re-center paths whose points
+     aren't centered.
 
 ### Open
 

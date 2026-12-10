@@ -48,8 +48,8 @@ export interface ResizeResult {
 /**
  * Resize a node from one of its handles. The opposite edge or corner stays
  * fixed in parent space (or the center, with `fromCenter`), including for
- * rotated and scaled nodes. The node never flips: sizes are clamped to
- * `minSize`.
+ * rotated and scaled nodes. The node never flips: both sides are clamped to
+ * at least `minSize`, including when Shift keeps the aspect ratio.
  */
 export function resizeFromHandle(input: ResizeInput): ResizeResult {
   const { width, height, transform: t, handle, pointer } = input;
@@ -76,6 +76,8 @@ export function resizeFromHandle(input: ResizeInput): ResizeResult {
     if (h.x !== 0 && h.y !== 0) k = Math.max(newW / W, newH / H);
     else if (h.x !== 0) k = newW / W;
     else k = newH / H;
+    // Clamp after scaling, so neither side ends up below the minimum.
+    k = Math.max(k, (minSize * sx) / W, (minSize * sy) / H);
     newW = W * k;
     newH = H * k;
   }

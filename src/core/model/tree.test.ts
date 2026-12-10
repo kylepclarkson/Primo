@@ -84,6 +84,24 @@ describe("ids", () => {
   });
 });
 
+describe("createShapeNode", () => {
+  it("applies the shape's own default style, then explicit overrides", () => {
+    const lineNode = createShapeNode("line", { dx: 10, dy: 0 });
+    expect(lineNode.style.fill).toBe("none");
+    expect(lineNode.style.strokeWidth).toBe(4);
+    const openPath = createShapeNode("path", {
+      points: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
+      closed: false,
+    });
+    expect(openPath.style.fill).toBe("none");
+    expect(createShapeNode("rect", {}, { style: { fill: "red" } }).style.fill).toBe("red");
+    expect(() => createShapeNode("hexagon", {})).toThrow(/Unknown shape type/);
+  });
+});
+
 describe("addNode", () => {
   it("adds to the top of the top level by default", () => {
     const doc = threeShapes();
@@ -155,6 +173,22 @@ describe("updateNode", () => {
     });
   });
 
+  it("ignores keys set to undefined instead of blanking required fields", () => {
+    const next = updateNode(threeShapes(), "a", { name: undefined, style: { fill: undefined } });
+    expect(next.nodes.a.name).toBe("rect");
+    expect(next.nodes.a.kind === "shape" && next.nodes.a.style.fill).toBe("#6366f1");
+  });
+
+  it("refuses paint tracks on a group", () => {
+    const doc = nested();
+    const animation = {
+      timing: doc.nodes.g1.animation.timing,
+      tracks: [{ prop: "fill" as const, keyframes: [] }],
+    };
+    expect(() => updateNode(doc, "g1", { animation })).toThrow(/can't animate "fill"/);
+    expect(() => updateNode(doc, "s1", { animation })).not.toThrow();
+  });
+
   it("refuses geometry or style on a group", () => {
     expect(() => updateNode(nested(), "g1", { style: { fill: "red" } })).toThrow(/Groups/);
   });
@@ -175,6 +209,15 @@ describe("moveNode, reorder and shiftZ", () => {
   it("refuses to move a group into itself or its descendants", () => {
     expect(() => moveNode(nested(), "g1", "g1", 0)).toThrow(/into itself/);
     expect(() => moveNode(nested(), "g1", "g3", 0)).toThrow(/into itself/);
+  });
+
+  it("throws a TreeError when the target group is scaled to zero", () => {
+    const doc = updateNode(nested(), "g3", {
+      transform: { x: 0, y: 0, rotation: 0, scaleX: 0, scaleY: 1 },
+    });
+    expect(() => moveNode(doc, "s4", "g3", 0)).toThrow(TreeError);
+    expect(() => moveNode(doc, "s4", "g3", 0)).toThrow(/scaled to zero/);
+    expect(() => group(doc, ["s3"])).toThrow(TreeError);
   });
 
   it("keeps the transform untouched when the parent doesn't change", () => {
@@ -250,6 +293,20 @@ describe("ungroup", () => {
     expect(next.nodes.g1).toBeUndefined();
     expectSameWorld(next, before);
     assertDocument(next);
+  });
+
+  it("passes a hidden or locked group's state on to its children", () => {
+    let doc = updateNode(nested(), "g1", { visible: false, locked: true });
+    doc = updateNode(doc, "g2", { visible: true });
+    const next = ungroup(doc, "g1").doc;
+    for (const id of ["s1", "g2"]) {
+      expect(next.nodes[id].visible, id).toBe(false);
+      expect(next.nodes[id].locked, id).toBe(true);
+    }
+    // A visible, unlocked group leaves its children's flags alone.
+    const hiddenChild = updateNode(nested(), "s1", { visible: false });
+    expect(ungroup(hiddenChild, "g1").doc.nodes.s1.visible).toBe(false);
+    expect(ungroup(hiddenChild, "g1").doc.nodes.g2.visible).toBe(true);
   });
 
   it("works on deeply nested rotated and scaled groups", () => {
@@ -358,6 +415,12 @@ describe("validateDocument", () => {
     const problems = validateDocument(doc).join("\n");
     expect(problems).toMatch(/Cycle through "g1"/);
     expect(problems).toMatch(/stored under "s4" has id "other"/);
+  });
+
+  it("rejects paint tracks on groups", () => {
+    const doc = structuredClone(nested());
+    doc.nodes.g1.animation.tracks = [{ prop: "stroke", keyframes: [] }];
+    expect(validateDocument(doc).join("\n")).toMatch(/groups can't animate "stroke"/);
   });
 
   it("checks animation tracks", () => {

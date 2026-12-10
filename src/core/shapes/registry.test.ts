@@ -105,6 +105,20 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
       }
     });
 
+    it.runIf(def.vertices)("vertex edits keep the geometry valid and centered", () => {
+      const v = def.vertices!;
+      const g = def.example();
+      const n = v.get(g).length;
+      for (const edit of [
+        v.set(g, 0, { x: 500, y: -300 }),
+        v.insert(g, n, { x: -200, y: 140 }),
+        v.remove(g, n - 1),
+      ]) {
+        expectValid(def, edit.geometry);
+        expectCentered(def, edit.geometry);
+      }
+    });
+
     it("params refer to numeric geometry fields", () => {
       const example = def.example() as Record<string, unknown>;
       for (const param of def.params) expect(typeof example[param.key], param.key).toBe("number");

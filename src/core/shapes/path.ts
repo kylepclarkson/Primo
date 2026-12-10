@@ -2,7 +2,7 @@ import { z } from "zod";
 import { center, fromPoints } from "../geometry/bbox";
 import { formatPoints } from "../geometry/num";
 import type { Vec2 } from "../geometry/vec";
-import { defineShape } from "./types";
+import { defineShape, type VertexEdit } from "./types";
 
 /** A custom polygon (closed) or polyline (open) made with the pen tool. */
 export interface PathGeometry {
@@ -22,6 +22,12 @@ const point = z.strictObject({ x: z.number().finite(), y: z.number().finite() })
 export function centerPoints(points: readonly Vec2[]): { points: Vec2[]; center: Vec2 } {
   const c = center(fromPoints(points));
   return { points: points.map((p) => ({ x: p.x - c.x, y: p.y - c.y })), center: c };
+}
+
+/** New geometry with `points`, re-centered on (0,0); `shift` is how far the center moved. */
+function recentered(g: PathGeometry, points: readonly Vec2[]): VertexEdit<PathGeometry> {
+  const { points: centered, center: shift } = centerPoints(points);
+  return { geometry: { ...g, points: centered }, shift };
 }
 
 export const path = defineShape<PathGeometry>({
@@ -63,18 +69,24 @@ export const path = defineShape<PathGeometry>({
     attrs: { points: formatPoints(g.points) },
   }),
   supportsDraw: true,
+  // An open path is a line, so it has no fill.
+  defaultStyle: (g) => (g.closed ? {} : { fill: "none" }),
   params: [],
   vertices: {
     get: (g) => g.points,
-    set: (g, i, p) => ({ ...g, points: g.points.map((q, j) => (j === i ? { ...p } : q)) }),
-    insert: (g, i, p) => ({
-      ...g,
-      points: [...g.points.slice(0, i), { ...p }, ...g.points.slice(i)],
-    }),
+    set: (g, i, p) =>
+      recentered(
+        g,
+        g.points.map((q, j) => (j === i ? { ...p } : q)),
+      ),
+    insert: (g, i, p) => recentered(g, [...g.points.slice(0, i), { ...p }, ...g.points.slice(i)]),
     remove: (g, i) =>
       g.points.length <= minPathPoints(g.closed)
-        ? g
-        : { ...g, points: g.points.filter((_, j) => j !== i) },
+        ? { geometry: g, shift: { x: 0, y: 0 } }
+        : recentered(
+            g,
+            g.points.filter((_, j) => j !== i),
+          ),
     minPoints: (g) => minPathPoints(g.closed),
   },
 });

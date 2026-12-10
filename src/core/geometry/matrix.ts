@@ -112,13 +112,30 @@ export function fromTransform(t: Transform): Mat2D {
 export function toTransform(m: Mat2D): Transform {
   const scaleX = Math.hypot(m.a, m.b);
   const det = m.a * m.d - m.b * m.c;
+  if (scaleX === 0) {
+    // The x axis collapsed: read rotation and scaleY from the y axis instead,
+    // which is R·(0, sy) = (-sin·sy, cos·sy).
+    const scaleY = Math.hypot(m.c, m.d);
+    const rotation = scaleY === 0 ? 0 : normalizeDegrees(toDegrees(Math.atan2(-m.c, m.d)));
+    return { x: m.e, y: m.f, rotation, scaleX: 0, scaleY };
+  }
   return {
     x: m.e,
     y: m.f,
     rotation: normalizeDegrees(toDegrees(Math.atan2(m.b, m.a))),
     scaleX,
-    scaleY: scaleX === 0 ? 0 : det / scaleX,
+    scaleY: det / scaleX,
   };
+}
+
+/**
+ * Move a node's origin by `shift`, given in its own local frame, so its local
+ * contents can be moved by `-shift` without moving on screen. Used when a
+ * path's points are re-centered.
+ */
+export function shiftOrigin(t: Transform, shift: Vec2): Transform {
+  const d = applyLinear(fromTransform(t), shift);
+  return { ...t, x: t.x + d.x, y: t.y + d.y };
 }
 
 /** Map any angle into (-180, 180]. */

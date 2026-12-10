@@ -29,12 +29,25 @@ export interface ShapeTool<G> {
   defaults?: Partial<G>;
 }
 
+/**
+ * Result of a vertex edit. Geometry stays centered on (0,0), so after an edit
+ * the points are re-centered and `shift` says how far the center moved, in the
+ * node's local frame. Apply it with `shiftOrigin(node.transform, shift)` so the
+ * shape doesn't move on screen.
+ */
+export interface VertexEdit<G> {
+  geometry: G;
+  shift: Vec2;
+}
+
 /** Point-level editing, for shapes defined by a list of vertices (the pen path). */
 export interface VertexAccess<G> {
   get(g: G): Vec2[];
-  set(g: G, index: number, p: Vec2): G;
-  insert(g: G, index: number, p: Vec2): G;
-  remove(g: G, index: number): G;
+  /** `p` is in the node's local frame. */
+  set(g: G, index: number, p: Vec2): VertexEdit<G>;
+  insert(g: G, index: number, p: Vec2): VertexEdit<G>;
+  /** No-op (zero shift) if the shape is already at its minimum point count. */
+  remove(g: G, index: number): VertexEdit<G>;
   minPoints(g: G): number;
 }
 
@@ -72,8 +85,8 @@ export interface ShapeDefinition<G> {
   toElement(g: G): SvgElement;
   /** Whether the draw-on animation applies. */
   supportsDraw: boolean;
-  /** Style overrides for newly created shapes (e.g. no fill for a line). */
-  defaultStyle?: Partial<Style>;
+  /** Style overrides for newly created shapes (e.g. no fill for a line or an open path). */
+  defaultStyle?(g: G): Partial<Style>;
   /** Extra Inspector fields, read and written on the geometry object. */
   params: ParamField[];
   vertices?: VertexAccess<G>;
