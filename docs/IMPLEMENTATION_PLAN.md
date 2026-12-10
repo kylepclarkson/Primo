@@ -634,16 +634,16 @@ lock, up and down buttons, drag-and-drop to reorder and reparent), group, ungrou
 
 **Completion criteria**
 
-- [ ] A single selection shows 8 resize handles and a rotate knob, the same size on screen at every zoom.
+- [x] A single selection shows 8 resize handles and a rotate knob, the same size on screen at every zoom.
       Shift keeps the aspect ratio when resizing and snaps rotation to 15°.
-- [ ] Resizing a shape changes its geometry, not its scale, so stroke width stays the same. Groups resize by scale and paths by moving their points.
-- [ ] Resizing a rotated shape keeps the opposite edge or corner anchored.
-- [ ] Marquee selection selects every node whose bounds intersect the box.
-- [ ] Layer order is identical on the canvas, in the LayersPanel and in the export.
-- [ ] Locked nodes can't be selected on the canvas, and hidden nodes are left out of the export.
-- [ ] Group (Ctrl/Cmd+G) and ungroup (Shift+Ctrl/Cmd+G) keep every node's world pose. Ungrouping a group that has
+- [x] Resizing a shape changes its geometry, not its scale, so stroke width stays the same. Groups resize by scale and paths by moving their points.
+- [x] Resizing a rotated shape keeps the opposite edge or corner anchored.
+- [x] Marquee selection selects every node whose bounds intersect the box.
+- [x] Layer order is identical on the canvas, in the LayersPanel and in the export.
+- [x] Locked nodes can't be selected on the canvas, and hidden nodes are left out of the export.
+- [x] Group (Ctrl/Cmd+G) and ungroup (Shift+Ctrl/Cmd+G) keep every node's world pose. Ungrouping a group that has
       animations asks for confirmation before dropping them.
-- [ ] Duplicate (Ctrl/Cmd+D) creates new ids with a small offset.
+- [x] Duplicate (Ctrl/Cmd+D) creates new ids with a small offset.
 
 **Automated tests**
 
@@ -864,6 +864,33 @@ switching between edit and preview mode.
       its lines would be under 6px apart on screen.
     - **Parity test** compares element trees (tags, attributes, text) rather than raw strings, because React writes
       `<rect></rect>` where the serializer writes `<rect/>`. It includes values that need rounding.
+
+11. **Transform handles, layers, groups (M5):**
+    - **Resize and rotate** live in `core/model/transform-node.ts` (`resizeNode`, `rotateNode`). Both work about the center
+      of the node's bounds, so groups whose children sit off the group's origin behave like shapes. Shapes resize through
+      `ShapeDefinition.resize` (paths move their points); groups change their scale, so a rotated child inside a
+      non-uniformly resized group is sheared, as in the export. Fixed-aspect shapes (circle) always keep their ratio.
+    - **Modifiers while dragging a handle:** Shift keeps the aspect ratio (or snaps rotation to 15°), and Alt turns off
+      snapping, as it does everywhere else. Resizing from the center (Alt in some editors) isn't offered, so that Alt means
+      the same thing everywhere. The resize pointer snaps to the grid; rotation doesn't.
+    - **Handles** are 8px squares and a knob 24px beyond the top edge, sized in screen pixels at every zoom. They carry
+      `data-handle`, which the canvas passes to the select tool. They show only for a single, visible, unlocked selection
+      in edit mode. The canvas `<svg>` no longer clips to the artboard, so handles and outlines stay usable when a shape
+      reaches past it. The scene is still clipped by its own nested `<svg>`, and the line hit areas are clipped to match.
+    - **Marquee** selects top-level nodes only (like a click), adds to the selection with Shift, and updates live while
+      dragging. A press without a drag still clears the selection.
+    - **Groups on the canvas:** double-click goes one level in (the node under the first press is used, because pointer
+      capture retargets the double-click itself). A nested node selected that way, or in the Layers panel, stays selected
+      when clicked, so it can be dragged on its own.
+    - **Layers panel:** rows are top layer first. Click selects, and Shift, Ctrl or Cmd toggles. Locked nodes can be selected
+      here (not on the canvas) so they can be unlocked or edited. Drop zones: a shape row's upper half places the dragged
+      layer above, its lower half below. A group row's top quarter is above, its middle is inside (on top of its
+      children), and its bottom quarter is below. For an expanded group the lower part is inside too, because the rows
+      right under it are its children. Drops onto a node's own descendants, and drops that change nothing, are ignored.
+      Header buttons run the same actions as the shortcuts. They don't take focus, so Delete and the arrows keep working.
+    - **Shortcuts:** Ctrl/Cmd+G and Shift+Ctrl/Cmd+G (group, ungroup), Ctrl/Cmd+D (duplicate, +10/+10 in the parent's
+      space), `]` and `[` (one layer up or down; selected neighbours move together, via `shiftZMany`). Ungrouping a group
+      that has animation asks first (`window.confirm`, injectable through `runAction`'s `env` for tests).
 
 ### Open
 

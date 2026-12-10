@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Rect } from "@/core/geometry/bbox";
 import type { Vec2 } from "@/core/geometry/vec";
 import type { NodeId } from "@/core/model/types";
 import type { DocumentStore } from "./document-store";
@@ -27,6 +28,8 @@ export interface UiState {
   /** True while the canvas keeps the artboard fitted to the window. */
   zoomToFit: boolean;
   draft: Draft | null;
+  /** The marquee being dragged on the canvas, in artboard space. */
+  marquee: Rect | null;
   /** In edit mode animations are off, so the canvas shows each node's resting pose. */
   mode: "edit" | "preview";
   /** Show the grid on the canvas (snapping is a document setting). */
@@ -42,6 +45,7 @@ export interface UiState {
   /** Set the zoom computed by fit mode (keeps fit mode on). */
   fitZoom(zoom: number): void;
   setDraft(draft: Draft | null): void;
+  setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
   setShowGrid(show: boolean): void;
 }
@@ -61,11 +65,12 @@ export function createUiStore(documents: DocumentStore): UiStore {
     zoom: 1,
     zoomToFit: true,
     draft: null,
+    marquee: null,
     mode: "edit",
     showGrid: true,
 
     select: (ids) => set({ selection: [...new Set(ids)] }),
-    setTool: (tool) => set({ tool, draft: null, mode: "edit" }),
+    setTool: (tool) => set({ tool, draft: null, marquee: null, mode: "edit" }),
     setZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: false }),
     zoomIn() {
       const next = ZOOM_STEPS.find((z) => z > get().zoom + 1e-9) ?? MAX_ZOOM;
@@ -78,6 +83,7 @@ export function createUiStore(documents: DocumentStore): UiStore {
     zoomFit: () => set({ zoomToFit: true }),
     fitZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: true }),
     setDraft: (draft) => set({ draft }),
+    setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),
     setShowGrid: (showGrid) => set({ showGrid }),
   }));

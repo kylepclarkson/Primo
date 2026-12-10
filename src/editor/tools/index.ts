@@ -33,5 +33,5 @@ export function createTools(registry: ShapeRegistry = shapes): Map<string, Tool>
   return new Map(tools.map((t) => [t.id, t]));
 }
 
-export type { Tool, ToolContext, ToolPointerEvent } from "./types";
+export type { HandleTarget, Tool, ToolContext, ToolPointerEvent } from "./types";
 export { createToolContext } from "./context";

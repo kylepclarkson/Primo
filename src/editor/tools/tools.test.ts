@@ -11,7 +11,14 @@ import { createTools, createToolContext, toolList, type Tool, type ToolPointerEv
 import { clientToArtboard } from "../pointer";
 import { CLICK_SLOP } from "./draw";
 import { runAction } from "../commands";
-import { moveBy, selectableTarget } from "./select";
+import {
+  enterTarget,
+  handleTarget,
+  movableNodes,
+  moveBy,
+  nodesInRect,
+  selectableTarget,
+} from "./select";
 
 /** A tool harness: real stores, a ToolContext over them, and synthetic pointer events. */
 function harness(doc = emptyDoc(), grid = { size: 10, snap: true }) {
@@ -293,6 +300,248 @@ describe("select tool", () => {
     expect(h.doc().nodes.a.transform).toMatchObject({ x: 0, y: 0 });
     expect(h.undoSteps()).toBe(0);
     select.cancel(h.ctx); // no drag: nothing to do
+  });
+});
+
+describe("select tool: marquee", () => {
+  /** a at (50, 50), b at (200, 50), locked c at (50, 200), hidden d at (200, 200); each 100×60. */
+  function fourShapes() {
+    let doc = emptyDoc();
+    const at = { a: [50, 50], b: [200, 50], c: [50, 200], d: [200, 200] } as const;
+    for (const [id, [x, y]] of Object.entries(at))
+      doc = withShape(doc, id, { transform: { x, y } });
+    doc = updateNode(doc, "c", { locked: true });
+    return updateNode(doc, "d", { visible: false });
+  }
+
+  it("selects every top-level node whose bounds touch the box, live while dragging", () => {
+    const h = harness(fourShapes());
+    const select = h.tool(SELECT_TOOL);
+    select.onPointerDown(h.ev(0, 0), h.ctx);
+    select.onPointerMove(h.ev(60, 60), h.ctx);
+    expect(h.selection()).toEqual(["a"]);
+    expect(h.stores.ui.getState().marquee).toEqual({ x: 0, y: 0, width: 60, height: 60 });
+    // Grows over b, the locked c and the hidden d: only b is added.
+    select.onPointerMove(h.ev(400, 300), h.ctx);
+    expect(h.selection()).toEqual(["a", "b"]);
+    select.onPointerUp(h.ev(400, 300), h.ctx);
+    expect(h.selection()).toEqual(["a", "b"]);
+    expect(h.stores.ui.getState().marquee).toBeNull();
+    expect(h.undoSteps()).toBe(0);
+  });
+
+  it("works when dragged up and to the left, and selects groups as a whole", () => {
+    let doc = withGroup(emptyDoc(), "g");
+    doc = withShape(doc, "x", { parent: "g", transform: { x: 300, y: 250 } });
+    const h = harness(doc);
+    h.drag(h.tool(SELECT_TOOL), [390, 290], [320, 260]);
+    expect(h.selection()).toEqual(["g"]);
+  });
+
+  it("Shift adds to the selection; a plain marquee replaces it", () => {
+    const h = harness(fourShapes());
+    h.stores.ui.getState().select(["b"]);
+    h.drag(h.tool(SELECT_TOOL), [0, 0], [40, 40], { shift: true });
+    expect(h.selection()).toEqual(["b", "a"]);
+    h.drag(h.tool(SELECT_TOOL), [0, 0], [40, 40]);
+    expect(h.selection()).toEqual(["a"]);
+  });
+
+  it("a click on empty canvas clears the selection; cancel restores it", () => {
+    const h = harness(fourShapes());
+    const select = h.tool(SELECT_TOOL);
+    h.stores.ui.getState().select(["b"]);
+    select.onPointerDown(h.ev(0, 0, { shift: true }), h.ctx);
+    select.onPointerMove(h.ev(60, 60, { shift: true }), h.ctx);
+    select.cancel(h.ctx);
+    expect(h.selection()).toEqual(["b"]);
+    expect(h.stores.ui.getState().marquee).toBeNull();
+    h.drag(select, [0, 0], [1, 1]);
+    expect(h.selection()).toEqual([]);
+  });
+
+  it("nodesInRect skips locked and hidden nodes", () => {
+    expect(nodesInRect(fourShapes(), { x: 0, y: 0, width: 400, height: 300 })).toEqual(["a", "b"]);
+    expect(nodesInRect(fourShapes(), { x: 500, y: 500, width: 1, height: 1 })).toEqual([]);
+  });
+});
+
+describe("select tool: handles", () => {
+  /** A 100×60 rectangle centered at (100, 100). */
+  const oneRect = (transform = {}) => {
+    const doc = withShape(emptyDoc(), "r", { transform: { x: 100, y: 100, ...transform } });
+    return updateNode(doc, "r", { geometry: { width: 100, height: 60, rx: 0 } });
+  };
+  const geometry = (h: ReturnType<typeof harness>) => {
+    const r = h.doc().nodes.r;
+    return r.kind === "shape" && r.geometry;
+  };
+
+  it("resizes from a handle as one undo step, keeping the opposite edge in place", () => {
+    const h = harness(oneRect());
+    h.stores.ui.getState().select(["r"]);
+    h.drag(h.tool(SELECT_TOOL), [150, 100], [171, 100], { handle: "e" });
+    // The pointer snaps to 170: the right edge moves 20, the left edge stays at 50.
+    expect(geometry(h)).toMatchObject({ width: 120, height: 60 });
+    expect(h.doc().nodes.r.transform).toMatchObject({ x: 110, y: 100, scaleX: 1 });
+    expect(h.undoSteps()).toBe(1);
+    expect(h.selection()).toEqual(["r"]);
+  });
+
+  it("Shift keeps the aspect ratio; Alt turns off snapping", () => {
+    const h = harness(oneRect());
+    h.stores.ui.getState().select(["r"]);
+    h.drag(h.tool(SELECT_TOOL), [150, 130], [201, 130], { handle: "se", shift: true, alt: true });
+    expect(geometry(h)).toMatchObject({ width: 151, height: 90.6 });
+  });
+
+  it("rotates with the knob, snapping to 15° with Shift", () => {
+    const h = harness(oneRect());
+    h.stores.ui.getState().select(["r"]);
+    const select = h.tool(SELECT_TOOL);
+    // From straight above the center to straight right of it: a quarter turn.
+    h.drag(select, [100, 40], [160, 100], { handle: "rotate" });
+    expect(h.doc().nodes.r.transform.rotation).toBeCloseTo(90);
+    expect(h.doc().nodes.r.transform).toMatchObject({ x: 100, y: 100 });
+    expect(h.undoSteps()).toBe(1);
+    // A further 130° sweep: 220°, which is -140°, snaps to -135°.
+    h.drag(select, [160, 100], [100 + 60 * Math.cos(2.27), 100 + 60 * Math.sin(2.27)], {
+      handle: "rotate",
+      shift: true,
+    });
+    expect(h.doc().nodes.r.transform.rotation).toBe(-135);
+  });
+
+  it("cancel puts a resized shape back", () => {
+    const h = harness(oneRect());
+    h.stores.ui.getState().select(["r"]);
+    const select = h.tool(SELECT_TOOL);
+    select.onPointerDown(h.ev(150, 100, { handle: "e" }), h.ctx);
+    select.onPointerMove(h.ev(250, 100, { handle: "e" }), h.ctx);
+    select.cancel(h.ctx);
+    expect(geometry(h)).toMatchObject({ width: 100 });
+    expect(h.undoSteps()).toBe(0);
+  });
+
+  it("only a single, unlocked, visible selection has handles", () => {
+    const doc = withShape(oneRect(), "s", { transform: { x: 300 } });
+    expect(handleTarget(doc, ["r"])).toBe("r");
+    expect(handleTarget(doc, ["r", "s"])).toBeNull();
+    expect(handleTarget(doc, [])).toBeNull();
+    expect(handleTarget(updateNode(doc, "r", { locked: true }), ["r"])).toBeNull();
+    expect(handleTarget(updateNode(doc, "r", { visible: false }), ["r"])).toBeNull();
+
+    // A handle event without a handle target falls through to a normal click.
+    const h = harness(doc);
+    h.stores.ui.getState().select(["r", "s"]);
+    h.drag(h.tool(SELECT_TOOL), [150, 100], [250, 100], { handle: "e" });
+    expect(geometry(h)).toMatchObject({ width: 100 });
+  });
+});
+
+describe("select tool: entering groups", () => {
+  /** g1 > g2 > a, plus b at the top level. */
+  function nestedDoc() {
+    let doc = withGroup(emptyDoc(), "g1", { transform: { x: 100, y: 100 } });
+    doc = withGroup(doc, "g2", { parent: "g1" });
+    doc = withShape(doc, "a", { parent: "g2", transform: { x: 10 } });
+    return withShape(doc, "b", { transform: { x: 300 } });
+  }
+
+  it("double-click goes one level deeper each time", () => {
+    const h = harness(nestedDoc());
+    const select = h.tool(SELECT_TOOL);
+    const dbl = () => select.onDoubleClick!(h.ev(0, 0, { hit: "a" }), h.ctx);
+    dbl();
+    expect(h.selection()).toEqual(["g1"]);
+    dbl();
+    expect(h.selection()).toEqual(["g2"]);
+    dbl();
+    expect(h.selection()).toEqual(["a"]);
+    dbl();
+    expect(h.selection()).toEqual(["a"]);
+    select.onDoubleClick!(h.ev(0, 0, { hit: null }), h.ctx);
+    expect(h.selection()).toEqual(["a"]);
+  });
+
+  it("a selected nested node stays selected when clicked, and drags alone", () => {
+    const h = harness(nestedDoc());
+    h.stores.ui.getState().select(["a"]);
+    h.drag(h.tool(SELECT_TOOL), [0, 0], [20, 0], { hit: "a" });
+    expect(h.selection()).toEqual(["a"]);
+    expect(h.doc().nodes.a.transform.x).toBeCloseTo(30);
+    expect(h.doc().nodes.g1.transform.x).toBe(100);
+  });
+
+  it("picks the deepest selected node on the way down, else the top-level one", () => {
+    const doc = nestedDoc();
+    expect(selectableTarget(doc, "a", ["g2"])).toBe("g2");
+    expect(selectableTarget(doc, "a", ["b"])).toBe("g1");
+    expect(enterTarget(doc, "a", ["g1"])).toBe("g2");
+    expect(enterTarget(updateNode(doc, "g2", { locked: true }), "a", ["g1"])).toBeNull();
+  });
+});
+
+describe("select tool: review fixes", () => {
+  it("measures the marquee's click threshold on screen, at any zoom", () => {
+    const doc = withShape(emptyDoc(), "a", { transform: { x: 100, y: 100 } });
+    // At 800%, a 15px drag (under 2 artboard units) is a real marquee.
+    const zoomed = harness(doc);
+    zoomed.stores.ui.getState().setZoom(8);
+    zoomed.drag(zoomed.tool(SELECT_TOOL), [99, 99], [100.875, 100.875]);
+    expect(zoomed.selection()).toEqual(["a"]);
+    // At 25%, a 1px wobble (4 artboard units) is still a click.
+    const far = harness(doc);
+    far.stores.ui.getState().setZoom(0.25);
+    far.drag(far.tool(SELECT_TOOL), [99, 99], [103, 103]);
+    expect(far.selection()).toEqual([]);
+  });
+
+  it("draws a small shape at high zoom instead of treating the drag as a click", () => {
+    const h = harness(emptyDoc(), { size: 10, snap: false });
+    h.stores.ui.getState().setZoom(8);
+    h.drag(h.tool("rect"), [10, 10], [11.5, 11]);
+    const node = h.doc().nodes.new0;
+    expect(node.kind === "shape" && node.geometry).toMatchObject({ width: 1.5, height: 1 });
+  });
+
+  it("no handles or drags for a node inside a group scaled to zero", () => {
+    let doc = withGroup(emptyDoc(), "g", { transform: { scaleX: 0 } });
+    doc = withShape(doc, "a", { parent: "g" });
+    expect(handleTarget(doc, ["a"])).toBeNull();
+    expect(movableNodes(doc, ["a"])).toEqual([]);
+    const h = harness(doc);
+    h.stores.ui.getState().select(["a"]);
+    const select = h.tool(SELECT_TOOL);
+    expect(() => {
+      select.onPointerDown(h.ev(0, 0, { handle: "rotate" }), h.ctx);
+      select.onPointerMove(h.ev(10, 10, { handle: "rotate" }), h.ctx);
+      select.onPointerUp(h.ev(10, 10, { handle: "rotate" }), h.ctx);
+      h.stores.ui.getState().select(["a"]);
+      runAction({ type: "nudge", dx: 1, dy: 0 }, h.stores);
+    }).not.toThrow();
+    expect(h.undoSteps()).toBe(0);
+  });
+
+  it("inside an entered group, clicking a sibling picks the sibling, not the group", () => {
+    let doc = withGroup(emptyDoc(), "g");
+    doc = withShape(doc, "a", { parent: "g" });
+    doc = withShape(doc, "b", { parent: "g", transform: { x: 200 } });
+    const h = harness(doc);
+    const select = h.tool(SELECT_TOOL);
+    const click = (hit: string, shift = false) => {
+      select.onPointerDown(h.ev(0, 0, { hit, shift }), h.ctx);
+      select.onPointerUp(h.ev(0, 0, { hit, shift }), h.ctx);
+    };
+    h.stores.ui.getState().select(["a"]);
+    click("b", true);
+    expect(h.selection()).toEqual(["a", "b"]);
+    click("a");
+    click("a");
+    expect(h.selection()).toEqual(["a"]);
+    click("b");
+    expect(h.selection()).toEqual(["b"]);
+    expect(selectableTarget(doc, "b", [])).toBe("g");
   });
 });
 

@@ -1,26 +1,79 @@
+import { fromPoints, intersects, type Rect } from "@/core/geometry/bbox";
+import { rotateFromPointer, type HandleId } from "@/core/geometry/handles";
 import { apply, applyLinear, invert } from "@/core/geometry/matrix";
 import { add, sub, type Vec2 } from "@/core/geometry/vec";
-import { ancestors, isAncestorOf, parentWorldMatrix } from "@/core/model/selectors";
+import { ancestors, boundsIn, isAncestorOf, parentWorldMatrix } from "@/core/model/selectors";
+import { resizeNode, rotateNode, rotationPivot } from "@/core/model/transform-node";
 import { updateNode } from "@/core/model/tree";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { SELECT_TOOL } from "@/store/ui-store";
-import type { Tool, ToolContext } from "./types";
+import { withinClickSlop } from "./draw";
+import type { Tool, ToolContext, ToolPointerEvent } from "./types";
+
+/** True if the node and every group above it are visible and unlocked (clickable on the canvas). */
+export const isClickable = (doc: PrimoDocument, id: NodeId): boolean =>
+  [id, ...ancestors(doc, id)].every((i) => doc.nodes[i].visible && !doc.nodes[i].locked);
+
+/** The node and its ancestors, outermost first. */
+const chainOf = (doc: PrimoDocument, id: NodeId): NodeId[] => [...ancestors(doc, id).reverse(), id];
 
 /**
  * What a click on `hit` selects: its top-level ancestor (a click inside a
  * group selects the group), or null if that node or any node above it is
- * locked or hidden.
+ * locked or hidden. If a node on the way down is already selected (one picked
+ * by double-click or in the Layers panel), that node is kept instead, so it
+ * can be dragged; a sibling of a selected nested node is picked at the same
+ * depth.
  */
-export function selectableTarget(doc: PrimoDocument, hit: NodeId | null): NodeId | null {
-  if (hit === null || !(hit in doc.nodes)) return null;
-  const chain = [hit, ...ancestors(doc, hit)];
-  if (chain.some((id) => doc.nodes[id].locked || !doc.nodes[id].visible)) return null;
-  return chain[chain.length - 1];
+export function selectableTarget(
+  doc: PrimoDocument,
+  hit: NodeId | null,
+  selection: readonly NodeId[] = [],
+): NodeId | null {
+  if (hit === null || !(hit in doc.nodes) || !isClickable(doc, hit)) return null;
+  const chain = chainOf(doc, hit);
+  const selected = chain.findLast((id) => selection.includes(id));
+  if (selected) return selected;
+  // Inside a group entered by double-click, a click on a sibling of the
+  // selected node picks that sibling, not the whole group.
+  const parents = new Set(
+    selection.filter((id) => id in doc.nodes).map((id) => doc.nodes[id].parent),
+  );
+  const sibling = chain.findLast(
+    (id) => doc.nodes[id].parent !== null && parents.has(doc.nodes[id].parent),
+  );
+  return sibling ?? chain[0];
 }
 
-/** The selected nodes that can be dragged: unlocked, and not inside another selected node. */
+/**
+ * What a double-click on `hit` selects: one level deeper than the selected
+ * node on the way down to it (entering a group), or the top-level node if
+ * nothing on the way is selected.
+ */
+export function enterTarget(
+  doc: PrimoDocument,
+  hit: NodeId | null,
+  selection: readonly NodeId[],
+): NodeId | null {
+  if (hit === null || !(hit in doc.nodes) || !isClickable(doc, hit)) return null;
+  const chain = chainOf(doc, hit);
+  const level = chain.findLastIndex((id) => selection.includes(id));
+  return chain[Math.min(level + 1, chain.length - 1)];
+}
+
+/** False if the node sits inside a group scaled to zero, where pointer positions can't be mapped. */
+function hasUsableParent(doc: PrimoDocument, id: NodeId): boolean {
+  const m = parentWorldMatrix(doc, id);
+  const det = m.a * m.d - m.b * m.c;
+  return det !== 0 && Number.isFinite(det);
+}
+
+/**
+ * The selected nodes that can be dragged: unlocked, not inside another
+ * selected node, and not inside a group scaled to zero.
+ */
 export function movableNodes(doc: PrimoDocument, selection: readonly NodeId[]): NodeId[] {
-  const present = selection.filter((id) => id in doc.nodes);
+  const present = selection.filter((id) => id in doc.nodes && hasUsableParent(doc, id));
   return present.filter(
     (id) =>
       !doc.nodes[id].locked &&
@@ -37,37 +90,102 @@ export function moveBy(doc: PrimoDocument, ids: readonly NodeId[], delta: Vec2):
   }, doc);
 }
 
-interface Drag {
-  startDoc: PrimoDocument;
-  ids: NodeId[];
-  /** Artboard position of the first node's origin at the start, the point that snaps. */
-  anchor: Vec2;
-  pointerStart: Vec2;
-  applied: Vec2;
-  /** On a click without movement, select only this node (clicking one of several selected nodes). */
-  collapseTo: NodeId | null;
-  moved: boolean;
+/** Top-level, visible, unlocked nodes whose artboard bounds touch `rect` (the marquee). */
+export function nodesInRect(doc: PrimoDocument, rect: Rect): NodeId[] {
+  return doc.root.filter((id) => {
+    if (!isClickable(doc, id)) return false;
+    const bounds = boundsIn(doc, id);
+    return bounds !== null && intersects(bounds, rect);
+  });
 }
 
+/** The node that shows handles: a single, clickable selection that isn't inside a group scaled to zero. */
+export function handleTarget(doc: PrimoDocument, selection: readonly NodeId[]): NodeId | null {
+  if (selection.length !== 1) return null;
+  const id = selection[0];
+  return id in doc.nodes && isClickable(doc, id) && hasUsableParent(doc, id) ? id : null;
+}
+
+type Drag =
+  | {
+      kind: "move";
+      startDoc: PrimoDocument;
+      ids: NodeId[];
+      /** Artboard position of the first node's origin at the start, the point that snaps. */
+      anchor: Vec2;
+      pointerStart: Vec2;
+      applied: Vec2;
+      /** On a click without movement, select only this node (clicking one of several selected nodes). */
+      collapseTo: NodeId | null;
+      moved: boolean;
+    }
+  | { kind: "resize"; startDoc: PrimoDocument; id: NodeId; handle: HandleId }
+  | {
+      kind: "rotate";
+      startDoc: PrimoDocument;
+      id: NodeId;
+      /** Pivot, start pointer and start rotation, in the node's parent space. */
+      pivot: Vec2;
+      pointerStart: Vec2;
+      rotation: number;
+    }
+  | { kind: "marquee"; start: Vec2; base: NodeId[] };
+
+/** Pointer position in the parent space of node `id`. */
+const toParent = (doc: PrimoDocument, id: NodeId, p: Vec2): Vec2 =>
+  apply(invert(parentWorldMatrix(doc, id)), p);
+
 /**
- * Select tool: click selects (a click inside a group selects the group),
- * Shift-click adds or removes, clicking empty canvas clears the selection, and
- * dragging moves the selection. A drag is one undo step. While dragging, the
- * first node's position snaps to the grid (Alt turns snapping off).
+ * Select tool:
+ * - click selects (a click inside a group selects the group; double-click
+ *   goes one level into it), Shift-click adds or removes;
+ * - dragging a node moves the selection, with its first node snapping to the grid;
+ * - dragging on empty canvas draws a marquee that selects every top-level node
+ *   it touches (Shift adds to the selection);
+ * - on a single selection, the 8 handles resize (Shift keeps the aspect
+ *   ratio) and the knob rotates (Shift snaps to 15°).
+ * Alt turns snapping off. Each drag is one undo step.
  */
 export function createSelectTool(): Tool {
   let drag: Drag | null = null;
+
+  const startTransform = (event: ToolPointerEvent, ctx: ToolContext): boolean => {
+    const doc = ctx.doc();
+    const id = event.handle ? handleTarget(doc, ctx.selection()) : null;
+    if (!event.handle || id === null) return false;
+    if (event.handle === "rotate") {
+      drag = {
+        kind: "rotate",
+        startDoc: doc,
+        id,
+        pivot: rotationPivot(doc, id),
+        pointerStart: toParent(doc, id, event.point),
+        rotation: doc.nodes[id].transform.rotation,
+      };
+    } else {
+      drag = { kind: "resize", startDoc: doc, id, handle: event.handle };
+    }
+    ctx.beginGesture();
+    return true;
+  };
+
+  const startMarquee = (event: ToolPointerEvent, ctx: ToolContext) => {
+    const base = event.shift ? [...ctx.selection()] : [];
+    if (!event.shift) ctx.select([]);
+    drag = { kind: "marquee", start: event.point, base };
+  };
 
   return {
     id: SELECT_TOOL,
 
     onPointerDown(event, ctx) {
+      if (startTransform(event, ctx)) return;
       const doc = ctx.doc();
-      const target = selectableTarget(doc, event.hit);
       const selection = ctx.selection();
+      const target = selectableTarget(doc, event.hit, selection);
 
       if (target === null) {
-        if (!event.shift) ctx.select([]);
+        startMarquee(event, ctx);
         return;
       }
       if (event.shift) {
@@ -83,6 +201,7 @@ export function createSelectTool(): Tool {
       if (ids.length === 0) return;
       const t = doc.nodes[ids[0]].transform;
       drag = {
+        kind: "move",
         startDoc: doc,
         ids,
         anchor: apply(parentWorldMatrix(doc, ids[0]), { x: t.x, y: t.y }),
@@ -96,12 +215,38 @@ export function createSelectTool(): Tool {
 
     onPointerMove(event, ctx) {
       if (!drag) return;
+      if (drag.kind === "marquee") {
+        const { start, base } = drag;
+        const rect = fromPoints([start, event.point]);
+        ctx.setMarquee(rect);
+        const hits = nodesInRect(ctx.doc(), rect).filter((id) => !base.includes(id));
+        ctx.select([...base, ...hits]);
+        return;
+      }
       // Something else (undo, delete) closed this drag's undo step: stop, so the
       // stale starting document can't overwrite what it did.
       if (!ctx.inGesture()) {
         drag = null;
         return;
       }
+      const { startDoc } = drag;
+
+      if (drag.kind === "resize") {
+        const { id, handle } = drag;
+        const pointer = toParent(startDoc, id, ctx.snap(event.point, event));
+        ctx.apply(() => resizeNode(startDoc, id, { handle, pointer, keepAspect: event.shift }));
+        return;
+      }
+      if (drag.kind === "rotate") {
+        const { id, pivot, pointerStart, rotation } = drag;
+        const pointer = toParent(startDoc, id, event.point);
+        const angle = rotateFromPointer(pivot, pointerStart, pointer, rotation, {
+          snap: event.shift,
+        });
+        ctx.apply(() => rotateNode(startDoc, id, angle));
+        return;
+      }
+
       if (event.point.x !== drag.pointerStart.x || event.point.y !== drag.pointerStart.y) {
         drag.moved = true;
       }
@@ -109,23 +254,41 @@ export function createSelectTool(): Tool {
       const delta = sub(ctx.snap(moved, event), drag.anchor);
       if (delta.x === drag.applied.x && delta.y === drag.applied.y) return;
       drag.applied = delta;
-      const { startDoc, ids } = drag;
+      const { ids } = drag;
       ctx.apply(() => moveBy(startDoc, ids, delta));
     },
 
-    onPointerUp(_event, ctx) {
+    onPointerUp(event, ctx) {
       if (!drag) return;
-      const { moved, collapseTo } = drag;
+      const finished = drag;
       drag = null;
+      if (finished.kind === "marquee") {
+        ctx.setMarquee(null);
+        // A click on empty canvas (no real drag) selects nothing new.
+        if (withinClickSlop(finished.start, event.point, ctx.zoom())) ctx.select(finished.base);
+        return;
+      }
       ctx.endGesture();
-      if (!moved && collapseTo !== null) ctx.select([collapseTo]);
+      if (finished.kind === "move" && !finished.moved && finished.collapseTo !== null) {
+        ctx.select([finished.collapseTo]);
+      }
+    },
+
+    onDoubleClick(event, ctx) {
+      const target = enterTarget(ctx.doc(), event.hit, ctx.selection());
+      if (target !== null) ctx.select([target]);
     },
 
     cancel(ctx: ToolContext) {
       if (!drag) return;
-      const open = ctx.inGesture();
+      const cancelled = drag;
       drag = null;
-      if (open) ctx.cancelGesture();
+      if (cancelled.kind === "marquee") {
+        ctx.setMarquee(null);
+        ctx.select(cancelled.base);
+        return;
+      }
+      if (ctx.inGesture()) ctx.cancelGesture();
     },
   };
 }
