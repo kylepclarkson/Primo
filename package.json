@@ -12,7 +12,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "export:fixtures": "tsx scripts/export-fixtures.ts",
+    "examples": "tsx scripts/export-fixtures.ts && tsx scripts/serve-examples.ts"
   },
   "dependencies": {
     "immer": "^11.2.14",
@@ -38,6 +40,7 @@
     "jsdom": "^31.0.1",
     "prettier": "^3.10.2",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

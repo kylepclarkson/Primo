@@ -37,6 +37,12 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // Tests named *.dom.test.ts run in jsdom on purpose (e.g. to check that
+    // exported SVG/CSS parses), so they may use DOM globals.
+    files: ["src/core/**/*.dom.test.ts"],
+    rules: { "no-restricted-globals": "off" },
+  },
   globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
 ]);
 

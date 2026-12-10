@@ -1,0 +1,28 @@
+/* Primo export: primo-pspin */
+
+.primo-pspin-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pspin-n0-rotate;
+  animation-duration: 2000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-pspin-n0-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-pspin-n0 {
+    animation: none;
+  }
+}

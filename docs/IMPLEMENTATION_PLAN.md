@@ -328,19 +328,23 @@ Every node uses the same predictable structure:
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" class="primo-k3x9qa">
   <!-- shape -->
-  <g transform="translate(120 80) rotate(15) scale(1 1)">          <!-- static pose, never animated -->
-    <rect class="primo-k3x9qa-a1b2c3d4" x="-40" y="-25" width="80" height="50"
+  <g transform="translate(120 80)">                               <!-- position, never animated -->
+    <rect class="primo-k3x9qa-a1b2c3d4" transform="rotate(15)"     <!-- resting rotation/scale -->
+          x="-40" y="-25" width="80" height="50"
           fill="#4f46e5" stroke="#111827" stroke-width="2" pathLength="1"/>
   </g>
   <!-- group -->
-  <g transform="translate(200 150) rotate(0) scale(1 1)">
+  <g transform="translate(200 150)">
     <g class="primo-k3x9qa-e5f6g7h8"> …children… </g>                <!-- animated group wrapper -->
   </g>
 </svg>
 ```
 
-- The static transform lives on the outer `<g>` and is only ever set as an attribute. The animation class sits on the
-  shape element itself (or on the inner `<g>` for groups). CSS animations override presentation attributes, so animated fill and stroke
+- The outer `<g>` holds only the position. The resting rotation and scale are a `transform` attribute on the inner
+  element (identity parts omitted), next to the animation class: the shape element itself, or an inner `<g>` for groups.
+  CSS applies the individual `translate`/`rotate`/`scale` properties after an element's own `transform`, about
+  `transform-box: view-box; transform-origin: 0 0` (the local origin, which is the node's center). So animated motion
+  is in screen orientation, pivots on the center, and doesn't shear a stretched shape (decision 9). CSS animations override presentation attributes, so animated fill and stroke
   work directly on the shape. Classes are only emitted for animated nodes. `pathLength="1"` is only emitted when the node has a draw track.
 - Static style stays in presentation attributes, so the `.svg` renders correctly even without the CSS.
 
@@ -549,15 +553,15 @@ that inlines each SVG and links its CSS).
 
 **Completion criteria**
 
-- [ ] `buildIR` is the only code that walks the document for output. Emitters see only the IR.
-- [ ] Output structure matches §6.2: the static pose is on the outer `<g transform>`; classes are added only to animated nodes
+- [x] `buildIR` is the only code that walks the document for output. Emitters see only the IR.
+- [x] Output structure matches §6.2: the position is on the outer `<g transform>`, the resting rotation/scale on the inner element; classes are added only to animated nodes
       (on the shape element itself, or on an inner `<g>` for groups); `pathLength="1"` only with a draw track.
-- [ ] Every class and `@keyframes` name starts with `primo-<projectId>-`. Each track has its own `@keyframes`, and
+- [x] Every class and `@keyframes` name starts with `primo-<projectId>-`. Each track has its own `@keyframes`, and
       transforms use the individual `translate`, `rotate` and `scale` properties.
-- [ ] Draw-on is fully drawn at rest, with no leftover round-cap dot when hidden.
-- [ ] The `prefers-reduced-motion` block is on by default and can be switched off with an emitter option.
-- [ ] Output is deterministic, with numbers rounded to 3 decimal places.
-- [ ] Presets are pure functions that return valid, sorted tracks and timing.
+- [x] Draw-on is fully drawn at rest, with no leftover round-cap dot when hidden.
+- [x] The `prefers-reduced-motion` block is on by default and can be switched off with an emitter option.
+- [x] Output is deterministic, with numbers rounded to 3 decimal places.
+- [x] Presets are pure functions that return valid, sorted tracks and timing.
 - [ ] **Cross-browser gate passed (see Manual testing),** or the fallback (a single composed `transform` per node) has been
       adopted and recorded in §11.
 
@@ -814,6 +818,20 @@ switching between edit and preview mode.
    - Vertex edits return `{ geometry, shift }` and keep path points centered. Callers apply the shift with
      `shiftOrigin(transform, shift)` so the shape doesn't move. M6's importer should re-center paths whose points
      aren't centered.
+
+9. **Export structure (M3):** the outer `<g>` holds only `translate(x y)`; the inner element carries
+   `rotate(r) scale(sx sy)` as an attribute plus the animation class. Plan §6.2 originally put the whole pose on the
+   outer `<g>`, but then animated `rotate`/`scale` would act in the shape's unrotated frame before the resting pose,
+   which shears stretched shapes and tilts animated translation. Other export details:
+   - Every animated element gets `transform-box: view-box; transform-origin: 0 0`. Its local origin is the node's
+     center, so this works the same for shapes and groups.
+   - Draw-on uses `pathLength="1"`, `stroke-dasharray: 1 2`, and `stroke-dashoffset: (1 - progress) × 1.001`. The
+     extra 0.001 hides the round-cap dot at progress 0. With no CSS the stroke is fully drawn.
+   - Animated opacity is the keyframe value × the node's static opacity.
+   - Colors must match a safe pattern (hex, rgb/hsl, named, `none`, `currentcolor`). Anything else is rejected, not
+     escaped. The CSS header comment names only the project id, never the document name.
+   - Pre-checked in headless Chromium 153 (`static-pose-plus-animation`, `preset-draw-on`). Firefox and Safari are
+     still part of the manual gate. Fallback if one fails: a third wrapper `<g>` per animated node.
 
 ### Open
 

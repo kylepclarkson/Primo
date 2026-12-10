@@ -1,0 +1,72 @@
+/* Primo export: primo-nested */
+
+.primo-nested-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-nested-n0-rotate;
+  animation-duration: 12000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-nested-n0-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+.primo-nested-n2 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-nested-n2-rotate;
+  animation-duration: 4000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-nested-n2-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+.primo-nested-n4 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-nested-n4-rotate;
+  animation-duration: 1500ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-nested-n4-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-nested-n0,
+  .primo-nested-n2,
+  .primo-nested-n4 {
+    animation: none;
+  }
+}

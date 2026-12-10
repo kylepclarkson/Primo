@@ -1,0 +1,59 @@
+/* Primo export: primo-multi */
+
+.primo-multi-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-multi-n0-rotate, primo-multi-n0-translate, primo-multi-n0-fill, primo-multi-n0-opacity;
+  animation-duration: 1500ms;
+  animation-delay: 500ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 3;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-multi-n0-rotate {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  100% {
+    rotate: 180deg;
+  }
+}
+
+@keyframes primo-multi-n0-translate {
+  0% {
+    translate: 0px 0px;
+  }
+  50% {
+    translate: 80px -20px;
+  }
+  100% {
+    translate: 160px 0px;
+  }
+}
+
+@keyframes primo-multi-n0-fill {
+  0% {
+    fill: #6366f1;
+  }
+  100% {
+    fill: #ec4899;
+  }
+}
+
+@keyframes primo-multi-n0-opacity {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-multi-n0 {
+    animation: none;
+  }
+}

@@ -1,0 +1,53 @@
+/* Primo export: primo-group */
+
+.primo-group-n2 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-group-n2-rotate;
+  animation-duration: 6000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-group-n2-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+.primo-group-n1 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-group-n1-scale;
+  animation-duration: 1200ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-group-n1-scale {
+  0% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.15;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-group-n2,
+  .primo-group-n1 {
+    animation: none;
+  }
+}

@@ -1,0 +1,72 @@
+/* Primo export: primo-pose */
+
+.primo-pose-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pose-n0-rotate;
+  animation-duration: 3000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-pose-n0-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+.primo-pose-n1 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pose-n1-translate;
+  animation-duration: 1600ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-pose-n1-translate {
+  0% {
+    translate: -30px 0px;
+  }
+  100% {
+    translate: 30px 0px;
+  }
+}
+
+.primo-pose-n4 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pose-n4-rotate;
+  animation-duration: 4000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-pose-n4-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-pose-n0,
+  .primo-pose-n1,
+  .primo-pose-n4 {
+    animation: none;
+  }
+}
