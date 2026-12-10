@@ -1,0 +1,103 @@
+import type { z } from "zod";
+import type { Rect } from "../geometry/bbox";
+import type { Vec2 } from "../geometry/vec";
+import type { Style } from "../model/types";
+
+/** A framework-free description of one SVG element (no DOM). */
+export interface SvgElement {
+  tag: "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline" | "path";
+  attrs: Record<string, string | number>;
+}
+
+/** A numeric geometry parameter the Inspector shows for a shape (e.g. star points). */
+export interface ParamField {
+  key: string;
+  label: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  integer?: boolean;
+}
+
+/** A toolbar entry that draws this shape, optionally with preset geometry values. */
+export interface ShapeTool<G> {
+  id: string;
+  label: string;
+  /** Single-key shortcut, if any. */
+  shortcut?: string;
+  /** Geometry values merged over the result of `fromDrag` (e.g. a corner radius). */
+  defaults?: Partial<G>;
+}
+
+/**
+ * Result of a vertex edit. Geometry stays centered on (0,0), so after an edit
+ * the points are re-centered and `shift` says how far the center moved, in the
+ * node's local frame. Apply it with `shiftOrigin(node.transform, shift)` so the
+ * shape doesn't move on screen.
+ */
+export interface VertexEdit<G> {
+  geometry: G;
+  shift: Vec2;
+}
+
+/** Point-level editing, for shapes defined by a list of vertices (the pen path). */
+export interface VertexAccess<G> {
+  get(g: G): Vec2[];
+  /** `p` is in the node's local frame. */
+  set(g: G, index: number, p: Vec2): VertexEdit<G>;
+  insert(g: G, index: number, p: Vec2): VertexEdit<G>;
+  /** No-op (zero shift) if the shape is already at its minimum point count. */
+  remove(g: G, index: number): VertexEdit<G>;
+  minPoints(g: G): number;
+}
+
+/**
+ * Everything Primo needs to know about one kind of shape. Geometry is in the
+ * node's local space, centered on (0,0); the node's transform places it.
+ *
+ * To add a shape: create a file in `core/shapes/` that exports a definition
+ * made with `defineShape`, then add it to `BUILT_IN_SHAPES` in `index.ts`.
+ * The registry contract tests then run against it automatically.
+ */
+export interface ShapeDefinition<G> {
+  type: string;
+  label: string;
+  /** Toolbar icon: SVG path data in a 24×24 box. */
+  icon: string;
+  /** Validates stored and imported geometry. */
+  schema: z.ZodType<G>;
+  /** Toolbar entries that draw this shape. Empty for shapes made another way (the pen path). */
+  tools: ShapeTool<G>[];
+  /** True if width and height can't differ (e.g. circle). */
+  fixedAspect: boolean;
+  /** A representative, valid geometry. Used for tests and previews. */
+  example(): G;
+  /**
+   * Geometry from a drag. `dx`/`dy` is the signed drag vector; most shapes
+   * use its absolute size. Shift constrains (square, circle, 45° line).
+   * Omitted for shapes that can't be dragged out (the pen path).
+   */
+  fromDrag?(dx: number, dy: number, mods: { shift: boolean }): G;
+  /** Local bounds. Centered on (0,0) for any geometry this shape creates. */
+  bounds(g: G): Rect;
+  /** Geometry with the given local size, keeping strokes crisp (no scaling). */
+  resize(g: G, width: number, height: number): G;
+  toElement(g: G): SvgElement;
+  /** Whether the draw-on animation applies. */
+  supportsDraw: boolean;
+  /** Style overrides for newly created shapes (e.g. no fill for a line or an open path). */
+  defaultStyle?(g: G): Partial<Style>;
+  /** Extra Inspector fields, read and written on the geometry object. */
+  params: ParamField[];
+  vertices?: VertexAccess<G>;
+}
+
+/**
+ * A definition with its geometry type erased, as stored in the registry.
+ * Callers validate geometry with `schema` before relying on its shape.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyShapeDefinition = ShapeDefinition<any>;
+
+/** Identity helper that type-checks a definition against its geometry type. */
+export const defineShape = <G>(def: ShapeDefinition<G>): ShapeDefinition<G> => def;

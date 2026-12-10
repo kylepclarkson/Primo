@@ -10,5 +10,16 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./vitest.setup.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/core/testing.ts", "src/app/**"],
+      // Milestone gates (docs/IMPLEMENTATION_PLAN.md §9).
+      thresholds: {
+        "src/core/model/**": { lines: 90 },
+        "src/core/geometry/**": { lines: 90 },
+        "src/core/shapes/**": { lines: 90 },
+      },
+    },
   },
 });

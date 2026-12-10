@@ -494,7 +494,7 @@ Vitest and Testing Library; the ESLint rule that keeps `src/core` pure; Prettier
 - [x] Vitest runs in Node by default, and component tests opt into jsdom per file.
 - [x] ESLint rejects React/Next imports, DOM globals and outer-layer imports inside `src/core`.
 - [x] Prettier, `.nvmrc` (Node 24), README quick start and LICENSE are in place.
-- [X] The editor shell has been checked by eye in a browser.
+- [x] The editor shell has been checked by eye in a browser.
 
 **Automated tests**
 
@@ -512,17 +512,19 @@ Vitest and Testing Library; the ESLint rule that keeps `src/core` pure; Prettier
 **Scope:** `core/model` (types, ids, defaults, tree ops, selectors, `validate.ts`), `core/geometry` (vec, matrix,
 bbox, snap, handle math), and the shape registry with `rect` (plus a rounded-rectangle tool), `circle`, `ellipse`,
 `triangle`, `line`, `polygon`, `star`, `cylinder` and `path`, each with a zod geometry schema. Dependencies added:
-`zod`, `nanoid`, `@vitest/coverage-v8`.
+`zod`, `nanoid`, `immer` (used by the pure tree operations), `@vitest/coverage-v8`.
 
 **Completion criteria**
 
-- [ ] Every built-in shape is registered by one line in `core/shapes/index.ts`. The registry exposes tool entries,
+- [x] Every built-in shape is registered by one line in `core/shapes/index.ts`. The registry exposes tool entries,
       including "Rounded rectangle" as `rect` with `rx > 0`.
-- [ ] Shape geometry is centered on (0,0), so `bounds()` of an `fromDrag(w, h)` result is a `w × h` box centered on the origin.
-- [ ] Tree operations (add, remove with cascade, reorder, group, ungroup, reparent, duplicate) are pure and never mutate their input.
-- [ ] Group and ungroup preserve each node's world pose (to within 1e-6) and z-order. The new group takes the topmost selected node's z-position.
-- [ ] Node and project ids use only `[a-z0-9]`, and `isCssSafeId` rejects everything else.
-- [ ] `src/core` has no React, Next or DOM usage, and lint passes.
+- [x] Shape geometry is centered on (0,0), so `bounds()` of an `fromDrag(w, h)` result is a `w × h` box centered on the
+      origin. Fixed-aspect shapes (the circle) fit inside the box instead: `min(w, h)` on both sides. Drawing tools
+      should place new shapes using `bounds()`, not the drag box.
+- [x] Tree operations (add, remove with cascade, reorder, group, ungroup, reparent, duplicate) are pure and never mutate their input.
+- [x] Group and ungroup preserve each node's world pose (to within 1e-6) and z-order. The new group takes the topmost selected node's z-position.
+- [x] Node and project ids use only `[a-z0-9]`, and `isCssSafeId` rejects everything else.
+- [x] `src/core` has no React, Next or DOM usage, and lint passes.
 
 **Automated tests**
 
@@ -789,6 +791,29 @@ switching between edit and preview mode.
 1. **License:** MIT.
 2. **Name:** Primo. The class prefix is `primo-`, used for storage keys (`primo:project`), the file format (`primo-project`, `*.primo.json`) and exported class names.
 3. **Export:** separate `.svg` + `.css` only. The SVG is meant to be inlined.
+4. **Client-only rendering (M1):** `use(browser())` inside `<Suspense>` instead of `next/dynamic` with `ssr: false`,
+   following the Next.js 16.5 docs. `cacheComponents` and `partialPrefetching` are off because static export doesn't support them.
+5. **Type names (M2):** `PrimoDocument` and `SceneNode` instead of `Document` and `Node`, to avoid shadowing the DOM types
+   of the same name in UI code.
+6. **Shape definitions (M2), refining §4.1:**
+   - `fromDrag(dx, dy, mods)` takes the _signed_ drag vector, so a line keeps its direction. It is optional: the pen
+     `path` has none and no toolbar tools.
+   - Each definition also has `example()` (used by contract tests and previews) and `fixedAspect` (circle only).
+   - Polygon and star store `width`/`height` and stretch their vertices to fill that box, so their bounds always match
+     the drag box and the rotation pivot is the box center. Line stores `{dx, dy}`. Cylinder caps scale with its height.
+7. **Tree operations (M2):** pure functions built on immer (`addNode`, `removeNodes`, `updateNode`, `moveNode`,
+   `reorder`, `shiftZ`, `group`, `ungroup`, `duplicate`). They keep world poses exactly unless a group combines
+   rotation with non-uniform scale, in which case the skew is dropped. Bounds of rotated curves use the corners of the
+   local box, so they are conservative rather than tight.
+8. **Review fixes on PR #1 (M2):**
+   - Ungrouping a hidden or locked group passes `visible: false` / `locked: true` on to its children.
+   - Groups can only animate translate, rotate, scale and opacity. `updateNode` and `validateDocument` enforce this.
+   - `updateNode` ignores keys whose value is `undefined`.
+   - Placing nodes in a group scaled to zero throws `TreeError`.
+   - `defaultStyle` is now a function of the geometry, so an open path has no fill.
+   - Vertex edits return `{ geometry, shift }` and keep path points centered. Callers apply the shift with
+     `shiftOrigin(transform, shift)` so the shape doesn't move. M6's importer should re-center paths whose points
+     aren't centered.
 
 ### Open
 
