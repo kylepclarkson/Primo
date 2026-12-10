@@ -5,6 +5,8 @@ import { updateNode, type NodePatch } from "@/core/model/tree";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
 import { shapes } from "@/core/shapes";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { KeyframeEditor } from "../timeline/KeyframeEditor";
+import { TimingForm } from "../timeline/TimingForm";
 import { ArtboardSettings } from "./ArtboardSettings";
 import { ColorField, NumberField, RangeField, Section } from "./fields";
 
@@ -30,6 +32,7 @@ const patchNodes = (
  */
 export function Inspector() {
   const selection = useUi((s) => s.selection);
+  const keyframe = useUi((s) => s.keyframe);
   const nodes = useDocument((s) => s.doc.nodes);
   const selected = selection.map((id) => nodes[id]).filter((n): n is SceneNode => !!n);
 
@@ -45,6 +48,10 @@ export function Inspector() {
       {single && <TransformSection node={single} />}
       {single?.kind === "shape" && <ShapeSection node={single} />}
       {shapeNodes.length > 0 && <StyleSection nodes={shapeNodes} />}
+      {single && keyframe?.nodeId === single.id && (
+        <KeyframeEditor node={single} keyframeRef={keyframe} />
+      )}
+      {single && <TimingForm node={single} />}
     </>
   );
 }

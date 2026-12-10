@@ -16,7 +16,8 @@ export type EditorAction =
   | { type: "ungroup" }
   | { type: "duplicate" }
   /** Move the selection one layer up (+1, paints over more) or down (−1). */
-  | { type: "layer"; delta: 1 | -1 };
+  | { type: "layer"; delta: 1 | -1 }
+  | { type: "togglePlay" };
 
 /** The parts of a KeyboardEvent the keymap reads. */
 export interface KeyInput {
@@ -68,6 +69,7 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
   if (key === "Delete" || key === "Backspace") return { type: "delete" };
   if (key === "Escape") return { type: "escape" };
   if (e.altKey || e.shiftKey) return null;
+  if (key === " ") return { type: "togglePlay" };
   if (key === "]") return { type: "layer", delta: 1 };
   if (key === "[") return { type: "layer", delta: -1 };
 
@@ -83,6 +85,8 @@ const CONTROL_KEYS = new Set([
   "ArrowDown",
   "Delete",
   "Backspace",
+  // Space presses a focused button or ticks a checkbox; it plays only from elsewhere.
+  " ",
 ]);
 
 /**

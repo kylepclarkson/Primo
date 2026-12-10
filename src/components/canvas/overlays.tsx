@@ -60,6 +60,9 @@ export function nodeOutline(doc: PrimoDocument, id: NodeId): string | null {
 export function SelectionOverlay() {
   const doc = useDocument((s) => s.doc);
   const selection = useUi((s) => s.selection);
+  const mode = useUi((s) => s.mode);
+  // Outlines follow the resting pose, so they'd be wrong while shapes animate.
+  if (mode === "preview") return null;
   return (
     <g style={overlay} data-overlay="selection">
       {selection.map((id) => {

@@ -69,3 +69,52 @@ export function removeKeyframe(animation: Animation, prop: AnimProp, id: string)
     ? removeTrack(animation, prop)
     : setTrack(animation, { prop, keyframes });
 }
+
+/** Keyframes closer than this (a fraction of the duration) count as the same position. */
+export const SAME_OFFSET = 0.0005;
+
+/**
+ * The keyframe at `offset` (within `SAME_OFFSET`). Of two at one spot (an
+ * instant jump) it is the later one, whose value shows there.
+ */
+export function keyframeAt(
+  animation: Animation,
+  prop: AnimProp,
+  offset: number,
+): Keyframe | undefined {
+  const at = clampOffset(offset);
+  return getTrack(animation, prop)
+    ?.keyframes.filter((k) => Math.abs(k.offset - at) < SAME_OFFSET)
+    .at(-1);
+}
+
+/**
+ * Set `prop`'s value at `offset`: update the keyframe already there (see
+ * `keyframeAt`), or add one with id `newId`. Returns the keyframe's id too.
+ */
+export function setValueAt(
+  animation: Animation,
+  prop: AnimProp,
+  offset: number,
+  value: Keyframe["value"],
+  newId: string,
+): { animation: Animation; id: string } {
+  const at = clampOffset(offset);
+  const existing = keyframeAt(animation, prop, at);
+  const keyframe: Keyframe = existing ? { ...existing, value } : { id: newId, offset: at, value };
+  return { animation: upsertKeyframe(animation, prop, keyframe), id: keyframe.id };
+}
+
+/** Change one keyframe's fields (not its id). Returns the animation unchanged if it isn't there. */
+export function patchKeyframe(
+  animation: Animation,
+  prop: AnimProp,
+  id: string,
+  patch: Partial<Omit<Keyframe, "id">>,
+): Animation {
+  const keyframe = getTrack(animation, prop)?.keyframes.find((k) => k.id === id);
+  if (!keyframe) return animation;
+  const next: Keyframe = { ...keyframe, ...patch, id };
+  if ("easing" in patch && patch.easing === undefined) delete next.easing;
+  return upsertKeyframe(animation, prop, next);
+}

@@ -6,6 +6,7 @@
  */
 import { bezier, named } from "../animation/easing";
 import { applyPreset, getPreset } from "../animation/presets";
+import { moveKeyframe, patchKeyframe, removeKeyframe, setValueAt } from "../animation/tracks";
 import type { Animation, AnimationTiming, Track } from "../animation/types";
 import {
   createDocument,
@@ -381,6 +382,45 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
       const g = s.emptyGroup({ x: 120, y: 80 });
       s.shape("rect", { x: 0, y: 0 }, { parent: g, style: { fill: "#ef4444" } });
       s.doc = updateNode(updateNode(s.doc, hidden, { visible: false }), g, { visible: false });
+      return s.doc;
+    },
+  },
+  {
+    name: "edited-timeline",
+    title: "A preset, then edited on the timeline",
+    checks: [
+      "For 0.3 s nothing shows: the first frame (invisible, 60 px to the left) holds during the delay.",
+      "Then an amber star slides in and fades in while spinning half a turn with a slight overshoot, turning pink half-way.",
+      "It then plays back in reverse and stays on that frame: invisible again, to the left.",
+    ],
+    doc: () => {
+      const s = new Scene("edited", "Edited timeline", 240, 160);
+      const id = s.shape("star", { x: 120, y: 80 }, { style: { fill: "#f59e0b" } });
+      // What the timeline does: a preset, then keyframes added at the playhead,
+      // dragged, given their own easing, and deleted, and timing edits.
+      s.preset(id, "slide-in");
+      const kf = sequentialIds("e");
+      let animation = s.doc.nodes[id].animation;
+      animation = setValueAt(animation, "rotate", 0, 0, kf()).animation;
+      animation = setValueAt(animation, "rotate", 0.8, 180, kf()).animation;
+      animation = moveKeyframe(animation, "rotate", "e1", 1);
+      animation = patchKeyframe(animation, "rotate", "e0", { easing: bezier(0.34, 1.56, 0.64, 1) });
+      animation = setValueAt(animation, "fill", 0.5, "#ec4899", kf()).animation;
+      animation = setValueAt(animation, "fill", 1, "#ec4899", kf()).animation;
+      animation = setValueAt(animation, "opacity", 0.5, 0.5, kf()).animation;
+      animation = removeKeyframe(animation, "opacity", "e4");
+      animation = {
+        ...animation,
+        timing: timing({
+          duration: 1200,
+          delay: 300,
+          iterations: 2,
+          direction: "alternate",
+          fillMode: "both",
+          easing: named("ease-out"),
+        }),
+      };
+      s.doc = updateNode(s.doc, id, { animation });
       return s.doc;
     },
   },

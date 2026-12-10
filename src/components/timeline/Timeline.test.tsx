@@ -1,0 +1,482 @@
+// @vitest-environment jsdom
+/**
+ * The timeline and the Inspector's animation sections, in the full editor.
+ * jsdom has no layout: lanes are stubbed to sit at client x 0–1000.
+ */
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { named } from "@/core/animation/easing";
+import { upsertKeyframe } from "@/core/animation/tracks";
+import type { Animation } from "@/core/animation/types";
+import { buildIR, emitCss } from "@/core/export";
+import { emptyAnimation } from "@/core/model/defaults";
+import { updateNode } from "@/core/model/tree";
+import type { PrimoDocument } from "@/core/model/types";
+import { emptyDoc, withGroup, withShape } from "@/core/testing";
+import { createEditorStores } from "@/store/editor-stores";
+import { TIMELINE_HEIGHT, TIMELINE_MIN_HEIGHT } from "@/store/ui-store";
+import { Editor } from "../Editor";
+import { maxTimelineHeight } from "./TimelineResizer";
+
+const LANE_WIDTH = 1000;
+
+beforeAll(() => {
+  const el = window.Element.prototype as unknown as Record<string, unknown>;
+  el.setPointerCapture = () => {};
+  el.hasPointerCapture = () => true;
+  el.releasePointerCapture = () => {};
+  const svg = window.SVGElement.prototype as unknown as Record<string, unknown>;
+  svg.getScreenCTM = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+  vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    top: 0,
+    right: LANE_WIDTH,
+    bottom: 20,
+    width: LANE_WIDTH,
+    height: 20,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+});
+afterEach(cleanup);
+
+/** "a": rotate 0 → 90 at 0% and 100%, 1 s, once, no delay. The timeline is then 1 s long. */
+function animatedDoc(): PrimoDocument {
+  let animation: Animation = {
+    ...emptyAnimation(),
+    timing: { ...emptyAnimation().timing, duration: 1000, iterations: 1, easing: named("linear") },
+  };
+  animation = upsertKeyframe(animation, "rotate", { id: "r0", offset: 0, value: 0 });
+  animation = upsertKeyframe(animation, "rotate", { id: "r1", offset: 1, value: 90 });
+  return updateNode(withShape(emptyDoc(), "a"), "a", { animation, name: "Box" });
+}
+
+function setup(doc = animatedDoc(), select: string[] = ["a"]) {
+  const stores = createEditorStores(doc);
+  act(() => stores.ui.getState().select(select));
+  render(<Editor stores={stores} />);
+  const timeline = within(screen.getByRole("region", { name: "Timeline" }));
+  const inspector = within(screen.getByRole("complementary", { name: "Inspector" }));
+  return {
+    stores,
+    timeline,
+    inspector,
+    doc: () => stores.documents.getState().doc,
+    animation: (id = "a") => stores.documents.getState().doc.nodes[id].animation,
+    undoSteps: () => stores.documents.temporal.getState().pastStates.length,
+    marker: (name: string) => timeline.getByRole("button", { name }),
+  };
+}
+
+const css = (doc: PrimoDocument) => emitCss(buildIR(doc), { reducedMotion: false });
+
+describe("track rows", () => {
+  it("shows a row per property the layer can animate", () => {
+    const { timeline } = setup();
+    expect(timeline.getAllByRole("group").map((g) => g.getAttribute("aria-label"))).toEqual([
+      "Move track",
+      "Rotate track",
+      "Scale track",
+      "Opacity track",
+      "Fill track",
+      "Stroke track",
+      "Draw on track",
+    ]);
+    expect(timeline.getByText("Box")).toBeTruthy();
+  });
+
+  it("groups get transform and opacity rows only; several layers get a hint", () => {
+    const doc = withGroup(withShape(emptyDoc(), "a"), "g");
+    setup(doc, ["g"]);
+    const timeline = within(screen.getByRole("region", { name: "Timeline" }));
+    expect(timeline.getAllByRole("group")).toHaveLength(4);
+    cleanup();
+    const multi = setup(withShape(withShape(emptyDoc(), "a"), "b"), ["a", "b"]);
+    expect(multi.timeline.queryAllByRole("group")).toHaveLength(0);
+    expect(multi.timeline.getByText("Select one layer to edit its animation.")).toBeTruthy();
+  });
+});
+
+describe("keyframes", () => {
+  it("adds a keyframe at the playhead with the current value, and edits it in the Inspector", () => {
+    const { stores, timeline, inspector, animation } = setup();
+    act(() => stores.playback.getState().setTime(250));
+    fireEvent.click(timeline.getByRole("button", { name: "Add Rotate keyframe at playhead" }));
+    const keyframes = animation().tracks[0].keyframes;
+    expect(keyframes.map((k) => [k.offset, k.value])).toEqual([
+      [0, 0],
+      [0.25, 22.5],
+      [1, 90],
+    ]);
+    expect(
+      timeline.getByRole("button", { name: "Rotate keyframe at 25%" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(stores.ui.getState().mode).toBe("preview");
+
+    // The Inspector edits the selected keyframe.
+    const section = within(
+      inspector.getByRole("heading", { name: "Rotate keyframe" }).closest("section")!,
+    );
+    const value = section.getByLabelText("Rotate");
+    fireEvent.focus(value);
+    fireEvent.change(value, { target: { value: "45" } });
+    fireEvent.blur(value);
+    expect(animation().tracks[0].keyframes[1].value).toBe(45);
+    fireEvent.change(section.getByLabelText("Easing"), { target: { value: "ease-out" } });
+    expect(animation().tracks[0].keyframes[1].easing).toEqual(named("ease-out"));
+    fireEvent.change(section.getByLabelText("Easing"), { target: { value: "inherit" } });
+    expect(animation().tracks[0].keyframes[1]).not.toHaveProperty("easing");
+    fireEvent.click(section.getByRole("button", { name: "Delete keyframe" }));
+    expect(animation().tracks[0].keyframes).toHaveLength(2);
+    expect(inspector.queryByRole("heading", { name: "Rotate keyframe" })).toBeNull();
+  });
+
+  it("dragging a keyframe moves it as one undo step", () => {
+    const { marker, animation, undoSteps, stores } = setup();
+    const k = marker("Rotate keyframe at 100%");
+    fireEvent.pointerDown(k, { button: 0, clientX: 1000, pointerId: 1 });
+    fireEvent.pointerMove(k, { clientX: 800, pointerId: 1 });
+    fireEvent.pointerMove(k, { clientX: 600, pointerId: 1 });
+    fireEvent.pointerUp(k, { clientX: 600, pointerId: 1 });
+    expect(animation().tracks[0].keyframes.map((x) => x.offset)).toEqual([0, 0.6]);
+    expect(undoSteps()).toBe(1);
+    expect(stores.ui.getState().keyframe?.id).toBe("r1");
+    act(() => stores.documents.getState().undo());
+    expect(animation().tracks[0].keyframes.map((x) => x.offset)).toEqual([0, 1]);
+  });
+
+  it("a focused keyframe moves with the arrow keys, is deleted with Delete, and lets Space play", () => {
+    const { marker, animation, stores } = setup();
+    fireEvent.keyDown(marker("Rotate keyframe at 0%"), { key: "ArrowRight", shiftKey: true });
+    expect(animation().tracks[0].keyframes[0].offset).toBe(0.1);
+    fireEvent.keyDown(marker("Rotate keyframe at 10%"), { key: "ArrowLeft" });
+    expect(animation().tracks[0].keyframes[0].offset).toBe(0.09);
+    fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: " " });
+    expect(stores.playback.getState().playing).toBe(true);
+    fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: "Delete" });
+    expect(animation().tracks[0].keyframes.map((k) => k.id)).toEqual(["r1"]);
+    // The layer itself wasn't deleted.
+    expect(stores.documents.getState().doc.nodes.a).toBeDefined();
+  });
+});
+
+describe("presets", () => {
+  it("offers only the presets a layer can use and applies one as one undo step", () => {
+    const { timeline, animation, undoSteps } = setup();
+    fireEvent.click(timeline.getByRole("button", { name: "Presets ▾" }));
+    const menu = within(timeline.getByRole("menu", { name: "Presets" }));
+    expect(menu.getAllByRole("menuitem").map((m) => m.textContent)).toContain("Draw on");
+    fireEvent.click(menu.getByRole("menuitem", { name: "Pulse" }));
+    expect(animation().tracks.map((t) => t.prop)).toEqual(["rotate", "scale"]);
+    expect(timeline.queryByRole("menu")).toBeNull();
+    expect(undoSteps()).toBe(1);
+  });
+
+  it("groups aren't offered paint presets", () => {
+    const { timeline } = setup(withGroup(withShape(emptyDoc(), "a"), "g"), ["g"]);
+    fireEvent.click(timeline.getByRole("button", { name: "Presets ▾" }));
+    const items = within(timeline.getByRole("menu"))
+      .getAllByRole("menuitem")
+      .map((m) => m.textContent);
+    expect(items).toContain("Spin");
+    expect(items).not.toContain("Draw on");
+  });
+
+  it("is disabled with no single layer selected", () => {
+    const { timeline } = setup(animatedDoc(), []);
+    expect(
+      (timeline.getByRole("button", { name: "Presets ▾" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+});
+
+describe("playhead and modes", () => {
+  it("the ruler scrubs (entering preview mode); a pointer down on the canvas returns to edit mode", () => {
+    const { timeline, stores } = setup();
+    const ruler = timeline.getByRole("slider", { name: "Playhead" });
+    fireEvent.pointerDown(ruler, { button: 0, clientX: 250, pointerId: 1 });
+    expect(stores.playback.getState().time).toBe(250);
+    expect(stores.ui.getState().mode).toBe("preview");
+    fireEvent.pointerMove(ruler, { clientX: 400, pointerId: 1 });
+    expect(stores.playback.getState().time).toBe(400);
+    fireEvent.keyDown(ruler, { key: "End" });
+    expect(stores.playback.getState().time).toBe(1000);
+    fireEvent.keyDown(ruler, { key: "ArrowLeft", shiftKey: true });
+    expect(stores.playback.getState().time).toBe(900);
+    // The arrow didn't also nudge the layer.
+    expect(stores.documents.getState().doc.nodes.a.transform.x).toBe(
+      animatedDoc().nodes.a.transform.x,
+    );
+
+    fireEvent.pointerDown(screen.getByRole("application", { name: "Artboard" }), {
+      button: 0,
+      clientX: 5,
+      clientY: 5,
+      pointerId: 2,
+    });
+    expect(stores.ui.getState().mode).toBe("edit");
+  });
+
+  it("preview mode hides the handles and selection outline", () => {
+    const { stores } = setup();
+    const artboard = screen.getByRole("application", { name: "Artboard" });
+    expect(artboard.querySelector("[data-overlay=selection] polygon")).not.toBeNull();
+    act(() => stores.ui.getState().setMode("preview"));
+    expect(artboard.getAttribute("data-mode")).toBe("preview");
+    expect(artboard.querySelector("[data-overlay=selection] polygon")).toBeNull();
+    expect(artboard.querySelector("[data-handle]")).toBeNull();
+  });
+
+  it("transport: play and pause, loop, and a length override", () => {
+    const { timeline, stores } = setup();
+    fireEvent.click(timeline.getByRole("button", { name: "Play" }));
+    expect(stores.playback.getState().playing).toBe(true);
+    fireEvent.click(timeline.getByRole("button", { name: "Pause" }));
+    expect(stores.playback.getState().playing).toBe(false);
+    fireEvent.click(timeline.getByRole("button", { name: "Loop" }));
+    expect(stores.playback.getState().loop).toBe(false);
+
+    const length = timeline.getByLabelText("Timeline length in seconds");
+    expect(length.getAttribute("placeholder")).toBe("Auto (1.00)");
+    for (const bad of ["abc", "0", "9999"]) {
+      fireEvent.change(length, { target: { value: bad } });
+      fireEvent.blur(length);
+      expect(stores.playback.getState().lengthOverride).toBeNull();
+    }
+    fireEvent.change(length, { target: { value: "2.5" } });
+    fireEvent.blur(length);
+    expect(stores.playback.getState().lengthOverride).toBe(2500);
+    expect(timeline.getByLabelText("Playhead time").textContent).toBe("0.00 s / 2.50 s");
+    fireEvent.change(length, { target: { value: "" } });
+    fireEvent.blur(length);
+    expect(stores.playback.getState().lengthOverride).toBeNull();
+  });
+
+  it("a new project starts with the playhead at 0, automatic length and nothing playing", () => {
+    const { stores } = setup();
+    act(() => {
+      stores.playback.getState().setLengthOverride(500);
+      stores.playback.getState().setTime(300);
+      stores.playback.getState().setPlaying(true);
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Project ▾" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "New project" }));
+    expect(stores.playback.getState()).toMatchObject({
+      time: 0,
+      playing: false,
+      lengthOverride: null,
+    });
+    expect(stores.ui.getState().mode).toBe("edit");
+  });
+
+  it("the playhead comes back inside when the timeline gets shorter", () => {
+    const { stores } = setup();
+    act(() => stores.playback.getState().setTime(900));
+    act(() =>
+      stores.documents.getState().apply((d) =>
+        updateNode(d, "a", {
+          animation: {
+            ...d.nodes.a.animation,
+            timing: { ...d.nodes.a.animation.timing, duration: 500 },
+          },
+        }),
+      ),
+    );
+    expect(stores.playback.getState().time).toBe(500);
+  });
+});
+
+describe("TimingForm", () => {
+  const field = (inspector: ReturnType<typeof setup>["inspector"], label: string) =>
+    inspector.getByLabelText(label) as HTMLInputElement;
+  const type = (input: HTMLElement, value: string) => {
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+  };
+
+  it("stores valid values only, and every field reaches the export", () => {
+    const { inspector, animation, doc } = setup();
+    type(field(inspector, "Duration"), "-5");
+    type(field(inspector, "Duration"), "0");
+    expect(animation().timing.duration).toBe(1000);
+    type(field(inspector, "Duration"), "2500");
+    type(field(inspector, "Delay"), "-200");
+    expect(animation().timing.delay).toBe(0);
+    type(field(inspector, "Delay"), "200");
+    type(field(inspector, "Iterations"), "0");
+    expect(animation().timing.iterations).toBe(1);
+    type(field(inspector, "Iterations"), "2.5");
+    fireEvent.change(field(inspector, "Direction"), { target: { value: "alternate" } });
+    fireEvent.change(field(inspector, "Fill mode"), { target: { value: "forwards" } });
+    expect(animation().timing).toMatchObject({
+      duration: 2500,
+      delay: 200,
+      iterations: 2.5,
+      direction: "alternate",
+      fillMode: "forwards",
+    });
+    const exported = css(doc());
+    for (const declaration of [
+      "animation-duration: 2500ms",
+      "animation-delay: 200ms",
+      "animation-iteration-count: 2.5",
+      "animation-direction: alternate",
+      "animation-fill-mode: forwards",
+    ]) {
+      expect(exported).toContain(declaration);
+    }
+
+    fireEvent.click(field(inspector, "Infinite"));
+    expect(animation().timing.iterations).toBe("infinite");
+    expect(inspector.queryByLabelText("Iterations")).toBeNull();
+    fireEvent.click(field(inspector, "Infinite"));
+    expect(animation().timing.iterations).toBe(1);
+  });
+});
+
+describe("EasingEditor", () => {
+  it("a keyframe's custom curve starts from the animation's easing it was using", () => {
+    const { stores, inspector, animation } = setup();
+    act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "rotate", id: "r0" }));
+    const section = within(
+      inspector.getByRole("heading", { name: "Rotate keyframe" }).closest("section")!,
+    );
+    fireEvent.change(section.getByLabelText("Easing"), { target: { value: "cubic-bezier" } });
+    // The animation is linear, so the curve starts straight and nothing moves differently.
+    expect(animation().tracks[0].keyframes[0].easing).toEqual({ kind: "bezier", p: [0, 0, 1, 1] });
+  });
+
+  it("losing pointer capture ends a handle drag's undo step", () => {
+    const { inspector, undoSteps, stores } = setup();
+    const timing = within(
+      inspector.getByRole("heading", { name: "Animation timing" }).closest("section")!,
+    );
+    fireEvent.change(timing.getByLabelText("Easing"), { target: { value: "cubic-bezier" } });
+    const before = undoSteps();
+    const handle = timing.getByTestId("bezier-handle-1");
+    fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 300, clientY: 10 });
+    fireEvent(handle, new Event("lostpointercapture"));
+    expect(stores.documents.getState().inGesture()).toBe(false);
+    expect(undoSteps()).toBe(before + 1);
+  });
+
+  it("unmounting mid-drag ends the undo step", () => {
+    const { inspector, stores } = setup();
+    const timing = within(
+      inspector.getByRole("heading", { name: "Animation timing" }).closest("section")!,
+    );
+    fireEvent.change(timing.getByLabelText("Easing"), { target: { value: "cubic-bezier" } });
+    fireEvent.pointerDown(timing.getByTestId("bezier-handle-1"), { button: 0, pointerId: 1 });
+    expect(stores.documents.getState().inGesture()).toBe(true);
+    act(() => stores.ui.getState().select([]));
+    expect(stores.documents.getState().inGesture()).toBe(false);
+  });
+
+  it("a custom curve starts from the current easing; dragging a handle clamps x to [0, 1] in one undo step", () => {
+    const { inspector, animation, undoSteps, doc } = setup();
+    const timing = within(
+      inspector.getByRole("heading", { name: "Animation timing" }).closest("section")!,
+    );
+    fireEvent.change(timing.getByLabelText("Easing"), { target: { value: "cubic-bezier" } });
+    expect(animation().timing.easing).toEqual({ kind: "bezier", p: [0, 0, 1, 1] });
+    const before = undoSteps();
+
+    // The graph is stubbed to 1000 × 20 px; far outside it in any direction clamps.
+    const handle = timing.getByTestId("bezier-handle-2");
+    fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 5000, clientY: 10 });
+    fireEvent.pointerMove(handle, { clientX: 1200, clientY: -50 });
+    fireEvent.pointerUp(handle, {});
+    const [x1, , x2, y2] = (animation().timing.easing as { p: number[] }).p;
+    expect(x1).toBe(0);
+    expect(x2).toBe(1);
+    expect(y2).toBe(1.5); // y is clamped to its own range, not 0–1
+    expect(undoSteps()).toBe(before + 1);
+    expect(css(doc())).toContain("cubic-bezier(0, 0, 1, 1.5)");
+
+    // Number fields refuse x outside 0–1.
+    const x1Field = timing.getByLabelText("x1");
+    fireEvent.focus(x1Field);
+    fireEvent.change(x1Field, { target: { value: "1.5" } });
+    fireEvent.blur(x1Field);
+    expect((animation().timing.easing as { p: number[] }).p[0]).toBe(0);
+    fireEvent.focus(x1Field);
+    fireEvent.change(x1Field, { target: { value: "0.3" } });
+    fireEvent.blur(x1Field);
+    expect((animation().timing.easing as { p: number[] }).p[0]).toBe(0.3);
+  });
+});
+
+describe("timeline panel size", () => {
+  const panel = () => screen.getByRole("region", { name: "Timeline" });
+  const handle = () => screen.getByRole("separator", { name: "Resize timeline" });
+
+  it("dragging the top edge resizes it, within limits", () => {
+    const { stores } = setup();
+    expect(panel().style.height).toBe(`${TIMELINE_HEIGHT}px`);
+    fireEvent.pointerDown(handle(), { button: 0, clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientY: 400, pointerId: 1 });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 100);
+    expect(panel().style.height).toBe(`${TIMELINE_HEIGHT + 100}px`);
+    // Up past the window's limit (jsdom's window is 768 px tall).
+    fireEvent.pointerMove(handle(), { clientY: -2000, pointerId: 1 });
+    expect(stores.ui.getState().timelineHeight).toBe(maxTimelineHeight(window.innerHeight));
+    fireEvent.pointerMove(handle(), { clientY: 3000, pointerId: 1 });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+    fireEvent.pointerUp(handle(), { pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientY: 0, pointerId: 1 });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+  });
+
+  it("resizes from the keyboard without nudging the selection", () => {
+    const { stores } = setup();
+    fireEvent.keyDown(handle(), { key: "ArrowUp" });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 16);
+    fireEvent.keyDown(handle(), { key: "ArrowDown", shiftKey: true });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 16 - 64);
+    fireEvent.keyDown(handle(), { key: "Home" });
+    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+    expect(stores.documents.getState().doc.nodes.a.transform).toEqual(
+      animatedDoc().nodes.a.transform,
+    );
+  });
+
+  it("collapses to its header and expands again, keeping its height", () => {
+    const { stores, timeline } = setup();
+    act(() => stores.ui.getState().setTimelineHeight(300));
+    fireEvent.click(timeline.getByRole("button", { name: "Collapse timeline" }));
+    expect(timeline.queryByRole("slider", { name: "Playhead" })).toBeNull();
+    expect(timeline.queryAllByRole("group")).toHaveLength(0);
+    expect(panel().style.height).toBe("");
+    // The transport still works while collapsed.
+    fireEvent.click(timeline.getByRole("button", { name: "Play" }));
+    expect(stores.playback.getState().playing).toBe(true);
+
+    const expand = timeline.getByRole("button", { name: "Expand timeline" });
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(expand);
+    expect(panel().style.height).toBe("300px");
+
+    fireEvent.doubleClick(handle());
+    expect(stores.ui.getState().timelineCollapsed).toBe(true);
+    fireEvent.keyDown(handle(), { key: "Enter" });
+    expect(stores.ui.getState().timelineCollapsed).toBe(false);
+  });
+
+  it("dragging a collapsed timeline's edge opens it", () => {
+    const { stores } = setup();
+    act(() => stores.ui.getState().setTimelineCollapsed(true));
+    fireEvent.pointerDown(handle(), { button: 0, clientY: 600, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientY: 598, pointerId: 1 });
+    expect(stores.ui.getState().timelineCollapsed).toBe(true); // a 2 px wobble isn't a drag
+    fireEvent.pointerMove(handle(), { clientY: 500, pointerId: 1 });
+    expect(stores.ui.getState()).toMatchObject({
+      timelineCollapsed: false,
+      timelineHeight: TIMELINE_MIN_HEIGHT + 100,
+    });
+  });
+});

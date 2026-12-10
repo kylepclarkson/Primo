@@ -1,5 +1,6 @@
 "use client";
 
+import { useAnimationClock } from "../preview/useAnimationClock";
 import {
   useEffect,
   useMemo,
@@ -43,6 +44,7 @@ export function Canvas() {
 
   const viewport = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
+  useAnimationClock(svg);
   const tools = useMemo(() => createTools(), []);
   const ctx = useMemo(() => createToolContext(stores), [stores]);
   const activeTool = tools.get(tool) ?? tools.get(SELECT_TOOL)!;

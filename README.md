@@ -3,7 +3,7 @@
 **Primitives in motion.** Draw primitive SVG shapes, animate them with CSS keyframes, and export
 plain `.svg` + `.css` files you can drop into any web app. No runtime library is needed.
 
-> Status: early development (milestone M6 of 9). See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
+> Status: early development (milestone M7 of 9). See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Quick start
 
@@ -17,6 +17,22 @@ pnpm dev          # http://localhost:3000
 ```
 
 Primo runs entirely in your browser. Projects are autosaved to `localStorage`, and there is no backend.
+
+## Animating
+
+- Select a layer. The **timeline** shows a row per property it can animate (move, rotate, scale, opacity, and for
+  shapes fill, stroke and draw-on). **Presets** fills in a ready-made animation you can then edit.
+- Move the playhead by pressing or dragging on the ruler, then press ◆ on a row to add a keyframe there. It holds the
+  value the property has at that moment; edit the value, position and easing in the Inspector. Drag a keyframe to move
+  it; with it focused, arrow keys nudge it and Delete removes it.
+- The Inspector's **Animation timing** section sets duration, delay, iterations, direction, fill mode and easing
+  (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
+- **Space** plays and pauses. The preview runs the same CSS that export writes, in your browser. While editing (any
+  press on the canvas, or picking a tool) shapes show their resting pose, so handles match what you see.
+- Drag the timeline's top edge to make it taller or shorter (or focus the edge and use ↑ and ↓). Collapse it to its
+  header row with ▾ or by double-clicking the edge; play, pause and presets still work there.
+- The timeline's length follows the longest animation (an infinite one counts as two cycles); type a length to
+  override it.
 
 ## Saving and project files
 
