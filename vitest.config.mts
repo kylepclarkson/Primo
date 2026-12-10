@@ -19,6 +19,8 @@ export default defineConfig({
         "src/core/model/**": { lines: 90 },
         "src/core/geometry/**": { lines: 90 },
         "src/core/shapes/**": { lines: 90 },
+        "src/core/animation/**": { lines: 90 },
+        "src/core/export/**": { lines: 90 },
       },
     },
   },

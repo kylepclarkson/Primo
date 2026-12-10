@@ -1,0 +1,33 @@
+/* Primo export: primo-pbounce */
+
+.primo-pbounce-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pbounce-n0-translate;
+  animation-duration: 1000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-pbounce-n0-translate {
+  0% {
+    translate: 0px 0px;
+    animation-timing-function: ease-out;
+  }
+  50% {
+    translate: 0px -30px;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    translate: 0px 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-pbounce-n0 {
+    animation: none;
+  }
+}

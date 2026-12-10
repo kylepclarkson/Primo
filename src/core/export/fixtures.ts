@@ -1,0 +1,393 @@
+/**
+ * Named example documents. They drive the export snapshot tests, the
+ * `pnpm export:fixtures` browser examples (the M3 cross-browser gate), and
+ * later the editor's preview-parity test. Ids are deterministic, so output is
+ * stable.
+ */
+import { bezier, named } from "../animation/easing";
+import { applyPreset, getPreset } from "../animation/presets";
+import type { Animation, AnimationTiming, Track } from "../animation/types";
+import {
+  createDocument,
+  createGroupNode,
+  createShapeNode,
+  emptyAnimation,
+} from "../model/defaults";
+import { sequentialIds } from "../model/ids";
+import { addNode, group, updateNode } from "../model/tree";
+import type { NodeId, PrimoDocument, Style, Transform } from "../model/types";
+import { shapes } from "../shapes";
+
+export interface ExportFixture {
+  /** File-name-safe name; also the snapshot and example file name. */
+  name: string;
+  title: string;
+  /** What to look for when checking it in a browser. */
+  checks: string[];
+  doc: () => PrimoDocument;
+}
+
+/** Small builder over the pure tree operations, with deterministic ids. */
+class Scene {
+  doc: PrimoDocument;
+  private nextId = sequentialIds("n");
+  private nextKf = sequentialIds("k");
+
+  constructor(
+    projectId: string,
+    name: string,
+    width = 400,
+    height = 240,
+    background: string | null = "#f8fafc",
+  ) {
+    this.doc = createDocument({ projectId, name });
+    this.doc = { ...this.doc, artboard: { width, height, background } };
+  }
+
+  shape(
+    type: string,
+    transform: Partial<Transform>,
+    options: { geometry?: unknown; style?: Partial<Style>; parent?: NodeId } = {},
+  ): NodeId {
+    const id = this.nextId();
+    const geometry = options.geometry ?? shapes.get(type).example();
+    const node = createShapeNode(type, geometry, {
+      id,
+      name: type,
+      transform,
+      style: options.style,
+    });
+    this.doc = addNode(this.doc, node, { parent: options.parent ?? null });
+    return id;
+  }
+
+  group(ids: NodeId[], transform: Partial<Transform> = {}): NodeId {
+    const { doc, groupId } = group(this.doc, ids, { id: this.nextId() });
+    this.doc = updateNode(doc, groupId, {
+      transform: { ...doc.nodes[groupId].transform, ...transform },
+    });
+    return groupId;
+  }
+
+  emptyGroup(transform: Partial<Transform>, parent?: NodeId): NodeId {
+    const id = this.nextId();
+    this.doc = addNode(this.doc, createGroupNode({ id, transform }), { parent: parent ?? null });
+    return id;
+  }
+
+  preset(id: NodeId, presetId: string, timing: Partial<AnimationTiming> = {}): void {
+    const node = this.doc.nodes[id];
+    const target = {
+      kind: node.kind,
+      supportsDraw: node.kind === "shape" && shapes.get(node.shape).supportsDraw,
+    };
+    const animation = applyPreset(node.animation, getPreset(presetId), target, this.nextKf);
+    this.animate(id, { ...animation, timing: { ...animation.timing, ...timing } });
+  }
+
+  animate(id: NodeId, animation: Animation): void {
+    this.doc = updateNode(this.doc, id, { animation });
+  }
+
+  kf = (): string => this.nextKf();
+}
+
+const timing = (patch: Partial<AnimationTiming>): AnimationTiming => ({
+  ...emptyAnimation().timing,
+  ...patch,
+});
+
+const outline: Partial<Style> = { fill: "none", stroke: "#4f46e5", strokeWidth: 4 };
+
+function presetFixture(
+  presetId: string,
+  shape: string,
+  checks: string[],
+  style: Partial<Style> = {},
+): ExportFixture {
+  return {
+    name: `preset-${presetId}`,
+    title: `Preset: ${getPreset(presetId).label}`,
+    checks,
+    doc: () => {
+      const s = new Scene(
+        `p${presetId.replace(/-/g, "")}`.slice(0, 12),
+        `Preset ${presetId}`,
+        200,
+        160,
+      );
+      const id = s.shape(shape, { x: 100, y: 80 }, { style });
+      s.preset(id, presetId);
+      return s.doc;
+    },
+  };
+}
+
+export const EXPORT_FIXTURES: readonly ExportFixture[] = [
+  {
+    name: "static-shapes",
+    title: "Every shape at rest",
+    checks: [
+      "Ten shapes in two rows: rectangle, rounded rectangle, ellipse, circle, triangle; line, hexagon, star, cylinder, custom shape.",
+      "The cylinder shows a full top ellipse with no line across it.",
+      "The open line has no fill.",
+      "Nothing moves.",
+    ],
+    doc: () => {
+      const s = new Scene("static", "Every shape", 520, 240);
+      s.shape("rect", { x: 60, y: 60 });
+      s.shape("rect", { x: 160, y: 60 }, { geometry: { width: 80, height: 50, rx: 14 } });
+      s.shape("ellipse", { x: 260, y: 60 });
+      s.shape("circle", { x: 360, y: 60 });
+      s.shape("triangle", { x: 460, y: 60, rotation: 15 });
+      s.shape("line", { x: 60, y: 175 });
+      s.shape("polygon", { x: 160, y: 175 });
+      s.shape("star", { x: 260, y: 175, rotation: -10 });
+      s.shape("cylinder", { x: 360, y: 175 });
+      s.shape("path", { x: 460, y: 175, scaleX: 1.2, scaleY: 1.2 });
+      return s.doc;
+    },
+  },
+  presetFixture("spin", "star", ["The star spins clockwise around its own center, forever."]),
+  presetFixture("pulse", "star", ["The star grows and shrinks around its center, forever."]),
+  presetFixture("bounce", "circle", ["The circle bounces up 30px and back, slowing at the top."]),
+  presetFixture("fade-in", "rect", ["The rectangle fades in once, then stays visible."]),
+  presetFixture("slide-in", "rect", [
+    "The rectangle slides in from the left while fading in, once.",
+  ]),
+  presetFixture("shake", "rect", ["The rectangle shakes left and right, forever."]),
+  presetFixture(
+    "draw-on",
+    "star",
+    [
+      "The star outline draws itself once, then stays fully drawn.",
+      "Before it starts, no dot is visible at the start of the stroke.",
+    ],
+    outline,
+  ),
+  {
+    name: "static-pose-plus-animation",
+    title: "Animation on top of a rotated or scaled shape (rendering gate)",
+    checks: [
+      "Left: a rectangle rotated 30° and stretched 2× wide spins rigidly about its center. It doesn't change shape while spinning.",
+      "Middle: an ellipse rotated 45° slides straight left and right on screen, not along its tilted axis.",
+      "Right: a group rotated 20° (a square and a circle) spins as one unit around the group's center.",
+    ],
+    doc: () => {
+      const s = new Scene("pose", "Rotated and scaled", 480, 200);
+      const rect = s.shape(
+        "rect",
+        { x: 90, y: 100, rotation: 30, scaleX: 2, scaleY: 1 },
+        { geometry: { width: 40, height: 30, rx: 0 } },
+      );
+      s.preset(rect, "spin", { duration: 3000 });
+      const ellipse = s.shape("ellipse", { x: 240, y: 100, rotation: 45 });
+      s.animate(ellipse, {
+        timing: timing({ duration: 1600, direction: "alternate", iterations: "infinite" }),
+        tracks: [
+          {
+            prop: "translate",
+            keyframes: [
+              { id: s.kf(), offset: 0, value: { x: -30, y: 0 } },
+              { id: s.kf(), offset: 1, value: { x: 30, y: 0 } },
+            ],
+          },
+        ],
+      });
+      const a = s.shape("rect", { x: 370, y: 100 }, { geometry: { width: 40, height: 40, rx: 0 } });
+      const b = s.shape(
+        "circle",
+        { x: 420, y: 100 },
+        { geometry: { r: 15 }, style: { fill: "#f59e0b" } },
+      );
+      const g = s.group([a, b], { rotation: 20 });
+      s.preset(g, "spin", { duration: 4000 });
+      return s.doc;
+    },
+  },
+  {
+    name: "multi-track",
+    title: "Several tracks with their own easings",
+    checks: [
+      "After a 0.5s delay, the square rotates, moves right, changes from indigo to pink and fades, then plays it backwards (alternate), 3 times in all.",
+      "The rotation eases differently from the other properties (it overshoots, using a cubic-bezier).",
+      "When it finishes, it stays on its last frame.",
+    ],
+    doc: () => {
+      const s = new Scene("multi", "Multi-track", 400, 200);
+      const id = s.shape(
+        "rect",
+        { x: 120, y: 100 },
+        { geometry: { width: 60, height: 60, rx: 8 } },
+      );
+      const tracks: Track[] = [
+        {
+          prop: "rotate",
+          keyframes: [
+            { id: s.kf(), offset: 0, value: 0, easing: bezier(0.34, 1.56, 0.64, 1) },
+            { id: s.kf(), offset: 1, value: 180 },
+          ],
+        },
+        {
+          prop: "translate",
+          keyframes: [
+            { id: s.kf(), offset: 0, value: { x: 0, y: 0 } },
+            { id: s.kf(), offset: 0.5, value: { x: 80, y: -20 } },
+            { id: s.kf(), offset: 1, value: { x: 160, y: 0 } },
+          ],
+        },
+        {
+          prop: "fill",
+          keyframes: [
+            { id: s.kf(), offset: 0, value: "#6366f1" },
+            { id: s.kf(), offset: 1, value: "#ec4899" },
+          ],
+        },
+        {
+          prop: "opacity",
+          keyframes: [
+            { id: s.kf(), offset: 0, value: 1 },
+            { id: s.kf(), offset: 1, value: 0.4 },
+          ],
+        },
+      ];
+      s.animate(id, {
+        timing: timing({
+          duration: 1500,
+          delay: 500,
+          easing: named("ease-in-out"),
+          iterations: 3,
+          direction: "alternate",
+          fillMode: "both",
+        }),
+        tracks,
+      });
+      return s.doc;
+    },
+  },
+  {
+    name: "group-animation",
+    title: "A group animates as a unit while a child animates too",
+    checks: [
+      "The pair (square and circle) spins slowly around the pair's center.",
+      "At the same time, the circle pulses around its own center.",
+    ],
+    doc: () => {
+      const s = new Scene("group", "Group animation", 300, 220);
+      const a = s.shape("rect", { x: 120, y: 110 }, { geometry: { width: 50, height: 50, rx: 0 } });
+      const b = s.shape(
+        "circle",
+        { x: 190, y: 110 },
+        { geometry: { r: 22 }, style: { fill: "#10b981" } },
+      );
+      const g = s.group([a, b]);
+      s.preset(g, "spin", { duration: 6000 });
+      s.preset(b, "pulse");
+      return s.doc;
+    },
+  },
+  {
+    name: "nested-groups",
+    title: "Three nested animated groups",
+    checks: [
+      "A large square orbits slowly. A small square orbits it faster, and a dot orbits that one fastest, like moons.",
+      "No element drifts or jumps when a loop restarts.",
+    ],
+    doc: () => {
+      const s = new Scene("nested", "Nested groups", 300, 300);
+      const g1 = s.emptyGroup({ x: 150, y: 150 });
+      s.shape("rect", { x: 0, y: 0 }, { parent: g1, geometry: { width: 30, height: 30, rx: 4 } });
+      const g2 = s.emptyGroup({ x: 80, y: 0 }, g1);
+      s.shape(
+        "rect",
+        { x: 0, y: 0 },
+        { parent: g2, geometry: { width: 18, height: 18, rx: 3 }, style: { fill: "#f59e0b" } },
+      );
+      const g3 = s.emptyGroup({ x: 35, y: 0 }, g2);
+      s.shape(
+        "circle",
+        { x: 0, y: 0 },
+        { parent: g3, geometry: { r: 6 }, style: { fill: "#ef4444" } },
+      );
+      s.shape(
+        "circle",
+        { x: 15, y: 0 },
+        { parent: g3, geometry: { r: 3 }, style: { fill: "#0ea5e9", stroke: "none" } },
+      );
+      s.preset(g1, "spin", { duration: 12000 });
+      s.preset(g2, "spin", { duration: 4000 });
+      s.preset(g3, "spin", { duration: 1500 });
+      return s.doc;
+    },
+  },
+  {
+    name: "draw-every-shape",
+    title: "Draw-on on every shape kind",
+    checks: [
+      "Each outline draws itself in turn (staggered start), then stays fully drawn.",
+      "No shape shows a dot or a stray segment before its stroke starts drawing.",
+      "The open custom shape (last) draws as a line with no closing segment.",
+    ],
+    doc: () => {
+      const s = new Scene("draw", "Draw on", 520, 240);
+      const positions = [60, 160, 260, 360, 460];
+      const kinds: [string, unknown?][] = [
+        ["rect"],
+        ["ellipse"],
+        ["circle"],
+        ["triangle"],
+        ["line"],
+        ["polygon"],
+        ["star"],
+        ["cylinder"],
+        ["path"],
+        [
+          "path",
+          {
+            points: [
+              { x: -35, y: 20 },
+              { x: -10, y: -20 },
+              { x: 10, y: 20 },
+              { x: 35, y: -20 },
+            ],
+            closed: false,
+          },
+        ],
+      ];
+      kinds.forEach(([type, geometry], i) => {
+        const id = s.shape(
+          type,
+          { x: positions[i % 5], y: i < 5 ? 60 : 175 },
+          { geometry, style: outline },
+        );
+        s.preset(id, "draw-on", { delay: i * 200 });
+      });
+      return s.doc;
+    },
+  },
+  {
+    name: "hidden-and-z-order",
+    title: "Hidden nodes are left out; later nodes paint on top",
+    checks: [
+      "Three overlapping shapes: indigo square at the bottom, amber circle over it, green star on top.",
+      "No red shape is visible anywhere (a hidden shape and a hidden group are left out of the file).",
+    ],
+    doc: () => {
+      const s = new Scene("zorder", "Z-order", 240, 160);
+      s.shape("rect", { x: 90, y: 80 });
+      const hidden = s.shape("circle", { x: 120, y: 80 }, { style: { fill: "#ef4444" } });
+      s.shape("circle", { x: 120, y: 80 }, { geometry: { r: 35 }, style: { fill: "#f59e0b" } });
+      s.shape("star", { x: 150, y: 80 }, { style: { fill: "#10b981" } });
+      const g = s.emptyGroup({ x: 120, y: 80 });
+      s.shape("rect", { x: 0, y: 0 }, { parent: g, style: { fill: "#ef4444" } });
+      s.doc = updateNode(updateNode(s.doc, hidden, { visible: false }), g, { visible: false });
+      return s.doc;
+    },
+  },
+];
+
+export function getFixture(name: string): ExportFixture {
+  const fixture = EXPORT_FIXTURES.find((f) => f.name === name);
+  if (!fixture) throw new Error(`Unknown fixture "${name}"`);
+  return fixture;
+}

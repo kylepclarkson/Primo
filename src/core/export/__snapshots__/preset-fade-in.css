@@ -1,0 +1,28 @@
+/* Primo export: primo-pfadein */
+
+.primo-pfadein-n0 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-pfadein-n0-opacity;
+  animation-duration: 800ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-out;
+  animation-iteration-count: 1;
+  animation-direction: normal;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-pfadein-n0-opacity {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-pfadein-n0 {
+    animation: none;
+  }
+}

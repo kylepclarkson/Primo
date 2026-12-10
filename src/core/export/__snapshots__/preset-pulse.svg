@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160" class="primo-ppulse" role="img">
+  <title>Preset pulse</title>
+  <rect width="200" height="160" fill="#f8fafc"/>
+  <g transform="translate(100 80)">
+    <polygon class="primo-ppulse-n0" points="0,-35 10.816,-11.957 35,-8.262 17.5,9.674 21.631,35 0,23.043 -21.631,35 -17.5,9.674 -35,-8.262 -10.816,-11.957" fill="#6366f1" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+</svg>

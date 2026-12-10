@@ -1,3 +1,4 @@
+import { timingProblems } from "../animation/timing";
 import { ANIM_PROPS, GROUP_ANIM_PROPS, type Animation } from "../animation/types";
 import { isCssSafeId } from "./ids";
 import type { NodeId, PrimoDocument } from "./types";
@@ -57,7 +58,7 @@ export function validateDocument(doc: PrimoDocument): string[] {
 }
 
 function validateAnimation(animation: Animation, kind: "shape" | "group"): string[] {
-  const problems: string[] = [];
+  const problems: string[] = timingProblems(animation.timing).map((p) => `timing: ${p}`);
   const props = new Set<string>();
   for (const track of animation.tracks) {
     if (!ANIM_PROPS.includes(track.prop)) problems.push(`unknown property "${track.prop}"`);
