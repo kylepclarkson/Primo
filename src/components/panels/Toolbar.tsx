@@ -6,6 +6,7 @@ import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
 import { toolList } from "@/editor/tools";
 import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
+import { ProjectMenu } from "../project/ProjectMenu";
 
 const button =
   "grid h-8 min-w-8 place-items-center rounded px-1.5 text-foreground hover:bg-background " +
@@ -37,6 +38,7 @@ export function Toolbar() {
   return (
     <div className="flex h-full items-center gap-4 px-3">
       <span className="font-semibold tracking-tight">{APP_NAME}</span>
+      <ProjectMenu />
 
       <div role="toolbar" aria-label="Tools" className="flex items-center gap-0.5">
         {tools.map((tool) => {

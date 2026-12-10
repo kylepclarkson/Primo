@@ -10,3 +10,7 @@ export const APP_NAME = "Primo";
 export const CLASS_PREFIX = "primo";
 export const PROJECT_FILE_FORMAT = `${CLASS_PREFIX}-project`;
 export const STORAGE_KEY = `${CLASS_PREFIX}:project`;
+/** Where unreadable stored data is moved before a fresh project starts. */
+export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}:backup`;
+/** Extension of saved project files: `<name>.primo.json`. */
+export const PROJECT_FILE_EXTENSION = `.${CLASS_PREFIX}.json`;

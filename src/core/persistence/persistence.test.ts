@@ -1,0 +1,211 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { exportProject } from "../export";
+import { EXPORT_FIXTURES } from "../export/fixtures";
+import { sequentialIds } from "../model/ids";
+import type { PrimoDocument } from "../model/types";
+import { assertDocument } from "../model/validate";
+import { emptyDoc, withGroup, withShape } from "../testing";
+import {
+  CURRENT_VERSION,
+  describeProjectError,
+  migrate,
+  parseProject,
+  projectFileName,
+  serializeProject,
+  withNewProjectId,
+} from "./project-file";
+
+const V1_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v1.json"), "utf8");
+
+/** A file around `document`, which tests may break in any way. */
+const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
+  JSON.stringify({ format: "primo-project", version: 1, document, ...envelope });
+
+/** The v1 fixture's document as plain JSON, to modify. */
+const fixtureJson = () => JSON.parse(V1_FIXTURE).document;
+
+function expectError(text: string, code: string, detail?: RegExp) {
+  const result = parseProject(text);
+  if (result.ok) throw new Error("expected the file to be rejected");
+  expect(result.error.code).toBe(code);
+  if (detail) expect(result.error.details.join("\n")).toMatch(detail);
+  return result.error;
+}
+
+describe("round-trip", () => {
+  it.each(EXPORT_FIXTURES.map((f) => [f.name, f] as const))("%s survives save and load", (_, f) => {
+    const doc = f.doc();
+    const result = parseProject(serializeProject(doc));
+    expect(result.ok && result.value).toEqual(doc);
+  });
+
+  it("writes the file envelope", () => {
+    const file = JSON.parse(serializeProject(emptyDoc()));
+    expect(file).toMatchObject({ format: "primo-project", version: CURRENT_VERSION });
+    expect(file.document.projectId).toBe("test01");
+  });
+});
+
+describe("v1 fixture (kept forever)", () => {
+  const result = parseProject(V1_FIXTURE);
+  const doc = result.ok ? result.value : (null as unknown as PrimoDocument);
+
+  it("loads", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    assertDocument(doc);
+  });
+
+  it("covers every shape, nested groups, every animated property and node flags", () => {
+    const nodes = Object.values(doc.nodes);
+    const shapeTypes = new Set(nodes.flatMap((n) => (n.kind === "shape" ? [n.shape] : [])));
+    expect(shapeTypes.size).toBe(9);
+    expect(nodes.filter((n) => n.kind === "group")).toHaveLength(4);
+    const props = new Set(nodes.flatMap((n) => n.animation.tracks.map((t) => t.prop)));
+    expect([...props].sort()).toEqual(
+      ["draw", "fill", "opacity", "rotate", "scale", "stroke", "translate"].sort(),
+    );
+    expect(nodes.some((n) => !n.visible)).toBe(true);
+    expect(nodes.some((n) => n.locked)).toBe(true);
+  });
+
+  it("keeps its project id and exports", () => {
+    expect(doc.projectId).toBe("fixv1");
+    expect(() =>
+      exportProject(doc, "svg-css", { fileBase: "f", reducedMotion: true }),
+    ).not.toThrow();
+  });
+});
+
+describe("rejection", () => {
+  it("invalid JSON, a wrong format and a missing envelope", () => {
+    expectError("{ not json", "invalid-json");
+    expectError(
+      JSON.stringify({ format: "something-else", version: 1, document: {} }),
+      "wrong-format",
+    );
+    expectError(JSON.stringify([1, 2]), "wrong-format");
+    expectError("null", "wrong-format");
+  });
+
+  it("a file from a newer version, or with a nonsense version", () => {
+    const err = expectError(fileWith(fixtureJson(), { version: 2 }), "newer-version");
+    expect(err.message).toMatch(/newer version/);
+    for (const version of [0, 1.5, "1", null]) {
+      expectError(fileWith(fixtureJson(), { version }), "bad-version");
+    }
+  });
+
+  it("an unknown shape type", () => {
+    const doc = fixtureJson();
+    doc.nodes.n0.shape = "hexagram";
+    expectError(
+      fileWith(doc),
+      "invalid-document",
+      /nodes\.n0\.shape: unknown shape type "hexagram"/,
+    );
+  });
+
+  it("ids that aren't CSS-safe, anywhere", () => {
+    const project = fixtureJson();
+    project.projectId = "x}body{color:red";
+    expectError(fileWith(project), "invalid-document", /projectId/);
+
+    const node = fixtureJson();
+    node.nodes["Bad-Id"] = { ...node.nodes.n0, id: "Bad-Id" };
+    node.root.push("Bad-Id");
+    expectError(fileWith(node), "invalid-document", /Bad-Id/);
+
+    const keyframe = fixtureJson();
+    keyframe.nodes.n0.animation.tracks[0].keyframes[0].id = "<script>";
+    expectError(fileWith(keyframe), "invalid-document", /keyframes\.0\.id/);
+  });
+
+  it("bad geometry", () => {
+    const doc = fixtureJson();
+    doc.nodes.n0.geometry = { width: "wide", height: 10, rx: 0 };
+    expectError(fileWith(doc), "invalid-document", /nodes\.n0\.geometry\.width/);
+  });
+
+  it("unsafe colors, out-of-range values and unknown fields", () => {
+    const color = fixtureJson();
+    color.nodes.n0.style.fill = "red;}</style><script>";
+    expectError(fileWith(color), "invalid-document", /style\.fill: is not a supported color/);
+    const size = fixtureJson();
+    size.artboard.width = 0;
+    expectError(fileWith(size), "invalid-document", /artboard\.width/);
+    const extra = fixtureJson();
+    extra.nodes.n0.onclick = "alert(1)";
+    expectError(fileWith(extra), "invalid-document", /onclick/);
+  });
+
+  it("keyframe values that don't fit their property", () => {
+    const cases: [number, unknown, RegExp][] = [
+      [0, 5, /translate needs an \{x, y\} value/],
+      [1, "90", /rotate needs a number/],
+      [3, 1.5, /opacity needs a number from 0 to 1/],
+      [4, "url(javascript:x)", /fill needs a supported color/],
+      [5, 3, /stroke needs a supported color/],
+      [6, -0.1, /draw needs a number from 0 to 1/],
+    ];
+    for (const [track, value, message] of cases) {
+      const doc = fixtureJson();
+      doc.nodes.n0.animation.tracks[track].keyframes[0].value = value;
+      expectError(fileWith(doc), "invalid-document", message);
+    }
+    const ok = fixtureJson();
+    ok.nodes.n0.animation.tracks[2].keyframes[0].value = 0.25; // scale: any number
+    expect(parseProject(fileWith(ok)).ok).toBe(true);
+  });
+
+  it("long names are cut short, not rejected", () => {
+    const doc = fixtureJson();
+    doc.name = "p".repeat(500);
+    doc.nodes.n0.name = "n".repeat(300);
+    const result = parseProject(fileWith(doc));
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    expect(result.value.name).toHaveLength(200);
+    expect(result.value.nodes.n0.name).toHaveLength(200);
+  });
+
+  it("broken structure: a missing child, a wrong parent", () => {
+    const missing = fixtureJson();
+    missing.root.push("ghost");
+    expectError(fileWith(missing), "invalid-document", /missing node "ghost"/);
+    const parent = fixtureJson();
+    parent.nodes.n0.parent = "n7";
+    expectError(fileWith(parent), "invalid-document", /Node "n0" has parent/);
+  });
+
+  it("keeps at most five details, and describes errors as readable text", () => {
+    const doc = fixtureJson();
+    for (const id of ["n0", "n1", "n2", "n7", "n8", "n12"]) doc.nodes[id].visible = "yes";
+    const err = expectError(fileWith(doc), "invalid-document");
+    expect(err.details).toHaveLength(5);
+    expect(describeProjectError(err).split("\n")[0]).toBe(err.message);
+  });
+});
+
+describe("migrations and helpers", () => {
+  it("migrating the current version changes nothing; a missing step is reported", () => {
+    const doc = fixtureJson();
+    expect(migrate(doc, CURRENT_VERSION)).toBe(doc);
+    expect(() => migrate(doc, CURRENT_VERSION - 1)).toThrow(/No migration from version 0/);
+  });
+
+  it("withNewProjectId gives a different, CSS-safe id and keeps everything else", () => {
+    const doc = withShape(withGroup(emptyDoc(), "g"), "a", { parent: "g" });
+    const ids = ["test01", "NOT_SAFE", "abc123"];
+    const copy = withNewProjectId(doc, () => ids.shift()!);
+    expect(copy.projectId).toBe("abc123");
+    expect({ ...copy, projectId: doc.projectId }).toEqual(doc);
+    expect(withNewProjectId(doc).projectId).not.toBe(doc.projectId);
+    expect(withNewProjectId(doc, sequentialIds("p")).projectId).toBe("p0");
+  });
+
+  it("names project files after the project", () => {
+    expect(projectFileName({ ...emptyDoc(), name: "My Logo!" })).toBe("my-logo.primo.json");
+    expect(projectFileName({ ...emptyDoc(), name: "" })).toBe("untitled.primo.json");
+  });
+});
