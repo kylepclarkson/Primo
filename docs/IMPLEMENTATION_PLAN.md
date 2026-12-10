@@ -494,7 +494,7 @@ Vitest and Testing Library; the ESLint rule that keeps `src/core` pure; Prettier
 - [x] Vitest runs in Node by default, and component tests opt into jsdom per file.
 - [x] ESLint rejects React/Next imports, DOM globals and outer-layer imports inside `src/core`.
 - [x] Prettier, `.nvmrc` (Node 24), README quick start and LICENSE are in place.
-- [ ] The editor shell has been checked by eye in a browser.
+- [X] The editor shell has been checked by eye in a browser.
 
 **Automated tests**
 
