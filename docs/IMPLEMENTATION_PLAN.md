@@ -471,58 +471,303 @@ Scripts: `dev`, `build`, `test`, `test:watch`, `typecheck`, `lint`, `export:fixt
 
 ## 9. Milestones
 
-Each milestone ends with a green `pnpm test && pnpm typecheck && pnpm lint` and a working app.
+Each milestone is tracked as a GitHub milestone at
+[kylepclarkson/Primo/milestones](https://github.com/kylepclarkson/Primo/milestones). The text below is the source of
+truth, and the GitHub milestone descriptions are generated from it.
 
-**M1: Scaffold**
+### Definition of done (applies to every milestone)
 
-- `create-next-app` (TS, Tailwind 4, ESLint, App Router, `src/`, pnpm) in `svg_tool_ws`, then `git init`.
-- Vitest config, the core-purity ESLint rule, Prettier, `output: 'export'`, and the README quick start.
-- ✅ Done when: `pnpm dev` shows an empty editor shell and `pnpm test` runs one test.
+- `pnpm check` (typecheck, lint, tests), `pnpm build` and `pnpm format:check` all pass.
+- New `src/core` code has unit tests. Any snapshot change has been reviewed and is intentional, not just regenerated.
+- `pnpm dev` loads with no errors in the browser console.
+- Any change from this plan is written into the relevant section, plus the decisions log (§11).
+- The work reaches `main` via a pull request linked to the milestone.
 
-**M2: Core model and shapes**
+### M1: Scaffold
 
-- Types, ids, defaults, tree ops, selectors, geometry, and the shape registry with all 9 primitives plus `path`.
-- ✅ Done when: registry contract tests and tree invariant tests pass.
+**Scope:** Next.js 16 app in `svg_tool_ws` (TypeScript, Tailwind v4, App Router, `src/`, pnpm) with static export;
+Vitest and Testing Library; the ESLint rule that keeps `src/core` pure; Prettier; README; MIT license; the editor layout shell.
 
-**M3: Export engine (test-first)**
+**Completion criteria**
 
-- `build-ir`, names, format, `css`, `serialize-svg`, the emitter registry, the `svg-css` emitter, and reduced motion.
-- Easing serialization and a fixture-based set of presets.
-- `export:fixtures` script; manual browser check of the examples. **This is the gate for the transform and draw-on strategy.**
-- ✅ Done when: export snapshots pass and the examples animate correctly in Chrome, Firefox and Safari.
+- [x] `pnpm build` produces a static site in `out/` (`output: 'export'`, with `cacheComponents` and `partialPrefetching` off).
+- [x] Vitest runs in Node by default, and component tests opt into jsdom per file.
+- [x] ESLint rejects React/Next imports, DOM globals and outer-layer imports inside `src/core`.
+- [x] Prettier, `.nvmrc` (Node 24), README quick start and LICENSE are in place.
+- [ ] The editor shell has been checked by eye in a browser.
 
-**M4: Editor shell**
+**Automated tests**
 
-- Stores (with zundo), Canvas and SceneView, the select and draw tools, the Inspector (style and shape params),
-  ArtboardSettings, grid and snap, the keymap, undo and redo.
-- ✅ Done when: you can draw every primitive, select, move, restyle, and undo and redo each step.
+- `src/core/brand.test.ts`: the class prefix is a valid CSS identifier start, and the storage key and file format are derived from it.
+- `src/components/Editor.test.tsx` (jsdom): all five regions render (toolbar, layers, canvas, inspector, timeline).
+- Purity rule probe: a throwaway file in `src/core` that imports React and uses `window` and `localStorage` must fail lint.
 
-**M5: Transform handles, layers, groups**
+**Manual testing**
 
-- Resize and rotate handles, marquee, the LayersPanel (z-order, visibility, lock, rename, drag-and-drop), group, ungroup, duplicate.
-- ✅ Done when: layer order is reflected on the canvas and in the export, and groups move, resize and rotate as one unit.
+- `pnpm dev`: the shell shows all five regions in both light and dark OS themes, with no console errors.
+- `pnpm build`, then serve `out/` with any static server (for example `python3 -m http.server -d out`): the same shell loads.
 
-**M6: Persistence**
+### M2: Core model and shapes
 
-- Zod schema, migrations, autosave and hydration, ProjectMenu (new, import, import as copy, export JSON).
-- ✅ Done when: a reload restores the work, and an exported project imports in a fresh browser profile.
+**Scope:** `core/model` (types, ids, defaults, tree ops, selectors, `validate.ts`), `core/geometry` (vec, matrix,
+bbox, snap, handle math), and the shape registry with `rect` (plus a rounded-rectangle tool), `circle`, `ellipse`,
+`triangle`, `line`, `polygon`, `star`, `cylinder` and `path`, each with a zod geometry schema. Dependencies added:
+`zod`, `nanoid`, `@vitest/coverage-v8`.
 
-**M7: Animation**
+**Completion criteria**
 
-- Timeline (a track row per property, keyframe markers you can drag or delete, playhead), the keyframe value editor in the Inspector,
-  TimingForm, EasingEditor (bezier curve with two handles plus named presets), PresetMenu, Transport (play, pause, loop),
-  `useAnimationClock`, and switching between edit and preview modes.
-- ✅ Done when: every preset can be applied, edited, scrubbed and played, and the preview frame equals the exported file in the browser.
+- [ ] Every built-in shape is registered by one line in `core/shapes/index.ts`. The registry exposes tool entries,
+      including "Rounded rectangle" as `rect` with `rx > 0`.
+- [ ] Shape geometry is centered on (0,0), so `bounds()` of an `fromDrag(w, h)` result is a `w × h` box centered on the origin.
+- [ ] Tree operations (add, remove with cascade, reorder, group, ungroup, reparent, duplicate) are pure and never mutate their input.
+- [ ] Group and ungroup preserve each node's world pose (to within 1e-6) and z-order. The new group takes the topmost selected node's z-position.
+- [ ] Node and project ids use only `[a-z0-9]`, and `isCssSafeId` rejects everything else.
+- [ ] `src/core` has no React, Next or DOM usage, and lint passes.
 
-**M8: Pen tool and vertex editing**
+**Automated tests**
 
-- ✅ Done when: you can create closed and open custom polygons, edit them, animate them (including draw-on), and export them.
+- **Registry contract, run for every registered shape:** `fromDrag` gives the right bounds; `resize` gives the requested
+  bounds; `toElement` returns a known SVG tag with finite numeric attributes; the zod schema round-trips valid geometry
+  and rejects invalid geometry; `supportsDraw` is declared. A newly added shape gets these tests automatically.
+- **Path-data snapshots:** triangle, polygon (3, 5 and 8 sides), star (5 and 7 points, several inner ratios), cylinder.
+- **Tree operations:** a unit test per operation. A seeded random sequence of 200 operations is applied, and `assertDocument`
+  must hold after each step, against deep-frozen inputs so any mutation throws.
+- **Geometry:** matrix composition and inverse return the identity; bounding box of a rotated, scaled shape; grid snap; resize
+  handle math for each handle, with and without Shift (keep aspect ratio); rotation snapping to 15°.
+- **Coverage:** at least 90% of lines in `core/model`, `core/geometry` and `core/shapes`.
 
-**M9: Export UI and docs**
+**Manual testing:** none, since there is no UI yet. Shapes are checked by eye in M3's browser examples.
 
-- ExportDialog (format from the registry, reduced-motion toggle, code preview, copy, download, a usage snippet
-  for each method), `docs/ADDING_A_SHAPE.md`, CONTRIBUTING, LICENSE (MIT), and a GitHub Actions CI running test, typecheck, lint and build.
-- ✅ Done when: the P0 feature list in §1 is complete and the manual checklist in the README passes.
+### M3: Export engine (test-first)
+
+**Scope:** `core/export` (`build-ir`, `names`, `format`, `css`, `serialize-svg`, emitter registry, `svg-css`
+emitter), `core/animation` (types, easing serialization, track helpers, presets: spin, pulse, bounce, fade, slide,
+draw-on, shake), and a `pnpm export:fixtures` script that writes `examples/` (`.svg` + `.css` files plus an `index.html`
+that inlines each SVG and links its CSS).
+
+**Completion criteria**
+
+- [ ] `buildIR` is the only code that walks the document for output. Emitters see only the IR.
+- [ ] Output structure matches §6.2: the static pose is on the outer `<g transform>`; classes are added only to animated nodes
+      (on the shape element itself, or on an inner `<g>` for groups); `pathLength="1"` only with a draw track.
+- [ ] Every class and `@keyframes` name starts with `primo-<projectId>-`. Each track has its own `@keyframes`, and
+      transforms use the individual `translate`, `rotate` and `scale` properties.
+- [ ] Draw-on is fully drawn at rest, with no leftover round-cap dot when hidden.
+- [ ] The `prefers-reduced-motion` block is on by default and can be switched off with an emitter option.
+- [ ] Output is deterministic, with numbers rounded to 3 decimal places.
+- [ ] Presets are pure functions that return valid, sorted tracks and timing.
+- [ ] **Cross-browser gate passed (see Manual testing),** or the fallback (a single composed `transform` per node) has been
+      adopted and recorded in §11.
+
+**Automated tests**
+
+- **File snapshots** (`toMatchFileSnapshot`) of `.svg` and `.css` for these fixtures: a static shape of every kind; every
+  preset; several tracks with per-keyframe easings; a group animation; nested animated groups; draw-on on every shape kind;
+  reduced motion on and off; hidden nodes left out; z-order.
+- **Invariants:** every class and keyframe name has the project prefix; keyframe names are unique; emitting twice gives
+  identical output; two projects never share a class name.
+- **Security:** node names such as `</svg><script>` are escaped; ids that aren't CSS-safe are rejected.
+- **Validity (jsdom):** every fixture SVG parses as XML with no `parsererror`, and every CSS file parses into the expected number of rules.
+- **Easing:** named and bezier easings round-trip, and bezier x values are clamped to [0, 1].
+
+**Manual testing (the gate for the rendering strategy)**
+
+Open `examples/index.html` in current Chrome, Firefox and Safari (or WebKit through GNOME Web or Playwright's WebKit if
+no Mac is available). Record the results as a browser matrix in the pull request. Check:
+
+- Every example animates.
+- Rotation and scaling pivot on the shape's center, including for shapes that are moved, rotated or scaled at rest.
+- Draw-on reveals the full stroke and leaves no dot when hidden.
+- With the CSS file removed, each SVG still shows its correct resting frame.
+- With the OS "reduce motion" setting on, every animation stops at its resting pose.
+- Two exported projects on one page don't affect each other.
+
+### M4: Editor shell
+
+**Scope:** stores (`zustand` + `zundo` + `immer`): the document store with gesture coalescing, the UI store, and a
+playback store stub; Canvas, SceneView and SvgNodeView; select (click, Shift-click, move) and draw tools; a Toolbar built
+from the registry; Inspector (style and shape parameters); ArtboardSettings (size, background, grid size, snap); grid
+overlay; zoom (fit, in, out); keymap; undo and redo; the edit-mode rule that turns animations off.
+
+**Completion criteria**
+
+- [ ] Every primitive tool draws its shape. Shift constrains to square or circle, snap works, and Alt temporarily disables snap.
+- [ ] Click, Shift-click and drag-to-move work for single and multiple selections.
+- [ ] Fill, stroke, stroke width, opacity and each shape's own parameters can be edited in the Inspector.
+- [ ] Each drag or slider gesture is exactly one undo step. Undo and redo work from the buttons and from the keyboard, and
+      selection, tool and zoom changes never enter the history.
+- [ ] After undo, the selection no longer contains deleted nodes.
+- [ ] Resizing the artboard changes the exported `viewBox`.
+- [ ] Pointer positions stay accurate at every zoom level and window size.
+- [ ] SceneView's markup is identical to `serializeSvg` output.
+
+**Automated tests**
+
+- **Store:** one gesture produces exactly one history entry; undo and redo; UI state is not in the history; selection pruning.
+- **Tools, with a fake ToolContext:** drag to draw a rectangle; Shift for a square; snapped and unsnapped points; click to select;
+  Shift-click to add to the selection; click on empty canvas to deselect; drag to move.
+- **Parity (jsdom):** SvgNodeView markup equals `serializeSvg` for every M3 fixture.
+- **Components:** Inspector edits dispatch the right actions; Toolbar lists every registry tool.
+- **Keymap:** each shortcut maps to the expected action.
+
+**Manual testing**
+
+- Draw every shape, restyle each one, then undo back to an empty artboard and redo everything.
+- At 50%, 100% and 200% zoom, shapes land exactly where you click, both with and without snap.
+- Resize the browser window mid-drag; the drag still behaves correctly.
+
+### M5: Transform handles, layers, groups
+
+**Scope:** resize and rotate handles, marquee selection, LayersPanel (layers listed top first, rename, visibility,
+lock, up and down buttons, drag-and-drop to reorder and reparent), group, ungroup and duplicate, and the matching shortcuts.
+
+**Completion criteria**
+
+- [ ] A single selection shows 8 resize handles and a rotate knob, the same size on screen at every zoom.
+      Shift keeps the aspect ratio when resizing and snaps rotation to 15°.
+- [ ] Resizing a shape changes its geometry, not its scale, so stroke width stays the same. Groups resize by scale and paths by moving their points.
+- [ ] Resizing a rotated shape keeps the opposite edge or corner anchored.
+- [ ] Marquee selection selects every node whose bounds intersect the box.
+- [ ] Layer order is identical on the canvas, in the LayersPanel and in the export.
+- [ ] Locked nodes can't be selected on the canvas, and hidden nodes are left out of the export.
+- [ ] Group (Ctrl/Cmd+G) and ungroup (Shift+Ctrl/Cmd+G) keep every node's world pose. Ungrouping a group that has
+      animations asks for confirmation before dropping them.
+- [ ] Duplicate (Ctrl/Cmd+D) creates new ids with a small offset.
+
+**Automated tests**
+
+- **Handle math:** resizing from every handle on a rotated shape; resizing groups and paths.
+- **World pose:** group and ungroup on rotated and scaled groups nested three levels deep.
+- **Components:** LayersPanel reorder and reparent dispatch the right actions; rename; the visibility and lock toggles.
+- **Tools:** a locked node can't be selected; the marquee selects the right nodes.
+- **Export:** a snapshot reflects a reorder; hidden nodes are left out.
+
+**Manual testing**
+
+- Resize a rotated rectangle from all 8 handles; rotate with and without Shift.
+- Build a three-level nested group, then move, rotate and resize it as one unit.
+- Drag layers into and out of groups; overlapping shapes repaint in the new order.
+- Ungroup a rotated group; its children don't move.
+
+### M6: Persistence
+
+**Scope:** zod project schema (geometry schemas come from the shape registry), file envelope, migration chain,
+`parseProject` returning a `Result`, StorageAdapter, autosave and hydration, ProjectMenu (New, Import, Import as copy,
+Export JSON).
+
+**Completion criteria**
+
+- [ ] Autosave debounces at 500 ms and flushes on `visibilitychange`. A reload restores the project.
+- [ ] Unreadable stored data is moved to `primo:project:backup`, a fresh project starts, and the user is told.
+- [ ] A full storage quota shows a warning without blocking editing.
+- [ ] Imports from a newer version, imports with ids that aren't CSS-safe, and invalid geometry are rejected with a readable message.
+- [ ] New and Import ask before replacing the current project. Import as copy assigns a new `projectId`.
+- [ ] Export downloads a `<name>.primo.json` file.
+
+**Automated tests**
+
+- **Round-trip:** fixture documents covering every shape, nested groups and every animated property.
+- **Migrations:** `fixtures/project.v1.json` is kept permanently and must always load.
+- **Rejection cases:** invalid JSON, wrong `format`, a future version, an unknown shape type, an unsafe id, bad geometry.
+- **Autosave with a fake StorageAdapter:** debounce, flush, the quota error, corrupt-data backup.
+- **Component (jsdom):** the ProjectMenu import flow with a `File`; Import as copy changes the `projectId`.
+
+**Manual testing**
+
+- Draw something, then reload; it's restored.
+- Export the JSON and import it in a private window; the result is identical, and exported CSS class names are unchanged.
+- Import as copy; exported class names now use the new project id.
+- Corrupt `primo:project` by hand in DevTools and reload; the app recovers and the backup key exists.
+- Two open tabs: last write wins. Note this behaviour in the README.
+
+### M7: Animation
+
+**Scope:** Timeline (a track row per property, keyframe markers, playhead), keyframe value editor, TimingForm,
+EasingEditor (named easings and a cubic-bezier curve with two handles; per-keyframe override), PresetMenu, Transport
+(play, pause, loop, scrub; timeline length automatic with an override), `useAnimationClock` (Web Animations API), and
+switching between edit and preview mode.
+
+**Completion criteria**
+
+- [ ] A keyframe can be added at the playhead with the property's current value, and edited, dragged (one undo step) and deleted.
+- [ ] Every timing field (duration, delay, iterations, direction, fill-mode, easing) is reflected in the export.
+- [ ] Every preset can be applied to shapes. For groups, only transform and opacity presets and tracks are offered.
+- [ ] Play, pause, loop and scrub use the browser's real CSS animations: pause, then set `currentTime`.
+- [ ] Changing the animation while it's playing restarts the browser's animations; the clock re-syncs to the stored playhead time without jumping.
+- [ ] Edit mode shows the resting pose (a fade-in shape is visible while you edit), and Preview mode hides the handles.
+      Space toggles play.
+
+**Automated tests**
+
+- **Track operations:** add, move and delete keyframes; offsets are clamped and kept sorted.
+- **Commands:** `applyPreset` and undo; one undo entry per keyframe drag.
+- **`useAnimationClock`, with fake `Animation` objects:** scrubbing pauses every animation and sets its `currentTime`;
+  play resumes them; it re-syncs after the CSS changes.
+- **Mode switching:** scrubbing enters preview mode; a pointer down on the canvas returns to edit mode.
+- **Components:** TimingForm validation; EasingEditor clamps bezier x values to [0, 1]; PresetMenu filters options for groups.
+- **Export:** snapshots of edited animations.
+
+**Manual testing**
+
+- For each preset: apply it, play it, and scrub to 25%, 50% and 75%. Compare against the exported example paused at the
+  same time with DevTools' Animations panel; the frames must look identical.
+- Try combinations of delay, finite iterations, `alternate` direction and each fill-mode.
+- Change the duration while playing.
+- Sanity check: 50 animated shapes play smoothly. There is no hard performance target in P0.
+
+### M8: Pen tool and vertex editing
+
+**Scope:** the pen tool and vertex editing for `path` shapes.
+
+**Completion criteria**
+
+- [ ] Click to add points, with snap. Clicking the first point or pressing Enter closes the shape; double-click finishes
+      it open; Esc cancels without changing the document or the history.
+- [ ] A closed shape needs at least 3 points and an open one at least 2.
+- [ ] Paths are re-centered on creation and edit without moving on screen.
+- [ ] Double-click a path to enter vertex mode: drag a vertex (one undo step), click an edge to insert a vertex, press Delete to
+      remove one (minimum point counts are kept). This works on rotated and scaled paths and inside groups.
+- [ ] Custom shapes support every animated property, including draw-on, and export correctly.
+
+**Automated tests**
+
+- **Pen tool, scripted:** close on the first point, close with Enter, finish open, Esc cancels, too few points.
+- **Path vertices:** insert, remove and set; re-centering keeps world positions.
+- **Vertex editing:** on rotated, scaled and grouped paths, points map through the inverse matrix.
+- **Export:** snapshots of open and closed paths with draw-on.
+
+**Manual testing**
+
+- Draw a custom polygon, rotate it, edit its vertices, and undo each edit.
+- Animate it with draw-on, export it, and check the result in the M3 browsers.
+
+### M9: Export UI and docs
+
+**Scope:** ExportDialog; `docs/ADDING_A_SHAPE.md`; CONTRIBUTING; GitHub Actions CI; README P0 checklist.
+
+**Completion criteria**
+
+- [ ] The ExportDialog lists the export formats from the registry, and has a reduced-motion toggle, a file-name field,
+      a code preview of each file with a copy button, and a download for both files.
+- [ ] The dialog shows how to use the files: inline the SVG and link the CSS. It also explains that external CSS doesn't
+      apply to an SVG loaded with `<img>` or `background-image`.
+- [ ] `docs/ADDING_A_SHAPE.md` is checked by following it from a clean clone to add a sample shape.
+- [ ] CONTRIBUTING covers setup, scripts, the `src/core` purity rule, the snapshot update policy and the PR checklist.
+- [ ] CI runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build` on pull requests and pushes to `main`. It is
+      green on this SHA-256 repository, or any incompatibility is documented with a workaround.
+- [ ] Every P0 feature in §1 works, and the README's manual checklist passes.
+
+**Automated tests**
+
+- **ExportDialog (jsdom):** lists the registered formats; the reduced-motion toggle changes the CSS; copy calls the clipboard API.
+- **Extension point:** registering a fake second emitter makes it appear in the dialog with no other code changes. This proves the P1 React export can plug in.
+- **CI:** green on a real pull request.
+
+**Manual testing**
+
+- The full P0 regression checklist from the README, in Chrome, Firefox and Safari (or WebKit).
+- Paste the exported files into a plain HTML page and into a fresh React app; the animations work in both.
+- Fresh clone with Node 24, `pnpm install`, `pnpm dev`: everything works.
 
 ---
 
