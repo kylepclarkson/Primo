@@ -108,11 +108,11 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
     it.runIf(def.vertices)("vertex edits keep the geometry valid and centered", () => {
       const v = def.vertices!;
       const g = def.example();
-      const n = v.get(g).length;
+      const first = { subpath: 0, index: 0 };
       for (const edit of [
-        v.set(g, 0, { x: 500, y: -300 }),
-        v.insert(g, n, { x: -200, y: 140 }),
-        v.remove(g, n - 1),
+        v.move(g, first, "anchor", { x: 500, y: -300 }),
+        v.split(g, first, 0.3),
+        v.remove(g, first),
       ]) {
         expectValid(def, edit.geometry);
         expectCentered(def, edit.geometry);

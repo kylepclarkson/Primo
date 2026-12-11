@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode, removeNodes, updateNode } from "@/core/model/tree";
+import { BUILT_IN_SHAPES } from "@/core/shapes";
+import { path } from "@/core/shapes/path";
+import { createShapeRegistry } from "@/core/shapes/registry";
 import { emptyDoc } from "@/core/testing";
-import { HISTORY_LIMIT } from "./document-store";
+import { createDocumentStore, HISTORY_LIMIT } from "./document-store";
 import { createEditorStores } from "./editor-stores";
-import { SELECT_TOOL } from "./ui-store";
+import { createUiStore, SELECT_TOOL } from "./ui-store";
 
 const rect = (id: string) =>
   createShapeNode("rect", { width: 10, height: 10, rx: 0 }, { id, transform: { x: 50, y: 50 } });
@@ -151,6 +154,37 @@ describe("ui store", () => {
     ui().setTool(SELECT_TOOL);
     expect(ui().draft).toBeNull();
     expect(ui().mode).toBe("edit");
+  });
+
+  it("checks the edited path against the editor's own shape registry", () => {
+    // "blob" is a point-editable shape only this editor knows.
+    const registry = createShapeRegistry([...BUILT_IN_SHAPES, { ...path, type: "blob" }]);
+    const docs = createDocumentStore(emptyDoc());
+    const ui = createUiStore(docs, registry);
+    const geometry = path.example();
+    docs
+      .getState()
+      .apply((d) => addNode(d, createShapeNode("blob", geometry, { id: "b", registry })));
+    ui.getState().enterPathEdit("b");
+    ui.getState().setPathVertex({ subpath: 0, index: 3 });
+    docs.getState().apply((d) => updateNode(d, "b", { name: "Renamed" }));
+    expect(ui.getState().pathEdit).toEqual({ id: "b", vertex: { subpath: 0, index: 3 } });
+    // The point went away: still editing, with no point selected.
+    docs.getState().apply((d) =>
+      updateNode(d, "b", {
+        geometry: {
+          ...geometry,
+          subpaths: [{ ...geometry.subpaths[0], nodes: geometry.subpaths[0].nodes.slice(0, 3) }],
+        },
+      }),
+    );
+    expect(ui.getState().pathEdit).toEqual({ id: "b", vertex: null });
+
+    // The app's default registry doesn't know "blob": no point editing there.
+    const plain = createUiStore(docs);
+    plain.getState().enterPathEdit("b");
+    docs.getState().apply((d) => updateNode(d, "b", { name: "Again" }));
+    expect(plain.getState().pathEdit).toBeNull();
   });
 
   it("zooms through the presets within limits; fit mode is turned off by manual zoom", () => {

@@ -3,7 +3,7 @@
 **Primitives in motion.** Draw primitive SVG shapes, animate them with CSS keyframes, and export
 plain `.svg` + `.css` files you can drop into any web app. No runtime library is needed.
 
-> Status: early development (milestone M7 of 9). See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
+> Status: early development (milestone M8 of 9). See [the implementation plan](docs/IMPLEMENTATION_PLAN.md).
 
 ## Quick start
 
@@ -17,6 +17,18 @@ pnpm dev          # http://localhost:3000
 ```
 
 Primo runs entirely in your browser. Projects are autosaved to `localStorage`, and there is no backend.
+
+## Drawing custom shapes
+
+- **Pen (P):** click to add points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at a
+  multiple of 45°). Click the first point again or press **Enter** to close the shape; double-click to end an open
+  line. **Backspace** removes the last point and **Esc** throws the shape away.
+- **Edit points:** double-click a custom shape (or select it and press **Enter**). Drag a point to move it, click an
+  edge to add a point there, and press **Delete** to remove the selected point. Curve handles, where a shape has them,
+  can be dragged too (they don't snap). **Esc**, **Enter** or a click elsewhere finishes. Each change is one undo step, and editing works
+  on rotated, scaled and grouped shapes.
+- Custom shapes can hold curves, several pieces and holes (even-odd fill). The pen draws straight segments for now;
+  curves come from project files, and later from combining shapes.
 
 ## Animating
 

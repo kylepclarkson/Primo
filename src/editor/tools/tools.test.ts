@@ -6,7 +6,7 @@ import { updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
-import { SELECT_TOOL } from "@/store/ui-store";
+import { PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createTools, createToolContext, toolList, type Tool, type ToolPointerEvent } from ".";
 import { clientToArtboard } from "../pointer";
 import { CLICK_SLOP } from "./draw";
@@ -546,10 +546,11 @@ describe("select tool: review fixes", () => {
 });
 
 describe("tool list and pointer mapping", () => {
-  it("lists select, then every registry tool", () => {
+  it("lists select, then every registry tool, then the pen", () => {
     expect(toolList().map((t) => t.id)).toEqual([
       SELECT_TOOL,
       ...shapes.tools().map((t) => t.tool.id),
+      PEN_TOOL,
     ]);
   });
 

@@ -10,7 +10,9 @@ import { updateNode } from "@/core/model/tree";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider } from "@/store/react";
-import { SELECT_TOOL } from "@/store/ui-store";
+import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { createShapeNode } from "@/core/model/defaults";
+import { addNode } from "@/core/model/tree";
 import { Canvas } from "./Canvas";
 
 const ZOOM = 2;
@@ -262,4 +264,143 @@ describe("<Canvas />", () => {
     expect([rect.getAttribute("width"), rect.getAttribute("height")]).toEqual(["400", "300"]);
     pointer("pointerUp", artboard, [500, 400]);
   });
+
+  it("pen: the next segment follows the pointer, clicks add points, and Enter (seen first by the tool) closes", () => {
+    const { stores, artboard, pointer, doc } = setup();
+    act(() => stores.ui.getState().setTool(PEN_TOOL));
+    for (const p of [
+      [100, 100],
+      [200, 100],
+      [200, 200],
+    ] as [number, number][]) {
+      pointer("pointerDown", artboard, p);
+      pointer("pointerUp", artboard, p);
+    }
+    pointer("pointerMove", artboard, [150, 250]);
+    const pen = artboard.querySelector('[data-overlay="pen"]')!;
+    expect(pen.querySelectorAll("rect")).toHaveLength(3);
+    expect(pen.querySelector("line")?.getAttribute("x2")).toBe("150");
+    expect(pen.querySelector("[data-closing]")).toBeNull();
+    pointer("pointerMove", artboard, [101, 102]);
+    expect(artboard.querySelector('[data-overlay="pen"] [data-closing]')).not.toBeNull();
+
+    let reached = 0;
+    const count = () => reached++;
+    window.addEventListener("keydown", count);
+    fireEvent.keyDown(window, { key: "Enter" });
+    window.removeEventListener("keydown", count);
+    expect(reached).toBe(0);
+    expect(doc().root).toHaveLength(1);
+    expect(artboard.querySelector('[data-overlay="pen"]')).toBeNull();
+  });
+
+  it("pen: Esc discards the points; a double-click finishes an open line", () => {
+    const { stores, artboard, pointer, doc } = setup();
+    act(() => stores.ui.getState().setTool(PEN_TOOL));
+    const click = (p: [number, number]) => {
+      pointer("pointerDown", artboard, p);
+      pointer("pointerUp", artboard, p);
+    };
+    click([100, 100]);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(artboard.querySelector('[data-overlay="pen"]')).toBeNull();
+    click([100, 100]);
+    click([200, 120]);
+    click([200, 120]);
+    fireEvent.doubleClick(artboard, at(200, 120));
+    expect(doc().root).toHaveLength(1);
+    expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
+  });
+
+  it("path editing: points and segments are grabbable, resize handles are hidden, Delete removes a point", () => {
+    const node = createShapeNode(
+      "path",
+      {
+        subpaths: [
+          {
+            nodes: [
+              { x: 0, y: -40 },
+              { x: 50, y: 40 },
+              { x: -50, y: 40 },
+            ],
+            closed: true,
+          },
+        ],
+        fillRule: "nonzero",
+      },
+      { id: "p", transform: { x: 200, y: 150 } },
+    );
+    const { stores, artboard, drag, doc } = setup(addNode(emptyDoc(), node));
+    const pathEl = artboard.querySelector('[data-node-id="p"]')!;
+    drag(pathEl, [200, 160], [200, 160]);
+    fireEvent.doubleClick(artboard, at(200, 160));
+    expect(stores.ui.getState().tool).toBe(PATH_EDIT_TOOL);
+    const overlay = () => artboard.querySelector('[data-overlay="path-edit"]')!;
+    expect(overlay().querySelectorAll("[data-vertex]")).toHaveLength(3);
+    expect(overlay().querySelectorAll("[data-segment]")).toHaveLength(3);
+    expect(artboard.querySelector("[data-handle]")).toBeNull();
+
+    // Drag the bottom-right point (250, 190) to (270, 200).
+    drag(overlay().querySelector('[data-vertex="0:1:anchor"]')!, [250, 190], [270, 200]);
+    const moved = doc().nodes.p;
+    expect(moved.kind === "shape" && moved.transform).toMatchObject({ x: 210, y: 155 });
+
+    // Click the left segment to add a point, then delete it again.
+    drag(overlay().querySelector('[data-segment="0:2"]')!, [-50 + 200 + 10, 190], [160, 190]);
+    expect(overlay().querySelectorAll("[data-vertex]")).toHaveLength(4);
+    fireEvent.keyDown(window, { key: "Delete" });
+    expect(overlay().querySelectorAll("[data-vertex]")).toHaveLength(3);
+    expect("p" in doc().nodes).toBe(true);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
+    expect(artboard.querySelector('[data-overlay="path-edit"]')).toBeNull();
+  });
+
+  it("keys on a focused control outside the canvas are left to that control", () => {
+    const { stores } = setup(pathDoc());
+    act(() => stores.ui.getState().select(["p"]));
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    const enter = fireEvent.keyDown(button, { key: "Enter" });
+    expect(enter).toBe(true); // not prevented: the button still gets pressed
+    expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
+    button.remove();
+    // With nothing focused, Enter goes to the tool.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(stores.ui.getState().tool).toBe(PATH_EDIT_TOOL);
+  });
+
+  it("a press away from an edited path selects and drags what it's on, in one motion", () => {
+    const { stores, artboard, drag, doc } = setup(
+      withShape(pathDoc(), "r", { transform: { x: 400, y: 300 } }),
+    );
+    act(() => stores.ui.getState().enterPathEdit("p"));
+    drag(artboard.querySelector('[data-node-id="r"]')!, [400, 300], [430, 320]);
+    expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
+    expect(stores.ui.getState().selection).toEqual(["r"]);
+    expect(doc().nodes.r.transform).toMatchObject({ x: 430, y: 320 });
+  });
 });
+
+/** A closed triangle path "p" at (200, 150). */
+function pathDoc() {
+  const node = createShapeNode(
+    "path",
+    {
+      subpaths: [
+        {
+          nodes: [
+            { x: 0, y: -40 },
+            { x: 50, y: 40 },
+            { x: -50, y: 40 },
+          ],
+          closed: true,
+        },
+      ],
+      fillRule: "nonzero",
+    },
+    { id: "p", transform: { x: 200, y: 150 } },
+  );
+  return addNode(emptyDoc(), node);
+}

@@ -61,12 +61,14 @@ export function SelectionOverlay() {
   const doc = useDocument((s) => s.doc);
   const selection = useUi((s) => s.selection);
   const mode = useUi((s) => s.mode);
+  const editing = useUi((s) => s.pathEdit?.id);
   // Outlines follow the resting pose, so they'd be wrong while shapes animate.
   if (mode === "preview") return null;
   return (
     <g style={overlay} data-overlay="selection">
       {selection.map((id) => {
-        if (!(id in doc.nodes)) return null;
+        // A path whose points are being edited shows its outline instead.
+        if (!(id in doc.nodes) || id === editing) return null;
         const points = nodeOutline(doc, id);
         return points ? (
           <polygon
@@ -250,8 +252,9 @@ export function HandlesOverlay() {
   const selection = useUi((s) => s.selection);
   const zoom = useUi((s) => s.zoom);
   const mode = useUi((s) => s.mode);
+  const editingPoints = useUi((s) => s.pathEdit !== null);
   const id = handleTarget(doc, selection);
-  const layout = id && mode === "edit" ? handleLayout(doc, id, zoom) : null;
+  const layout = id && mode === "edit" && !editingPoints ? handleLayout(doc, id, zoom) : null;
   if (!layout) return null;
   const size = HANDLE_SIZE / zoom;
   const common = {

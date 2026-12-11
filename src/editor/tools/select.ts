@@ -2,17 +2,22 @@ import { fromPoints, intersects, type Rect } from "@/core/geometry/bbox";
 import { rotateFromPointer, type HandleId } from "@/core/geometry/handles";
 import { apply, applyLinear, invert } from "@/core/geometry/matrix";
 import { add, sub, type Vec2 } from "@/core/geometry/vec";
-import { ancestors, boundsIn, isAncestorOf, parentWorldMatrix } from "@/core/model/selectors";
+import {
+  ancestors,
+  boundsIn,
+  isAncestorOf,
+  isClickable,
+  parentWorldMatrix,
+} from "@/core/model/selectors";
 import { resizeNode, rotateNode, rotationPivot } from "@/core/model/transform-node";
 import { updateNode } from "@/core/model/tree";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { SELECT_TOOL } from "@/store/ui-store";
 import { withinClickSlop } from "./draw";
+import { entersPathEdit } from "./path-edit";
 import type { Tool, ToolContext, ToolPointerEvent } from "./types";
 
-/** True if the node and every group above it are visible and unlocked (clickable on the canvas). */
-export const isClickable = (doc: PrimoDocument, id: NodeId): boolean =>
-  [id, ...ancestors(doc, id)].every((i) => doc.nodes[i].visible && !doc.nodes[i].locked);
+export { isClickable };
 
 /** The node and its ancestors, outermost first. */
 const chainOf = (doc: PrimoDocument, id: NodeId): NodeId[] => [...ancestors(doc, id).reverse(), id];
@@ -144,7 +149,8 @@ const toParent = (doc: PrimoDocument, id: NodeId, p: Vec2): Vec2 =>
  *   it touches (Shift adds to the selection);
  * - on a single selection, the 8 handles resize (Shift keeps the aspect
  *   ratio) and the knob rotates (Shift snaps to 15°).
- * Alt turns snapping off. Each drag is one undo step.
+ * Alt turns snapping off. Each drag is one undo step. Double-clicking a
+ * selected path (or pressing Enter) switches to editing its points.
  */
 export function createSelectTool(): Tool {
   let drag: Drag | null = null;
@@ -275,8 +281,24 @@ export function createSelectTool(): Tool {
     },
 
     onDoubleClick(event, ctx) {
-      const target = enterTarget(ctx.doc(), event.hit, ctx.selection());
-      if (target !== null) ctx.select([target]);
+      const doc = ctx.doc();
+      const target = enterTarget(doc, event.hit, ctx.selection());
+      // Double-clicking a selected path edits its points.
+      if (entersPathEdit(doc, target, ctx.selection(), ctx.registry)) ctx.enterPathEdit(target);
+      else if (target !== null) ctx.select([target]);
+    },
+
+    onKey(key, ctx) {
+      const selection = ctx.selection();
+      if (
+        key !== "Enter" ||
+        drag ||
+        !entersPathEdit(ctx.doc(), selection[0] ?? null, selection, ctx.registry)
+      ) {
+        return false;
+      }
+      ctx.enterPathEdit(selection[0]);
+      return true;
     },
 
     cancel(ctx: ToolContext) {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { apply, fromTransform, shiftOrigin } from "../geometry/matrix";
+import { formatPathData, segmentAt, type Subpath } from "../geometry/path-data";
+import { cubicAt } from "../geometry/bezier";
 import { circle } from "./circle";
 import { cylinder, cylinderPath } from "./cylinder";
 import { line } from "./line";
-import { centerPoints, path, type PathGeometry } from "./path";
+import { centeredPath, path, pathFromPoints, type PathGeometry } from "./path";
 import { polygon } from "./polygon";
 import { rect } from "./rect";
 import { star } from "./star";
@@ -103,93 +105,238 @@ describe("cylinder", () => {
   });
 });
 
+const straight = (points: [number, number][], closed: boolean): Subpath => ({
+  nodes: points.map(([x, y]) => ({ x, y })),
+  closed,
+});
+
 describe("path", () => {
   const open: PathGeometry = {
-    points: [
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
+    subpaths: [
+      straight(
+        [
+          [0, 0],
+          [10, 0],
+        ],
+        false,
+      ),
     ],
-    closed: false,
+    fillRule: "nonzero",
   };
+  /** A closed curve: a lens from (-20,0) to (20,0) bulging up to y = -15. */
+  const lens: PathGeometry = {
+    subpaths: [
+      {
+        nodes: [
+          { x: -20, y: 0, out: { x: -10, y: -20 } },
+          { x: 20, y: 0, in: { x: 10, y: -20 } },
+        ],
+        closed: false,
+      },
+    ],
+    fillRule: "nonzero",
+  };
+  const first = { subpath: 0, index: 0 };
 
-  it("renders closed paths as polygons and open ones as polylines", () => {
-    expect(path.toElement(open).tag).toBe("polyline");
-    expect(path.toElement(path.example()).tag).toBe("polygon");
+  it("renders path data: lines, curves, closing segments and the fill rule", () => {
+    expect(path.toElement(open)).toEqual({ tag: "path", attrs: { d: "M0 0 L10 0" } });
+    expect(path.toElement(path.example()).attrs.d).toBe("M0 -30 L35 30 L-10 10 L-35 20 Z");
+    expect(path.toElement(lens).attrs.d).toBe("M-20 0 C-10 -20 10 -20 20 0");
+    // A curved closing segment is drawn as a curve before Z.
+    const closedCurve: Subpath = {
+      nodes: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10, out: { x: 0, y: 20 } },
+      ],
+      closed: true,
+    };
+    expect(formatPathData([closedCurve])).toBe("M0 0 L10 0 L10 10 C0 20 0 0 0 0 Z");
+    const twoPieces: PathGeometry = {
+      subpaths: [
+        closedCurve,
+        straight(
+          [
+            [1, 1],
+            [2, 2],
+            [3, 1],
+          ],
+          true,
+        ),
+      ],
+      fillRule: "evenodd",
+    };
+    expect(path.toElement(twoPieces).attrs).toEqual({
+      d: "M0 0 L10 0 L10 10 C0 20 0 0 0 0 Z M1 1 L2 2 L3 1 Z",
+      "fill-rule": "evenodd",
+    });
   });
 
-  it("requires 2 points when open and 3 when closed", () => {
+  it("validates point counts, subpaths and the fill rule", () => {
     expect(path.schema.safeParse(open).success).toBe(true);
-    expect(path.schema.safeParse({ ...open, closed: true }).success).toBe(false);
+    expect(path.schema.safeParse(lens).success).toBe(true);
+    const closedTwo = { ...open, subpaths: [{ ...open.subpaths[0], closed: true }] };
+    expect(path.schema.safeParse(closedTwo).success).toBe(false);
+    expect(path.schema.safeParse({ ...open, subpaths: [] }).success).toBe(false);
+    expect(path.schema.safeParse({ ...open, fillRule: "winding" }).success).toBe(false);
+    expect(path.schema.safeParse({ points: [], closed: true }).success).toBe(false);
   });
 
-  it("edits vertices, keeping points centered and reporting the shift", () => {
+  it("bounds include curves but not handles", () => {
+    // The lens peaks at y = -15 (3/4 of the way to the handles), not -20.
+    expect(path.bounds(lens)).toEqual({ x: -20, y: -15, width: 40, height: 15 });
+  });
+
+  it("pathFromPoints and centeredPath center the bounds and report where they were", () => {
+    const { geometry, center } = pathFromPoints(
+      [
+        { x: 10, y: 10 },
+        { x: 30, y: 50 },
+      ],
+      false,
+    );
+    expect(center).toEqual({ x: 20, y: 30 });
+    expect(geometry.subpaths[0].nodes).toEqual([
+      { x: -10, y: -20 },
+      { x: 10, y: 20 },
+    ]);
+    const curved = centeredPath(lens.subpaths, "evenodd");
+    expect(curved.center).toEqual({ x: 0, y: -7.5 });
+    expect(curved.geometry.fillRule).toBe("evenodd");
+    expect(curved.geometry.subpaths[0].nodes[0].out).toEqual({ x: -10, y: -12.5 });
+  });
+
+  it("moving an anchor carries its handles; a handle moves alone", () => {
+    const v = path.vertices!;
+    const moved = v.move(lens, first, "anchor", { x: -20, y: 10 });
+    const [a] = moved.geometry.subpaths[0].nodes;
+    expect(a.out!.y - a.y).toBeCloseTo(-20, 9);
+    const handle = v.move(lens, { subpath: 0, index: 1 }, "in", { x: 10, y: -40 });
+    const [, b] = handle.geometry.subpaths[0].nodes;
+    expect(b.in!.y - b.y).toBeCloseTo(-40, 9);
+    expect(path.bounds(handle.geometry).height).toBeGreaterThan(15);
+  });
+
+  it("won't split a segment at either end, where the new point would duplicate one", () => {
+    const v = path.vertices!;
+    for (const t of [0, 1e-9, 1, 1 - 1e-9, NaN]) {
+      expect(v.split(open, first, t).geometry, `t = ${t}`).toBe(open);
+      expect(v.split(lens, first, t).geometry, `t = ${t}`).toBe(lens);
+    }
+  });
+
+  it("edits vertices, keeping the path centered and reporting the shift", () => {
     const v = path.vertices!;
     // open: (0,0) → (10,0), centered on (5,0) in its own frame.
-    const inserted = v.insert(open, 1, { x: 5, y: 10 });
-    expect(inserted.shift).toEqual({ x: 5, y: 5 });
-    expect(v.get(inserted.geometry)).toEqual([
-      { x: -5, y: -5 },
-      { x: 0, y: 5 },
-      { x: 5, y: -5 },
+    const split = v.split(open, first, 0.5);
+    expect(split.shift).toEqual({ x: 5, y: 0 });
+    expect(split.geometry.subpaths[0].nodes).toEqual([
+      { x: -5, y: 0 },
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
     ]);
-    const moved = v.set(inserted.geometry, 0, { x: -25, y: -5 });
-    expect(moved.shift).toEqual({ x: -10, y: 0 });
-    expect(path.bounds(moved.geometry)).toEqual({ x: -15, y: -5, width: 30, height: 10 });
-    const removed = v.remove(moved.geometry, 1);
-    expect(path.bounds(removed.geometry).y).toBe(0);
-    expect(v.minPoints(open)).toBe(2);
+    const moved = v.move(split.geometry, { subpath: 0, index: 1 }, "anchor", { x: 0, y: 10 });
+    expect(moved.shift).toEqual({ x: 0, y: 5 });
+    expect(path.bounds(moved.geometry)).toEqual({ x: -5, y: -5, width: 10, height: 10 });
+    const removed = v.remove(moved.geometry, { subpath: 0, index: 1 });
+    expect(path.bounds(removed.geometry)).toEqual({ x: -5, y: 0, width: 10, height: 0 });
   });
 
-  it("refuses to remove below the minimum point count", () => {
-    const result = path.vertices!.remove(open, 0);
+  it("splitting a curve keeps its outline", () => {
+    const v = path.vertices!;
+    const split = v.split(lens, first, 0.3);
+    const s = split.geometry.subpaths[0];
+    expect(s.nodes).toHaveLength(3);
+    expect(s.nodes[1].in).toBeDefined();
+    expect(s.nodes[1].out).toBeDefined();
+    // Points along the two halves lie on the original curve (shifted back).
+    const original = segmentAt(lens.subpaths[0], 0).curve!;
+    const halves = [segmentAt(s, 0).curve!, segmentAt(s, 1).curve!];
+    for (const [half, lo, hi] of [
+      [halves[0], 0, 0.3],
+      [halves[1], 0.3, 1],
+    ] as const) {
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        const p = cubicAt(half, u);
+        const q = cubicAt(original, lo + (hi - lo) * u);
+        expect(p.x + split.shift.x).toBeCloseTo(q.x, 9);
+        expect(p.y + split.shift.y).toBeCloseTo(q.y, 9);
+      }
+    }
+  });
+
+  it("splits the closing segment of a closed path, but there's no segment after an open path's end", () => {
+    const v = path.vertices!;
+    const g = path.example();
+    const split = v.split(g, { subpath: 0, index: 3 }, 0.5);
+    const nodes = split.geometry.subpaths[0].nodes;
+    expect(nodes).toHaveLength(5);
+    // Halfway from (-35,20) back to (0,-30), shifted into the new frame.
+    expect(nodes[4].x + split.shift.x).toBeCloseTo(-17.5, 9);
+    expect(nodes[4].y + split.shift.y).toBeCloseTo(-5, 9);
+    expect(v.split(open, { subpath: 0, index: 1 }, 0.5).geometry).toBe(open);
+  });
+
+  it("finds the nearest point on straight and curved segments", () => {
+    const v = path.vertices!;
+    expect(v.nearest(open, first, { x: 2.5, y: 7 })).toBeCloseTo(0.25, 9);
+    expect(v.nearest(open, first, { x: -5, y: 0 })).toBe(0);
+    // The lens is symmetric: its top is at t = 0.5.
+    expect(v.nearest(lens, first, { x: 0, y: -30 })).toBeCloseTo(0.5, 6);
+  });
+
+  it("refuses to remove below the minimum point count, or a missing vertex", () => {
+    const v = path.vertices!;
+    expect(v.canRemove(open, first)).toBe(false);
+    const result = v.remove(open, first);
     expect(result.geometry).toBe(open);
     expect(result.shift).toEqual({ x: 0, y: 0 });
+    expect(v.canRemove(path.example(), first)).toBe(true);
+    expect(v.canRemove(path.example(), { subpath: 1, index: 0 })).toBe(false);
+    expect(v.move(open, { subpath: 0, index: 9 }, "anchor", { x: 1, y: 1 }).geometry).toBe(open);
   });
 
   it("applying the shift with shiftOrigin keeps every vertex where it was on screen", () => {
     const v = path.vertices!;
     const g = path.example();
     const t = { x: 120, y: 80, rotation: 35, scaleX: 2, scaleY: 0.5 };
-    const edit = v.set(g, 1, { x: 90, y: 60 });
+    const edit = v.move(g, { subpath: 0, index: 1 }, "anchor", { x: 90, y: 60 });
     const after = shiftOrigin(t, edit.shift);
-    const worldBefore = [...g.points.slice(0, 1), { x: 90, y: 60 }, ...g.points.slice(2)].map((p) =>
-      apply(fromTransform(t), p),
-    );
-    const worldAfter = v.get(edit.geometry).map((p) => apply(fromTransform(after), p));
+    const before = g.subpaths[0].nodes.map((p, i) => (i === 1 ? { x: 90, y: 60 } : p));
+    const worldBefore = before.map((p) => apply(fromTransform(t), p));
+    const worldAfter = edit.geometry.subpaths[0].nodes.map((p) => apply(fromTransform(after), p));
     worldAfter.forEach((p, i) => {
       expect(p.x).toBeCloseTo(worldBefore[i].x, 9);
       expect(p.y).toBeCloseTo(worldBefore[i].y, 9);
     });
   });
 
-  it("open paths default to no fill; closed ones keep the default", () => {
+  it("paths with no closed piece default to no fill; others keep the default", () => {
     expect(path.defaultStyle?.(open)).toEqual({ fill: "none" });
     expect(path.defaultStyle?.(path.example())).toEqual({});
   });
 
-  it("centerPoints recenters and reports the shift", () => {
-    const { points, center } = centerPoints([
-      { x: 10, y: 10 },
-      { x: 30, y: 50 },
-    ]);
-    expect(center).toEqual({ x: 20, y: 30 });
-    expect(points).toEqual([
-      { x: -10, y: -20 },
-      { x: 10, y: 20 },
-    ]);
-  });
-
-  it("resize keeps a degenerate axis at 0", () => {
+  it("resize stretches anchors and handles, and keeps a degenerate axis at 0", () => {
     const vertical: PathGeometry = {
-      points: [
-        { x: 5, y: -10 },
-        { x: 5, y: 10 },
+      subpaths: [
+        straight(
+          [
+            [5, -10],
+            [5, 10],
+          ],
+          false,
+        ),
       ],
-      closed: false,
+      fillRule: "nonzero",
     };
-    expect(path.resize(vertical, 50, 40).points).toEqual([
+    expect(path.resize(vertical, 50, 40).subpaths[0].nodes).toEqual([
       { x: 0, y: -20 },
       { x: 0, y: 20 },
     ]);
+    const wide = path.bounds(path.resize(lens, 80, 30));
+    expect(wide.x).toBeCloseTo(-40, 9);
+    expect(wide.y).toBeCloseTo(-15, 9);
+    expect(wide.width).toBeCloseTo(80, 9);
+    expect(wide.height).toBeCloseTo(30, 9);
   });
 });

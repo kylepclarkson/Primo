@@ -7,6 +7,7 @@ import type { EditorAction } from "@/editor/keymap";
 import { toolList } from "@/editor/tools";
 import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
 import { ProjectMenu } from "../project/ProjectMenu";
+import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
 
 const button =
   "grid h-8 min-w-8 place-items-center rounded px-1.5 text-foreground hover:bg-background " +
@@ -29,7 +30,8 @@ const REDO_ICON = "M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3";
 export function Toolbar() {
   const stores = useEditorStores();
   const tools = useMemo(() => toolList(), []);
-  const active = useUi((s) => s.tool);
+  // Editing a path's points is part of selecting, so Select stays highlighted.
+  const active = useUi((s) => (s.tool === PATH_EDIT_TOOL ? SELECT_TOOL : s.tool));
   const zoom = useUi((s) => s.zoom);
   const { canUndo, canRedo } = useHistoryAvailability();
   const run = (action: EditorAction) => runAction(action, stores);
