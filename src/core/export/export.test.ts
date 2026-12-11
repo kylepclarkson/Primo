@@ -405,6 +405,22 @@ describe("emitters and file names", () => {
     expect(() => getEmitter("pdf")).toThrow(/Unknown export format/);
   });
 
+  it("looks the format up in the given emitters, passing the options through", () => {
+    const fake = {
+      id: "fake",
+      label: "Fake",
+      emit: (_ir: unknown, o: { fileBase: string; reducedMotion: boolean }) => [
+        { name: `${o.fileBase}.txt`, mime: "text/plain", content: String(o.reducedMotion) },
+      ],
+    };
+    const doc = getFixture("preset-spin").doc();
+    expect(exportProject(doc, "fake", { emitters: [fake], reducedMotion: false })).toEqual([
+      { name: "preset-spin.txt", mime: "text/plain", content: "false" },
+    ]);
+    expect(() => exportProject(doc, "fake")).toThrow(/Unknown export format/);
+    expect(() => exportProject(doc, "svg-css", { emitters: [fake] })).toThrow(/Unknown/);
+  });
+
   it("makes file-name-safe bases", () => {
     expect(fileBaseFor("My Logo — v2!", "x")).toBe("my-logo-v2");
     expect(fileBaseFor("Café", "x")).toBe("cafe");

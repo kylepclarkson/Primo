@@ -474,7 +474,7 @@ interface Emitter {
 `pnpm export:fixtures` writes `examples/*.svg|css|html` from the fixtures for **manual cross-browser checks** in Chrome, Firefox
 and Safari. These are the main remaining risks (see §10), and the examples also serve as samples in the repo.
 
-Scripts: `dev`, `build`, `test`, `test:watch`, `typecheck`, `lint`, `export:fixtures`.
+Scripts: `dev`, `build`, `test`, `test:watch`, `typecheck` (runs `next typegen` first), `lint`, `export:fixtures`.
 
 ---
 
@@ -763,12 +763,12 @@ M9) needs all three, and settling the format here means it changes once.
 
 **Completion criteria**
 
-- [ ] The ExportDialog lists the export formats from the registry, and has a reduced-motion toggle, a file-name field,
+- [x] The ExportDialog lists the export formats from the registry, and has a reduced-motion toggle, a file-name field,
       a code preview of each file with a copy button, and a download for both files.
-- [ ] The dialog shows how to use the files: inline the SVG and link the CSS. It also explains that external CSS doesn't
+- [x] The dialog shows how to use the files: inline the SVG and link the CSS. It also explains that external CSS doesn't
       apply to an SVG loaded with `<img>` or `background-image`.
-- [ ] `docs/ADDING_A_SHAPE.md` is checked by following it from a clean clone to add a sample shape.
-- [ ] CONTRIBUTING covers setup, scripts, the `src/core` purity rule, the snapshot update policy and the PR checklist.
+- [x] `docs/ADDING_A_SHAPE.md` is checked by following it from a clean clone to add a sample shape.
+- [x] CONTRIBUTING covers setup, scripts, the `src/core` purity rule, the snapshot update policy and the PR checklist.
 - [ ] CI runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build` on pull requests and pushes to `main`. It is
       green on this SHA-256 repository, or any incompatibility is documented with a workaround.
 - [ ] Every P0 feature in §1 works, and the README's manual checklist passes.
@@ -990,6 +990,28 @@ M9) needs all three, and settling the format here means it changes once.
       never the whole shape. A drag only moves a point once it leaves the click slop, so a click never snaps it.
     - **The pen draws straight segments for now.** Dragging out curve handles while drawing is a follow-up; existing
       handles can already be dragged.
+
+15. **Export UI, docs and CI (M9):**
+    - **The Export dialog is a plain modal, not `<dialog>`.** jsdom has no `showModal`, and the dialog only needs a
+      backdrop, Esc, a focus trap and focus returned to the opener. While it is open, a keydown listener on the window
+      (capture phase, so it runs before the editor's) stops every key from reaching the editor, wherever focus is;
+      Esc closes the dialog and Tab from outside it comes back in. The panel is focusable (`tabIndex={-1}`), so a click
+      on its text keeps focus inside. It opens from an **Export…** button at the right of the toolbar.
+    - **Formats come from `EMITTERS`.** `exportProject` takes an `emitters` list (default `EMITTERS`), and so does the
+      dialog, which is how its test proves a second emitter appears with no other change. The "Using the files" how-to
+      shows only when the output is an `.svg` plus a `.css`.
+    - **The file name is made safe with `fileBaseFor`** as you type (the files are renamed live) and written back to
+      the field on blur; an empty name falls back to `primo-<project id>`. If another project replaces this one while the dialog is open,
+      the name starts again from the new project's. The dialog's settings aren't saved.
+    - **"Download both files"** starts the files 300 ms apart, since some browsers drop downloads started together, and
+      says the browser may ask before saving more than one file. Each file also has its own Download button.
+    - **`pnpm typecheck` runs `next typegen` first.** `src/app/layout.tsx` uses Next's generated `LayoutProps`, which
+      exists only after `next dev` or `next build`, so `tsc` failed on a fresh clone (found by following
+      ADDING_A_SHAPE from a clean clone). Generating the types first makes it pass anywhere, including CI.
+    - **CI** (`.github/workflows/ci.yml`) also runs `pnpm format:check`, since the definition of done includes it.
+      `actions/checkout@v7` reads the repository's object format and runs `git init --object-format=sha256`, so the
+      SHA-256 repository needs no workaround; Node comes from `.nvmrc` and pnpm from `packageManager`.
+    - **Issue #3** (serve the examples from the app instead of `pnpm examples`) is left for after M9.
 
 ### Open
 

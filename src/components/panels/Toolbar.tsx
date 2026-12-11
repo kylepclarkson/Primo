@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { APP_NAME } from "@/core/brand";
 import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
 import { toolList } from "@/editor/tools";
 import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
+import { ExportDialog } from "../project/ExportDialog";
 import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
 
@@ -26,7 +27,7 @@ function Icon({ d }: { d: string }) {
 const UNDO_ICON = "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3";
 const REDO_ICON = "M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3";
 
-/** App name, every tool from the registry, undo / redo, and zoom. */
+/** App name, every tool from the registry, undo / redo, zoom and Export. */
 export function Toolbar() {
   const stores = useEditorStores();
   const tools = useMemo(() => toolList(), []);
@@ -36,6 +37,7 @@ export function Toolbar() {
   const { canUndo, canRedo } = useHistoryAvailability();
   const run = (action: EditorAction) => runAction(action, stores);
   const mod = isMac() ? "⌘" : "Ctrl+";
+  const [exporting, setExporting] = useState(false);
 
   return (
     <div className="flex h-full items-center gap-4 px-3">
@@ -115,6 +117,16 @@ export function Toolbar() {
           Fit
         </button>
       </div>
+
+      <button
+        type="button"
+        className="h-8 rounded bg-accent px-3 font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-haspopup="dialog"
+        onClick={() => setExporting(true)}
+      >
+        Export…
+      </button>
+      {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </div>
   );
 }

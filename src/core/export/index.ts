@@ -1,7 +1,13 @@
 import type { PrimoDocument } from "../model/types";
 import type { ShapeRegistry } from "../shapes";
 import { buildIR } from "./build-ir";
-import { EMITTERS, getEmitter, type ExportFile, type ExportOptions } from "./emitters";
+import {
+  EMITTERS,
+  getEmitter,
+  type Emitter,
+  type ExportFile,
+  type ExportOptions,
+} from "./emitters";
 
 /** A file-name-safe version of a project name: lowercase letters, digits and dashes. */
 export function fileBaseFor(name: string, fallback: string): string {
@@ -15,14 +21,21 @@ export function fileBaseFor(name: string, fallback: string): string {
   return slug || fallback;
 }
 
-/** Export a document in the given format. */
+/**
+ * Export a document in the given format. `emitters` (default: every
+ * registered format) is where `emitterId` is looked up.
+ */
 export function exportProject(
   doc: PrimoDocument,
   emitterId = "svg-css",
-  options: Partial<ExportOptions> & { registry?: ShapeRegistry } = {},
+  options: Partial<ExportOptions> & {
+    registry?: ShapeRegistry;
+    emitters?: readonly Emitter[];
+  } = {},
 ): ExportFile[] {
+  const emitter = getEmitter(emitterId, options.emitters ?? EMITTERS);
   const ir = buildIR(doc, { registry: options.registry });
-  return getEmitter(emitterId, EMITTERS).emit(ir, {
+  return emitter.emit(ir, {
     reducedMotion: options.reducedMotion ?? true,
     fileBase: options.fileBase ?? fileBaseFor(doc.name, `primo-${doc.projectId}`),
   });
