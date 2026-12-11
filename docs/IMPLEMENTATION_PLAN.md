@@ -769,7 +769,7 @@ M9) needs all three, and settling the format here means it changes once.
       apply to an SVG loaded with `<img>` or `background-image`.
 - [x] `docs/ADDING_A_SHAPE.md` is checked by following it from a clean clone to add a sample shape.
 - [x] CONTRIBUTING covers setup, scripts, the `src/core` purity rule, the snapshot update policy and the PR checklist.
-- [ ] CI runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build` on pull requests and pushes to `main`. It is
+- [x] CI runs `pnpm install --frozen-lockfile`, `pnpm check` and `pnpm build` on pull requests and pushes to `main`. It is
       green on this SHA-256 repository, or any incompatibility is documented with a workaround.
 - [ ] Every P0 feature in §1 works, and the README's manual checklist passes.
 
@@ -1010,7 +1010,7 @@ M9) needs all three, and settling the format here means it changes once.
       ADDING_A_SHAPE from a clean clone). Generating the types first makes it pass anywhere, including CI.
     - **CI** (`.github/workflows/ci.yml`) also runs `pnpm format:check`, since the definition of done includes it.
       `actions/checkout@v7` reads the repository's object format and runs `git init --object-format=sha256`, so the
-      SHA-256 repository needs no workaround; Node comes from `.nvmrc` and pnpm from `packageManager`.
+      SHA-256 repository needs no workaround (first run green on the push of `ba19e58`); Node comes from `.nvmrc` and pnpm from `packageManager`.
     - **Issue #3** (serve the examples from the app instead of `pnpm examples`) is left for after M9.
 
 ### Open
