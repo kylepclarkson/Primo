@@ -60,7 +60,7 @@ const TOOL_HINTS: Record<string, string> = {
   [PEN_TOOL]:
     "Click to add points. Click the first point or press Enter to close; double-click to end an open line. Esc cancels.",
   [PATH_EDIT_TOOL]:
-    "Drag a point to move it. Click an edge to add a point; Delete removes the selected one. Esc or Enter when done.",
+    "Drag a point to move it. Click an edge to add a point; Delete removes the selected one, X cuts the shape there. Drag one end of a line onto the other to close it. Esc or Enter when done.",
 };
 
 /** Space kept around the artboard in fit mode (px, total per axis). */

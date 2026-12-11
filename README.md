@@ -25,8 +25,12 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
   line. **Backspace** removes the last point and **Esc** throws the shape away.
 - **Edit points:** double-click a custom shape (or select it and press **Enter**). Drag a point to move it, click an
   edge to add a point there, and press **Delete** to remove the selected point. Curve handles, where a shape has them,
-  can be dragged too (they don't snap). **Esc**, **Enter** or a click elsewhere finishes. Each change is one undo step, and editing works
+  can be dragged too (they don't snap). Drag one end of an open line onto its other end to close it (a ring shows
+  when it will), or select a point and press **X** to cut the shape open there (cutting a line splits it in two).
+  **Esc**, **Enter** or a click elsewhere finishes. Each change is one undo step, and editing works
   on rotated, scaled and grouped shapes.
+- **Open or close** a custom shape with the Inspector's **Closed** box (one per piece). Closing joins the last point to
+  the first (merging them if they're on the same spot) and needs at least 3 points; opening removes that segment. The fill isn't changed either way.
 - Custom shapes can hold curves, several pieces and holes (even-odd fill). The pen draws straight segments for now;
   curves come from project files, and later from combining shapes.
 

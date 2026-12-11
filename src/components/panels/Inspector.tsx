@@ -3,12 +3,14 @@
 import { normalizeDegrees } from "@/core/geometry/matrix";
 import { updateNode, type NodePatch } from "@/core/model/tree";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
+import { minNodes } from "@/core/geometry/path-data";
 import { shapes } from "@/core/shapes";
+import { setPathClosed } from "@/editor/tools/path-edit";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { KeyframeEditor } from "../timeline/KeyframeEditor";
 import { TimingForm } from "../timeline/TimingForm";
 import { ArtboardSettings } from "./ArtboardSettings";
-import { ColorField, NumberField, RangeField, Section } from "./fields";
+import { CheckboxField, ColorField, NumberField, RangeField, Section } from "./fields";
 
 /** Largest shape size the size fields accept. */
 const SIZE_MAX = 10000;
@@ -135,6 +137,19 @@ function ShapeSection({ node }: { node: ShapeNode }) {
           onChange={(v) => setGeometry({ ...g, [field.key]: v })}
         />
       ))}
+      {def.vertices?.subpaths(node.geometry).map((s, i, all) => {
+        const canClose = s.closed || s.nodes.length >= minNodes(true);
+        return (
+          <CheckboxField
+            key={i}
+            label={all.length > 1 ? `Piece ${i + 1} closed` : "Closed"}
+            checked={s.closed}
+            disabled={!canClose}
+            note={canClose ? undefined : `Needs ${minNodes(true)} points`}
+            onChange={(closed) => apply((d) => setPathClosed(d, node.id, i, closed))}
+          />
+        );
+      })}
     </Section>
   );
 }

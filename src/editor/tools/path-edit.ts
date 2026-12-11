@@ -7,6 +7,7 @@ import { shapes, type ShapeRegistry } from "@/core/shapes";
 import type { VertexEdit, VertexPart, VertexRef } from "@/core/shapes/types";
 import { PATH_EDIT_TOOL } from "@/store/ui-store";
 import { withinClickSlop } from "./draw";
+import { CLOSE_RADIUS } from "./pen";
 import type { Tool, ToolContext } from "./types";
 
 export { editablePath };
@@ -74,6 +75,66 @@ export function removeVertex(
   return applyEdit(doc, path.node, path.vertices.remove(path.node.geometry, ref));
 }
 
+/** Open or close piece `subpath` of path `id` (see `VertexAccess.setClosed`). */
+export function setPathClosed(
+  doc: PrimoDocument,
+  id: NodeId,
+  subpath: number,
+  closed: boolean,
+  registry: ShapeRegistry = shapes,
+): PrimoDocument {
+  const path = editablePath(doc, id, registry);
+  if (!path) return doc;
+  return applyEdit(doc, path.node, path.vertices.setClosed(path.node.geometry, subpath, closed));
+}
+
+/** Cut path `id` at a point: a closed piece opens there, an open one splits in two. */
+export function cutPath(
+  doc: PrimoDocument,
+  id: NodeId,
+  ref: VertexRef,
+  registry: ShapeRegistry = shapes,
+): PrimoDocument {
+  const path = editablePath(doc, id, registry);
+  if (!path) return doc;
+  return applyEdit(doc, path.node, path.vertices.cut(path.node.geometry, ref));
+}
+
+/** Close open piece `subpath` of path `id`, merging its last point into its first. */
+export function joinPath(
+  doc: PrimoDocument,
+  id: NodeId,
+  subpath: number,
+  registry: ShapeRegistry = shapes,
+): PrimoDocument {
+  const path = editablePath(doc, id, registry);
+  if (!path) return doc;
+  return applyEdit(doc, path.node, path.vertices.join(path.node.geometry, subpath));
+}
+
+/**
+ * If `ref` is an end of an open piece that can be closed by dragging it onto
+ * its other end, that other end (and where it is, in artboard space).
+ */
+function joinTarget(
+  doc: PrimoDocument,
+  id: NodeId,
+  ref: VertexRef,
+  registry: ShapeRegistry,
+): { ref: VertexRef; point: Vec2 } | null {
+  const path = editablePath(doc, id, registry);
+  const g = path?.node.geometry;
+  const s = path?.vertices.subpaths(g)[ref.subpath];
+  if (!path || !s || s.closed) return null;
+  const last = s.nodes.length - 1;
+  if (ref.index !== 0 && ref.index !== last) return null;
+  // The two ends merge, so one point fewer must still be enough to close.
+  if (path.vertices.join(g, ref.subpath).geometry === g) return null;
+  const other = { subpath: ref.subpath, index: ref.index === 0 ? last : 0 };
+  const point = vertexPosition(doc, id, other, "anchor", registry);
+  return point && { ref: other, point };
+}
+
 /** Artboard position of a point or handle, or null if it doesn't exist. */
 export function vertexPosition(
   doc: PrimoDocument,
@@ -115,12 +176,16 @@ interface Drag {
   origin: Vec2;
   pointerStart: Vec2;
   moved: boolean;
+  /** The other end of the dragged piece, when the drag has reached it. */
+  join: VertexRef | null;
 }
 
 /**
  * Path edit tool, for the path in `ui.pathEdit`: drag a point (snapped to the
  * grid) or a curve handle to move it; click a segment to add a point there
- * (and drag to move it on); Delete or Backspace removes the selected point.
+ * (and drag to move it on); Delete or Backspace removes the selected point,
+ * and X cuts the outline there. Dragging an open piece's end onto its other
+ * end closes it.
  * Each drag, insert or removal is one undo step, and works whatever the
  * path's rotation, scale or groups. Esc or Enter goes back to the select
  * tool; a press away from the path does too, and the select tool takes over
@@ -139,7 +204,7 @@ export function createPathEditTool(): Tool {
     const doc = ctx.doc();
     const origin = vertexPosition(doc, id, ref, part, ctx.registry);
     if (!origin) return;
-    drag = { startDoc: doc, ref, part, origin, pointerStart: pointer, moved: false };
+    drag = { startDoc: doc, ref, part, origin, pointerStart: pointer, moved: false, join: null };
   };
 
   return {
@@ -192,13 +257,29 @@ export function createPathEditTool(): Tool {
       const { startDoc, ref, part, origin, pointerStart } = drag;
       const moved = add(origin, sub(event.point, pointerStart));
       // Points snap to the grid; curve handles move freely.
-      const point = part === "anchor" ? ctx.snap(moved, event) : moved;
+      let point = part === "anchor" ? ctx.snap(moved, event) : moved;
+      // An open piece's end dragged onto its other end snaps there, to join them.
+      const target = part === "anchor" ? joinTarget(startDoc, edit.id, ref, ctx.registry) : null;
+      const joins = target !== null && distance(moved, target.point) * ctx.zoom() <= CLOSE_RADIUS;
+      if (joins) point = target.point;
+      drag.join = joins ? target.ref : null;
+      ctx.setPathJoin(drag.join);
       ctx.apply(() => moveVertex(startDoc, edit.id, ref, part, point, ctx.registry));
     },
 
     onPointerUp(_event, ctx) {
+      const finished = drag;
       drag = null;
-      if (ctx.inGesture()) ctx.endGesture();
+      ctx.setPathJoin(null);
+      if (!ctx.inGesture()) return;
+      const edit = ctx.pathEdit();
+      if (finished?.join && edit) {
+        const { subpath } = finished.join;
+        ctx.apply((doc) => joinPath(doc, edit.id, subpath, ctx.registry));
+        // The two ends are now the piece's first point.
+        ctx.setPathVertex({ subpath, index: 0 });
+      }
+      ctx.endGesture();
     },
 
     onKey(key, ctx) {
@@ -217,12 +298,21 @@ export function createPathEditTool(): Tool {
         }
         return true;
       }
+      if (key === "x" || key === "X") {
+        // Cut the outline at the selected point.
+        const { vertex } = edit;
+        if (!vertex) return false;
+        ctx.apply((doc) => cutPath(doc, edit.id, vertex, ctx.registry));
+        ctx.setPathVertex(null);
+        return true;
+      }
       return false;
     },
 
     cancel(ctx) {
       if (!drag) return;
       drag = null;
+      ctx.setPathJoin(null);
       if (ctx.inGesture()) ctx.cancelGesture();
     },
   };

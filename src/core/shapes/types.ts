@@ -72,6 +72,24 @@ export interface VertexAccess<G> {
   canRemove(g: G, ref: VertexRef): boolean;
   /** No-op (same geometry, zero shift) when `canRemove` is false. */
   remove(g: G, ref: VertexRef): VertexEdit<G>;
+  /**
+   * Close subpath `subpath` with a segment from its last point to its first
+   * (if they're on the same spot, they merge, as in `join`), or open it by
+   * removing that segment. Unchanged if it already is, or if a closed
+   * subpath would have too few points.
+   */
+  setClosed(g: G, subpath: number, closed: boolean): VertexEdit<G>;
+  /**
+   * Cut the outline at a point: a closed subpath opens there, starting and
+   * ending at that point; an open one splits into two pieces there.
+   * Unchanged at an open subpath's ends.
+   */
+  cut(g: G, ref: VertexRef): VertexEdit<G>;
+  /**
+   * Close an open subpath whose ends have been brought together: its last
+   * point merges into its first. Unchanged if the result would have too few points.
+   */
+  join(g: G, subpath: number): VertexEdit<G>;
 }
 
 /**

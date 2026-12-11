@@ -217,6 +217,128 @@ describe("path", () => {
     expect(path.bounds(handle.geometry).height).toBeGreaterThan(15);
   });
 
+  describe("opening, closing, cutting and joining", () => {
+    const v = path.vertices!;
+    const d = (g: PathGeometry) => path.toElement(g).attrs.d;
+    // A square, centered; its top-left corner has a curve handle on each side.
+    const square = (closed: boolean): PathGeometry => ({
+      subpaths: [
+        {
+          nodes: [
+            { x: -10, y: -10, in: { x: -10, y: -5 }, out: { x: -5, y: -10 } },
+            { x: 10, y: -10 },
+            { x: 10, y: 10 },
+            { x: -10, y: 10 },
+          ],
+          closed,
+        },
+      ],
+      fillRule: "nonzero",
+    });
+
+    it("setClosed adds or removes the segment from the last point to the first", () => {
+      const opened = v.setClosed(square(true), 0, false);
+      expect(opened.geometry.subpaths[0].closed).toBe(false);
+      // The first point's incoming handle belonged to the removed segment.
+      expect(opened.geometry.subpaths[0].nodes[0].in).toBeUndefined();
+      expect(opened.geometry.subpaths[0].nodes[0].out).toEqual({ x: -5, y: -10 });
+      expect(d(opened.geometry)).toBe("M-10 -10 C-5 -10 10 -10 10 -10 L10 10 L-10 10");
+
+      const closed = v.setClosed(opened.geometry, 0, true);
+      expect(closed.geometry.subpaths[0].closed).toBe(true);
+      expect(d(closed.geometry)).toBe(`${d(opened.geometry)} Z`);
+      expect(closed.shift).toEqual({ x: 0, y: 0 });
+    });
+
+    it("setClosed changes nothing when already so, too few points, or no such piece", () => {
+      const g = square(true);
+      expect(v.setClosed(g, 0, true).geometry).toBe(g);
+      expect(v.setClosed(g, 1, false).geometry).toBe(g);
+      expect(v.setClosed(open, 0, true).geometry).toBe(open);
+    });
+
+    it("cut opens a closed piece at a point, keeping the outline", () => {
+      const g = square(true);
+      const cut = v.cut(g, { subpath: 0, index: 2 });
+      const s = cut.geometry.subpaths[0];
+      expect(s.closed).toBe(false);
+      expect(s.nodes.map(({ x, y }) => [x, y])).toEqual([
+        [10, 10],
+        [-10, 10],
+        [-10, -10],
+        [10, -10],
+        [10, 10],
+      ]);
+      // The curve into and out of the top-left corner is still there.
+      expect(s.nodes[2]).toEqual(g.subpaths[0].nodes[0]);
+      expect(cut.shift).toEqual({ x: 0, y: 0 });
+      expect(path.bounds(cut.geometry)).toEqual(path.bounds(g));
+      // Closing again merges the two ends on the cut point: the same shape, starting there.
+      const n = g.subpaths[0].nodes;
+      expect(v.setClosed(cut.geometry, 0, true).geometry.subpaths[0]).toEqual({
+        nodes: [n[2], n[3], n[0], n[1]],
+        closed: true,
+      });
+    });
+
+    it("cut splits an open piece in two at an inner point, and leaves its ends alone", () => {
+      const g = square(false);
+      const cut = v.cut(g, { subpath: 0, index: 1 });
+      expect(cut.geometry.subpaths.map((s) => s.nodes.map(({ x, y }) => [x, y]))).toEqual([
+        [
+          [-10, -10],
+          [10, -10],
+        ],
+        [
+          [10, -10],
+          [10, 10],
+          [-10, 10],
+        ],
+      ]);
+      expect(cut.geometry.subpaths.every((s) => !s.closed)).toBe(true);
+      expect(v.cut(g, first).geometry).toBe(g);
+      expect(v.cut(g, { subpath: 0, index: 3 }).geometry).toBe(g);
+      expect(v.cut(g, { subpath: 2, index: 0 }).geometry).toBe(g);
+    });
+
+    it("join merges an open piece's last point into its first, keeping its incoming curve", () => {
+      // A square drawn open, its last point back on the first, curving in.
+      const g: PathGeometry = {
+        subpaths: [
+          {
+            nodes: [
+              { x: -10, y: -10 },
+              { x: 10, y: -10 },
+              { x: 10, y: 10 },
+              { x: -10, y: 10 },
+              { x: -10, y: -10, in: { x: -10, y: -4 } },
+            ],
+            closed: false,
+          },
+        ],
+        fillRule: "nonzero",
+      };
+      const joined = v.join(g, 0).geometry.subpaths[0];
+      expect(joined.closed).toBe(true);
+      expect(joined.nodes).toHaveLength(4);
+      expect(joined.nodes[0]).toEqual({ x: -10, y: -10, in: { x: -10, y: -4 } });
+      // Too few points left to close, already closed, or no such piece: unchanged.
+      const three = { ...g, subpaths: [{ ...g.subpaths[0], nodes: g.subpaths[0].nodes.slice(2) }] };
+      expect(v.join(three, 0).geometry).toBe(three);
+      const closed = square(true);
+      expect(v.join(closed, 0).geometry).toBe(closed);
+      expect(v.join(g, 3).geometry).toBe(g);
+    });
+
+    it("removing an end of an open piece drops the new end's stray handle", () => {
+      const g = square(false);
+      const removed = v.remove(g, { subpath: 0, index: 3 });
+      const nodes = removed.geometry.subpaths[0].nodes;
+      expect(nodes).toHaveLength(3);
+      expect(nodes[0].in).toBeUndefined();
+    });
+  });
+
   it("won't split a segment at either end, where the new point would duplicate one", () => {
     const v = path.vertices!;
     for (const t of [0, 1e-9, 1, 1 - 1e-9, NaN]) {

@@ -976,6 +976,12 @@ M9) needs all three, and settling the format here means it changes once.
     - **Point editing is generic over `ShapeDefinition.vertices`**, addressed by `{ subpath, index }`: `move` (an
       anchor carries its handles), `nearest` and `split` (de Casteljau, so adding a point never changes the outline),
       `canRemove` and `remove`. A closed piece keeps 3 anchors and an open one 2, curved or not.
+    - **Opening and closing (after M8).** `vertices` also has `setClosed` (add or remove the last-to-first segment,
+      merging the ends if they coincide, so cut then close is a round trip; the Inspector's "Closed" box per piece), `cut` (a closed piece opens at a point, starting and ending on it; an
+      open one splits in two there; X while editing points) and `join` (an open piece's last point merges into its
+      first and it closes; used when a drag drops one end on the other, shown by a ring). An open piece never keeps a
+      handle on its outer ends, since no segment uses it. The fill is left alone when a piece opens or closes: the
+      user chose it, and an open filled path still fills as if closed.
     - **Tools.** The pen keeps its points in the UI store (`pen`) until it finishes, so an abandoned path never touches
       the document or history; a second click within the click slop of the last point is ignored, which is what makes
       double-click finish cleanly. Point editing is its own tool (`path-edit`, not in the toolbar) with `ui.pathEdit`;

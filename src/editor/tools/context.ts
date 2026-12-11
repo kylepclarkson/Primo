@@ -24,6 +24,7 @@ export function createToolContext(
     enterPathEdit: (id) => ui.getState().enterPathEdit(id),
     exitPathEdit: () => ui.getState().exitPathEdit(),
     setPathVertex: (vertex) => ui.getState().setPathVertex(vertex),
+    setPathJoin: (join) => ui.getState().setPathJoin(join),
     setMarquee: (marquee) => ui.getState().setMarquee(marquee),
     tool: () => ui.getState().tool,
     setTool: (tool) => ui.getState().setTool(tool),

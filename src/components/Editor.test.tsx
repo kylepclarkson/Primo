@@ -6,6 +6,7 @@ import { emptyDoc, withShape } from "@/core/testing";
 import { removeNodes, updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
 import type { PrimoDocument, ShapeNode } from "@/core/model/types";
+import type { PathGeometry } from "@/core/shapes/path";
 import { Editor } from "./Editor";
 
 const shapeAt = (doc: PrimoDocument, id: string): ShapeNode => {
@@ -191,6 +192,50 @@ describe("Inspector", () => {
     expect(screen.queryByLabelText("Width")).toBeNull();
     typeInto(field("Size"), "30");
     expect(shapeAt(doc(), "a").geometry).toEqual({ r: 15 });
+  });
+
+  it("a custom shape has a Closed box per piece, one undo step each; too few points disable it", () => {
+    const pathGeometry = (g: unknown) => g as PathGeometry;
+    // The example custom shape is one closed piece of 4 points.
+    const { doc, undoSteps } = selected(withShape(emptyDoc(), "a", { shape: "path" }));
+    const closed = field("Closed");
+    expect(closed.checked).toBe(true);
+    fireEvent.click(closed);
+    expect(pathGeometry(shapeAt(doc(), "a").geometry).subpaths[0].closed).toBe(false);
+    expect(field("Closed").checked).toBe(false);
+    fireEvent.click(field("Closed"));
+    expect(pathGeometry(shapeAt(doc(), "a").geometry).subpaths[0].closed).toBe(true);
+    expect(undoSteps()).toBe(2);
+
+    cleanup();
+    // Two open pieces: a 2-point line can't close; the 3-point one can.
+    const two = updateNode(withShape(emptyDoc(), "a", { shape: "path" }), "a", {
+      geometry: {
+        subpaths: [
+          {
+            nodes: [
+              { x: -10, y: 0 },
+              { x: 10, y: 0 },
+            ],
+            closed: false,
+          },
+          {
+            nodes: [
+              { x: -10, y: 10 },
+              { x: 10, y: 10 },
+              { x: 0, y: 20 },
+            ],
+            closed: false,
+          },
+        ],
+        fillRule: "nonzero",
+      },
+    });
+    selected(two);
+    expect(field("Piece 1 closed").disabled).toBe(true);
+    expect(screen.getByText("Needs 3 points")).toBeTruthy();
+    expect(field("Piece 2 closed").disabled).toBe(false);
+    expect(screen.queryByLabelText("Closed")).toBeNull();
   });
 
   it("styles every selected shape at once", () => {

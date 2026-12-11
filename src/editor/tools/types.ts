@@ -46,6 +46,8 @@ export interface ToolContext {
   enterPathEdit(id: NodeId): void;
   exitPathEdit(): void;
   setPathVertex(vertex: VertexRef | null): void;
+  /** Show (or clear) the end a drag would join onto. */
+  setPathJoin(join: VertexRef | null): void;
   setMarquee(marquee: Rect | null): void;
   /** The active tool's id. */
   tool(): string;
