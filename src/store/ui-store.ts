@@ -3,10 +3,17 @@ import type { Rect } from "@/core/geometry/bbox";
 import type { Vec2 } from "@/core/geometry/vec";
 import type { AnimProp } from "@/core/animation/types";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
+import { editablePath } from "@/core/model/selectors";
+import { shapes, type ShapeRegistry } from "@/core/shapes";
+import type { VertexRef } from "@/core/shapes/types";
 import type { DocumentStore } from "./document-store";
 
 /** The select tool's id. Draw tools use their registry tool id (e.g. "rect"). */
 export const SELECT_TOOL = "select";
+/** The pen tool, which draws custom shapes point by point. */
+export const PEN_TOOL = "pen";
+/** Editing one path's points (entered by double-clicking it; not in the toolbar). */
+export const PATH_EDIT_TOOL = "path-edit";
 
 /** Zoom presets for the zoom in / out buttons. 1 = 100%. */
 export const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] as const;
@@ -43,6 +50,21 @@ export interface Draft {
   center: Vec2;
 }
 
+/** The pen tool's path so far, in artboard space. Not in the document until finished. */
+export interface PenDraft {
+  points: Vec2[];
+  /** The pointer, for the segment that follows it; null before it has moved. */
+  cursor: Vec2 | null;
+  /** True when a click now would close the path (the pointer is on its first point). */
+  closing: boolean;
+}
+
+/** The path whose points are being edited, and the selected point, if any. */
+export interface PathEdit {
+  id: NodeId;
+  vertex: VertexRef | null;
+}
+
 export interface UiState {
   selection: NodeId[];
   tool: string;
@@ -51,6 +73,9 @@ export interface UiState {
   /** True while the canvas keeps the artboard fitted to the window. */
   zoomToFit: boolean;
   draft: Draft | null;
+  pen: PenDraft | null;
+  /** Set while the path edit tool is active. */
+  pathEdit: PathEdit | null;
   /** The marquee being dragged on the canvas, in artboard space. */
   marquee: Rect | null;
   /** In edit mode animations are off, so the canvas shows each node's resting pose. */
@@ -73,6 +98,12 @@ export interface UiState {
   /** Set the zoom computed by fit mode (keeps fit mode on). */
   fitZoom(zoom: number): void;
   setDraft(draft: Draft | null): void;
+  setPen(pen: PenDraft | null): void;
+  /** Select the path and switch to the path edit tool. */
+  enterPathEdit(id: NodeId): void;
+  /** Back to the select tool, keeping the path selected. */
+  exitPathEdit(): void;
+  setPathVertex(vertex: VertexRef | null): void;
   setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
   setShowGrid(show: boolean): void;
@@ -105,15 +136,19 @@ const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
 /**
  * Editor state that is never undone. It watches the document store: when a
- * change (including undo) removes nodes, they are dropped from the selection.
+ * change (including undo) removes nodes, they are dropped from the selection,
+ * and point editing ends once its path can't be edited any more. `registry`
+ * is the one the editor's tools use.
  */
-export function createUiStore(documents: DocumentStore): UiStore {
+export function createUiStore(documents: DocumentStore, registry: ShapeRegistry = shapes): UiStore {
   const store = createStore<UiState>()((set, get) => ({
     selection: [],
     tool: SELECT_TOOL,
     zoom: 1,
     zoomToFit: true,
     draft: null,
+    pen: null,
+    pathEdit: null,
     marquee: null,
     mode: "edit",
     showGrid: true,
@@ -126,13 +161,25 @@ export function createUiStore(documents: DocumentStore): UiStore {
 
     select(ids) {
       const selection = [...new Set(ids)];
-      const { keyframe } = get();
+      const { keyframe, pathEdit } = get();
       set({
         selection,
         keyframe: keyframe && selection.includes(keyframe.nodeId) ? keyframe : null,
       });
+      // Selecting anything but the path being edited ends path editing.
+      if (pathEdit && !(selection.length === 1 && selection[0] === pathEdit.id)) {
+        set({ pathEdit: null, tool: SELECT_TOOL });
+      }
     },
-    setTool: (tool) => set({ tool, draft: null, marquee: null, mode: "edit" }),
+    setTool: (tool) =>
+      set((s) => ({
+        tool,
+        draft: null,
+        pen: null,
+        marquee: null,
+        mode: "edit",
+        pathEdit: tool === PATH_EDIT_TOOL ? s.pathEdit : null,
+      })),
     setZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: false }),
     zoomIn() {
       const next = ZOOM_STEPS.find((z) => z > get().zoom + 1e-9) ?? MAX_ZOOM;
@@ -145,6 +192,23 @@ export function createUiStore(documents: DocumentStore): UiStore {
     zoomFit: () => set({ zoomToFit: true }),
     fitZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: true }),
     setDraft: (draft) => set({ draft }),
+    setPen: (pen) => set({ pen }),
+    enterPathEdit(id) {
+      get().select([id]);
+      set({
+        tool: PATH_EDIT_TOOL,
+        pathEdit: { id, vertex: null },
+        draft: null,
+        pen: null,
+        marquee: null,
+        mode: "edit",
+      });
+    },
+    exitPathEdit: () => set({ pathEdit: null, tool: SELECT_TOOL }),
+    setPathVertex(vertex) {
+      const { pathEdit } = get();
+      if (pathEdit) set({ pathEdit: { ...pathEdit, vertex } });
+    },
     setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),
     setShowGrid: (showGrid) => set({ showGrid }),
@@ -177,6 +241,20 @@ export function createUiStore(documents: DocumentStore): UiStore {
     const kept = selection.filter((id) => id in state.doc.nodes);
     if (kept.length !== selection.length) store.setState({ selection: kept });
     if (keyframe && !keyframeExists(state.doc, keyframe)) store.setState({ keyframe: null });
+    // The edited path went away (undo, delete) or can't be edited now
+    // (hidden, locked, scaled to nothing), or its selected point went away.
+    const { pathEdit } = store.getState();
+    if (!pathEdit) return;
+    const path = editablePath(state.doc, pathEdit.id, registry);
+    if (!path) {
+      store.setState({ pathEdit: null, tool: SELECT_TOOL });
+      return;
+    }
+    const { vertex } = pathEdit;
+    const nodes = path.vertices.subpaths(path.node.geometry)[vertex?.subpath ?? -1]?.nodes;
+    if (vertex && !(nodes && vertex.index >= 0 && vertex.index < nodes.length)) {
+      store.setState({ pathEdit: { ...pathEdit, vertex: null } });
+    }
   });
 
   return store;

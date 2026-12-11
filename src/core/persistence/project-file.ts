@@ -15,7 +15,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { documentSchema } from "./schema";
 
 /** The file format version this build writes. */
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 /**
  * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
@@ -23,7 +23,33 @@ export const CURRENT_VERSION = 1;
  * JSON. Never edit one once released; add the next instead, and keep a
  * fixture file of every version (see `fixtures/`).
  */
-export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>> = {};
+export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>> = {
+  1: pathsToSubpaths,
+};
+
+/**
+ * v1 → v2: a path's `{ points, closed }` (straight segments only) becomes
+ * `{ subpaths: [{ nodes, closed }], fillRule: "nonzero" }`, which can also
+ * hold curves, several pieces and holes. Anything unexpected is left as it
+ * is, for validation to report.
+ */
+function pathsToSubpaths(document: unknown): unknown {
+  if (!isRecord(document) || !isRecord(document.nodes)) return document;
+  const nodes: Record<string, unknown> = {};
+  for (const [id, node] of Object.entries(document.nodes)) {
+    const geometry = isRecord(node) && node.shape === "path" ? node.geometry : null;
+    if (isRecord(node) && isRecord(geometry) && Array.isArray(geometry.points)) {
+      const { points, closed, ...rest } = geometry;
+      nodes[id] = {
+        ...node,
+        geometry: { ...rest, subpaths: [{ nodes: points, closed }], fillRule: "nonzero" },
+      };
+    } else {
+      nodes[id] = node;
+    }
+  }
+  return { ...document, nodes };
+}
 
 export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 

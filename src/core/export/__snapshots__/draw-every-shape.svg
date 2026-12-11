@@ -26,9 +26,9 @@
     <path class="primo-draw-n7" d="M -30 -31 A 30 9 0 1 0 30 -31 A 30 9 0 1 0 -30 -31 L -30 31 A 30 9 0 0 0 30 31 L 30 -31" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
   </g>
   <g transform="translate(360 175)">
-    <polygon class="primo-draw-n8" points="0,-30 35,30 -10,10 -35,20" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+    <path class="primo-draw-n8" d="M0 -30 L35 30 L-10 10 L-35 20 Z" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
   </g>
   <g transform="translate(460 175)">
-    <polyline class="primo-draw-n9" points="-35,20 -10,-20 10,20 35,-20" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+    <path class="primo-draw-n9" d="M-35 20 L-10 -20 L10 20 L35 -20" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
   </g>
 </svg>

@@ -1,10 +1,12 @@
 import { shapes, type ShapeRegistry } from "@/core/shapes";
-import { SELECT_TOOL } from "@/store/ui-store";
+import { PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createDrawTool } from "./draw";
+import { createPathEditTool } from "./path-edit";
+import { createPenTool, PEN_ICON } from "./pen";
 import { createSelectTool } from "./select";
-import type { Tool } from "./types";
+import type { Tool, ToolContext, ToolPointerEvent } from "./types";
 
-/** Toolbar entry: the select tool, then one per registry tool. */
+/** Toolbar entry: the select tool, one per registry tool, then the pen. */
 export interface ToolInfo {
   id: string;
   label: string;
@@ -24,13 +26,37 @@ export function toolList(registry: ShapeRegistry = shapes): ToolInfo[] {
       shortcut: tool.shortcut,
       icon: tool.icon ?? registry.get(shape).icon,
     })),
+    { id: PEN_TOOL, label: "Pen", shortcut: "p", icon: PEN_ICON },
   ];
 }
 
 /** One instance of every tool, keyed by id. */
 export function createTools(registry: ShapeRegistry = shapes): Map<string, Tool> {
-  const tools: Tool[] = [createSelectTool(), ...registry.tools().map(createDrawTool)];
+  const tools: Tool[] = [
+    createSelectTool(),
+    ...registry.tools().map(createDrawTool),
+    createPenTool(),
+    createPathEditTool(),
+  ];
   return new Map(tools.map((t) => [t.id, t]));
+}
+
+/**
+ * Send a pointer down to the active tool (`ctx.tool()`), or on to the tool it
+ * switched to if it passes the press on. Returns the tool that owns the
+ * rest of the gesture: its moves, up or cancel.
+ */
+export function pointerDown(
+  tools: Map<string, Tool>,
+  event: ToolPointerEvent,
+  ctx: ToolContext,
+): Tool {
+  const active = () => tools.get(ctx.tool()) ?? tools.get(SELECT_TOOL)!;
+  const first = active();
+  if (first.onPointerDown(event, ctx) !== "pass") return first;
+  const next = active();
+  if (next !== first) next.onPointerDown(event, ctx);
+  return next;
 }
 
 export type { HandleTarget, Tool, ToolContext, ToolPointerEvent } from "./types";

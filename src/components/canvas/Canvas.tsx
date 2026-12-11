@@ -11,12 +11,16 @@ import {
 import {
   createToolContext,
   createTools,
+  pointerDown,
   type HandleTarget,
+  type Tool,
   type ToolPointerEvent,
 } from "@/editor/tools";
+import { controlOwnsKey } from "@/editor/keymap";
 import { eventToArtboard } from "@/editor/pointer";
+import type { VertexPart } from "@/core/shapes/types";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
-import { SELECT_TOOL } from "@/store/ui-store";
+import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import {
   DraftOverlay,
   GridOverlay,
@@ -25,7 +29,39 @@ import {
   MarqueeOverlay,
   SelectionOverlay,
 } from "./overlays";
+import { PathEditOverlay, PenOverlay } from "./PathOverlays";
 import { SceneView } from "./SceneView";
+
+/** `"subpath:index"`, as path overlays write it in `data-segment`. */
+function parseRef(text: string) {
+  const [subpath, index] = text.split(":").map(Number);
+  return { subpath, index };
+}
+
+/** `"subpath:index:part"`, as the path edit overlay writes it in `data-vertex`. */
+function parseVertex(text: string) {
+  const part = text.split(":")[2] as VertexPart;
+  return { ref: parseRef(text), part };
+}
+
+/**
+ * True if a key event comes from something focused outside the canvas (a
+ * toolbar button, a menu item, a layer row), which handles its own keys. Keys
+ * with nothing focused arrive on the body.
+ */
+function focusedElsewhere(target: EventTarget | null, canvas: Element | null): boolean {
+  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
+  if (target === document.body || target === document.documentElement) return false;
+  return !canvas?.contains(target);
+}
+
+/** How to use the tools whose clicks aren't obvious, shown over the canvas. */
+const TOOL_HINTS: Record<string, string> = {
+  [PEN_TOOL]:
+    "Click to add points. Click the first point or press Enter to close; double-click to end an open line. Esc cancels.",
+  [PATH_EDIT_TOOL]:
+    "Drag a point to move it. Click an edge to add a point; Delete removes the selected one. Esc or Enter when done.",
+};
 
 /** Space kept around the artboard in fit mode (px, total per axis). */
 const FIT_MARGIN = 64;
@@ -48,7 +84,8 @@ export function Canvas() {
   const tools = useMemo(() => createTools(), []);
   const ctx = useMemo(() => createToolContext(stores), [stores]);
   const activeTool = tools.get(tool) ?? tools.get(SELECT_TOOL)!;
-  const dragging = useRef(false);
+  /** The tool that owns the pointer gesture in progress, if any. */
+  const gesture = useRef<Tool | null>(null);
   /** The node under the last pointer down: a double-click's own target is the captured canvas. */
   const lastHit = useRef<string | null>(null);
 
@@ -74,13 +111,26 @@ export function Canvas() {
 
   // During a drag, Esc cancels it and other shortcuts (undo, delete, …) are
   // held back until it ends, so they can't change the document under it.
-  // This runs before the editor's own shortcut handler.
+  // Otherwise the active tool sees plain keys first (Enter finishes a pen
+  // path, Delete removes a path point), unless focus is on a control or menu
+  // outside the canvas: Enter on a focused button presses that button. This
+  // runs before the editor's own shortcut handler.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!dragging.current || ["Shift", "Alt", "Control", "Meta"].includes(e.key)) return;
+      if (["Shift", "Alt", "Control", "Meta"].includes(e.key)) return;
+      const owner = gesture.current;
+      if (!owner) {
+        if (e.ctrlKey || e.metaKey || e.isComposing || controlOwnsKey(e.target, e.key)) return;
+        if (focusedElsewhere(e.target, viewport.current)) return;
+        if (activeTool.onKey?.(e.key, ctx)) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        return;
+      }
       if (e.key === "Escape") {
-        dragging.current = false;
-        activeTool.cancel(ctx);
+        gesture.current = null;
+        owner.cancel(ctx);
       }
       e.stopPropagation();
       e.preventDefault();
@@ -95,17 +145,21 @@ export function Canvas() {
     const target = e.target as Element;
     const hit = target.closest?.("[data-node-id]")?.getAttribute("data-node-id");
     const handle = target.closest?.("[data-handle]")?.getAttribute("data-handle");
+    const vertex = target.closest?.("[data-vertex]")?.getAttribute("data-vertex");
+    const segment = target.closest?.("[data-segment]")?.getAttribute("data-segment");
     return {
       point,
       shift: e.shiftKey,
       alt: e.altKey,
       hit: hit ?? null,
       handle: (handle as HandleTarget | null | undefined) ?? null,
+      vertex: vertex ? parseVertex(vertex) : null,
+      segment: segment ? parseRef(segment) : null,
     };
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0 || dragging.current) return;
+    if (e.button !== 0 || gesture.current) return;
     // Finish any Inspector edit first, so its undo step closes before this one starts.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const event = toToolEvent(e);
@@ -113,69 +167,89 @@ export function Canvas() {
     e.preventDefault();
     stores.ui.getState().setMode("edit");
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragging.current = true;
     lastHit.current = event.hit;
-    activeTool.onPointerDown(event, ctx);
+    // The active tool may hand the press on (path editing → select).
+    gesture.current = pointerDown(tools, event, ctx);
   };
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (!dragging.current) return;
     const event = toToolEvent(e);
-    if (event) activeTool.onPointerMove(event, ctx);
+    if (!event) return;
+    if (gesture.current) gesture.current.onPointerMove(event, ctx);
+    else activeTool.onHover?.(event, ctx);
   };
   const onPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (!dragging.current) return;
-    dragging.current = false;
+    const owner = gesture.current;
+    if (!owner) return;
+    gesture.current = null;
     const event = toToolEvent(e);
-    if (event) activeTool.onPointerUp(event, ctx);
-    else activeTool.cancel(ctx);
+    if (event) owner.onPointerUp(event, ctx);
+    else owner.cancel(ctx);
   };
   const onDoubleClick = (e: ReactMouseEvent<SVGSVGElement>) => {
     const point = svg.current && eventToArtboard(svg.current, e);
-    if (!point || dragging.current) return;
+    if (!point || gesture.current) return;
     activeTool.onDoubleClick?.(
       { point, shift: e.shiftKey, alt: e.altKey, hit: lastHit.current, handle: null },
       ctx,
     );
   };
   const onPointerCancel = () => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    activeTool.cancel(ctx);
+    const owner = gesture.current;
+    if (!owner) return;
+    gesture.current = null;
+    owner.cancel(ctx);
   };
 
+  const hint = TOOL_HINTS[tool];
   return (
-    <div ref={viewport} className="h-full w-full overflow-auto">
-      <div className="flex min-h-full min-w-full p-8">
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${width} ${height}`}
-          width={width * zoom}
-          height={height * zoom}
-          role="application"
-          aria-label="Artboard"
-          aria-roledescription="drawing canvas"
-          data-mode={mode}
-          className={`primo-canvas m-auto shrink-0 overflow-visible text-foreground shadow-sm ${
-            background === null ? "primo-checkerboard" : ""
-          } ${tool === SELECT_TOOL ? "cursor-default" : "cursor-crosshair"}`}
-          style={{ touchAction: "none" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onDoubleClick={onDoubleClick}
-          // Shift+press would otherwise extend the page's text selection.
-          onMouseDown={(e) => e.preventDefault()}
-          onLostPointerCapture={onPointerCancel}
+    <div className="relative h-full w-full">
+      {hint && (
+        <p
+          role="status"
+          className="pointer-events-none absolute top-2 left-1/2 z-10 w-max max-w-[90%] -translate-x-1/2 rounded bg-foreground/80 px-2 py-1 text-center text-xs text-background"
         >
-          <SceneView />
-          <GridOverlay />
-          <HitOverlay />
-          <SelectionOverlay />
-          <DraftOverlay />
-          <MarqueeOverlay />
-          <HandlesOverlay />
-        </svg>
+          {hint}
+        </p>
+      )}
+      <div ref={viewport} className="h-full w-full overflow-auto">
+        <div className="flex min-h-full min-w-full p-8">
+          <svg
+            ref={svg}
+            viewBox={`0 0 ${width} ${height}`}
+            width={width * zoom}
+            height={height * zoom}
+            role="application"
+            aria-label="Artboard"
+            aria-roledescription="drawing canvas"
+            data-mode={mode}
+            className={`primo-canvas m-auto shrink-0 overflow-visible text-foreground shadow-sm ${
+              background === null ? "primo-checkerboard" : ""
+            } ${
+              tool === SELECT_TOOL || tool === PATH_EDIT_TOOL
+                ? "cursor-default"
+                : "cursor-crosshair"
+            }`}
+            style={{ touchAction: "none" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onDoubleClick={onDoubleClick}
+            // Shift+press would otherwise extend the page's text selection.
+            onMouseDown={(e) => e.preventDefault()}
+            onLostPointerCapture={onPointerCancel}
+          >
+            <SceneView />
+            <GridOverlay />
+            <HitOverlay />
+            <SelectionOverlay />
+            <DraftOverlay />
+            <PenOverlay />
+            <PathEditOverlay />
+            <MarqueeOverlay />
+            <HandlesOverlay />
+          </svg>
+        </div>
       </div>
     </div>
   );

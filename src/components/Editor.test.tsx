@@ -48,13 +48,13 @@ describe("<Editor />", () => {
 });
 
 describe("Toolbar", () => {
-  it("lists Select and every registry tool, and marks the active one", () => {
+  it("lists Select, every registry tool and the pen, and marks the active one", () => {
     const { stores } = setup();
     const toolbar = screen.getByRole("toolbar", { name: "Tools" });
     const labels = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["Select", ...shapes.tools().map((t) => t.tool.label)]);
+    expect(labels).toEqual(["Select", ...shapes.tools().map((t) => t.tool.label), "Pen"]);
 
     fireEvent.click(within(toolbar).getByRole("button", { name: "Star" }));
     expect(stores.ui.getState().tool).toBe("star");

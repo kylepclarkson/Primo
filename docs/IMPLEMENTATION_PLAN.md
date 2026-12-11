@@ -120,7 +120,7 @@ src/
     commands.ts       # runAction: shortcuts and toolbar buttons share one implementation
   components/
     BrowserOnlyEditor.tsx  Editor.tsx
-    canvas/   Canvas.tsx SceneView.tsx SvgNodeView.tsx overlays.tsx (grid, hit, selection, draft) Handles.tsx PenOverlay.tsx
+    canvas/   Canvas.tsx SceneView.tsx SvgNodeView.tsx overlays.tsx (grid, hit, selection, draft, handles) PathOverlays.tsx (pen, point editing)
     panels/   Toolbar.tsx LayersPanel.tsx Inspector.tsx ArtboardSettings.tsx fields.tsx ProjectMenu.tsx ExportDialog.tsx
     timeline/ Timeline.tsx TrackRow.tsx KeyframeMarker.tsx TimingForm.tsx EasingEditor.tsx PresetMenu.tsx Transport.tsx
     preview/  useAnimationClock.ts
@@ -445,7 +445,7 @@ interface Emitter {
 
 ## 7. Persistence
 
-- File envelope: `{ "format": "primo-project", "version": 1, "document": { ... } }`.
+- File envelope: `{ "format": "primo-project", "version": 2, "document": { ... } }` (version 2 since M8; see decision 14).
 - `parseProject(text)` runs JSON.parse, then `migrate` (a chain of pure `vN -> vN+1` functions), then zod validation, and returns
   `Result<Document, ProjectError>`. A newer version is rejected with "made with a newer version". Every id is checked with `isCssSafeId`, so imported ids
   cannot inject CSS or markup.
@@ -737,13 +737,13 @@ M9) needs all three, and settling the format here means it changes once.
 
 **Completion criteria**
 
-- [ ] Click to add points, with snap. Clicking the first point or pressing Enter closes the shape; double-click finishes
+- [x] Click to add points, with snap. Clicking the first point or pressing Enter closes the shape; double-click finishes
       it open; Esc cancels without changing the document or the history.
-- [ ] A closed shape needs at least 3 points and an open one at least 2.
-- [ ] Paths are re-centered on creation and edit without moving on screen.
-- [ ] Double-click a path to enter vertex mode: drag a vertex (one undo step), click an edge to insert a vertex, press Delete to
+- [x] A closed shape needs at least 3 points and an open one at least 2.
+- [x] Paths are re-centered on creation and edit without moving on screen.
+- [x] Double-click a path to enter vertex mode: drag a vertex (one undo step), click an edge to insert a vertex, press Delete to
       remove one (minimum point counts are kept). This works on rotated and scaled paths and inside groups.
-- [ ] Custom shapes support every animated property, including draw-on, and export correctly.
+- [x] Custom shapes support every animated property, including draw-on, and export correctly.
 
 **Automated tests**
 
@@ -961,6 +961,29 @@ M9) needs all three, and settling the format here means it changes once.
       the header row (transport, presets) stays usable.
     - **Custom curves** keep y within −0.5 to 1.5, so the handles stay on the graph; x is clamped to 0–1 as CSS
       requires.
+
+14. **Custom paths (M8):**
+    - **One format for every path, settled once.** `path` geometry is `{ subpaths: [{ nodes, closed }], fillRule }`.
+      Each node is an anchor with optional `in` and `out` curve handles, stored as absolute positions in the node's
+      local frame; a segment is a cubic Bézier if either end has a handle on that side, else straight. It is written as
+      one `<path d>` (with `fill-rule="evenodd"` when set), so draw-on and every animation work unchanged. Combining
+      shapes (issue #5) needs curves, several pieces and holes, so it adds no format change.
+    - **Project file version 2.** `MIGRATIONS[1]` turns v1's `{ points, closed }` into one straight subpath with the
+      `nonzero` rule; the outline is identical. `fixtures/project.v2.json` (kept forever) has a curved path of two
+      pieces with `evenodd`.
+    - **Bounds include curve extrema** (not handles), so selection boxes fit curves; resizing maps anchors and handles
+      linearly. Every edit re-centers the bounds on (0,0) and moves the node's origin by the shift, as before.
+    - **Point editing is generic over `ShapeDefinition.vertices`**, addressed by `{ subpath, index }`: `move` (an
+      anchor carries its handles), `nearest` and `split` (de Casteljau, so adding a point never changes the outline),
+      `canRemove` and `remove`. A closed piece keeps 3 anchors and an open one 2, curved or not.
+    - **Tools.** The pen keeps its points in the UI store (`pen`) until it finishes, so an abandoned path never touches
+      the document or history; a second click within the click slop of the last point is ignored, which is what makes
+      double-click finish cleanly. Point editing is its own tool (`path-edit`, not in the toolbar) with `ui.pathEdit`;
+      it ends when the selection changes, the path goes away, or another tool is picked. Tools can take hover moves
+      (`onHover`) and plain keys (`onKey`, before the editor's shortcuts), so Delete removes a point while editing,
+      never the whole shape. A drag only moves a point once it leaves the click slop, so a click never snaps it.
+    - **The pen draws straight segments for now.** Dragging out curve handles while drawing is a follow-up; existing
+      handles can already be dragged.
 
 ### Open
 

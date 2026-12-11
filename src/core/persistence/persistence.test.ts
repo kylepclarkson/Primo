@@ -18,6 +18,7 @@ import {
 } from "./project-file";
 
 const V1_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v1.json"), "utf8");
+const V2_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v2.json"), "utf8");
 
 /** A file around `document`, which tests may break in any way. */
 const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
@@ -78,6 +79,34 @@ describe("v1 fixture (kept forever)", () => {
   });
 });
 
+describe("v1 paths after migration", () => {
+  it("draw the same outline as before (a closed straight path)", () => {
+    const result = parseProject(V1_FIXTURE);
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const [svg] = exportProject(result.value, "svg-css", { fileBase: "f" });
+    expect(svg.content).toContain('d="M0 -30 L35 30 L-10 10 L-35 20 Z"');
+  });
+});
+
+describe("v2 fixture (kept forever)", () => {
+  const result = parseProject(V2_FIXTURE);
+
+  it("loads, with a curved path of two pieces and the even-odd fill rule", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const doc = result.value;
+    assertDocument(doc);
+    expect(doc.projectId).toBe("fixv2");
+    const node = doc.nodes.n8;
+    if (node.kind !== "shape") throw new Error("n8 should be a shape");
+    expect(node.geometry).toMatchObject({ fillRule: "evenodd" });
+    const [svg] = exportProject(doc, "svg-css", { fileBase: "f" });
+    expect(svg.content).toContain('fill-rule="evenodd"');
+    expect(svg.content).toMatch(
+      /d="M-40 0 C-40 -22 -22 -40 0 -40 C22 -40 40 -22 40 0 L0 40 Z M-10 -10/,
+    );
+  });
+});
+
 describe("rejection", () => {
   it("invalid JSON, a wrong format and a missing envelope", () => {
     expectError("{ not json", "invalid-json");
@@ -90,7 +119,10 @@ describe("rejection", () => {
   });
 
   it("a file from a newer version, or with a nonsense version", () => {
-    const err = expectError(fileWith(fixtureJson(), { version: 2 }), "newer-version");
+    const err = expectError(
+      fileWith(fixtureJson(), { version: CURRENT_VERSION + 1 }),
+      "newer-version",
+    );
     expect(err.message).toMatch(/newer version/);
     for (const version of [0, 1.5, "1", null]) {
       expectError(fileWith(fixtureJson(), { version }), "bad-version");
@@ -191,7 +223,23 @@ describe("migrations and helpers", () => {
   it("migrating the current version changes nothing; a missing step is reported", () => {
     const doc = fixtureJson();
     expect(migrate(doc, CURRENT_VERSION)).toBe(doc);
-    expect(() => migrate(doc, CURRENT_VERSION - 1)).toThrow(/No migration from version 0/);
+    expect(() => migrate(doc, 0)).toThrow(/No migration from version 0/);
+  });
+
+  it("v1 → v2 turns a path's points into one straight subpath and leaves the rest alone", () => {
+    const v1 = fixtureJson();
+    const v2 = migrate(v1, 1) as typeof v1;
+    expect(v2.nodes.n8.geometry).toEqual({
+      subpaths: [{ nodes: v1.nodes.n8.geometry.points, closed: true }],
+      fillRule: "nonzero",
+    });
+    for (const id of Object.keys(v1.nodes).filter((k) => k !== "n8")) {
+      expect(v2.nodes[id]).toBe(v1.nodes[id]);
+    }
+    // Damaged input is passed on for validation to report.
+    expect(migrate(null, 1)).toBe(null);
+    const broken = { ...v1, nodes: { ...v1.nodes, n8: { ...v1.nodes.n8, geometry: 7 } } };
+    expectError(fileWith(broken), "invalid-document", /nodes\.n8\.geometry/);
   });
 
   it("withNewProjectId gives a different, CSS-safe id and keeps everything else", () => {

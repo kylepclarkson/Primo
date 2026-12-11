@@ -96,11 +96,16 @@ describe("createShapeNode", () => {
     expect(lineNode.style.fill).toBe("none");
     expect(lineNode.style.strokeWidth).toBe(4);
     const openPath = createShapeNode("path", {
-      points: [
-        { x: 0, y: 0 },
-        { x: 1, y: 1 },
+      subpaths: [
+        {
+          nodes: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+          closed: false,
+        },
       ],
-      closed: false,
+      fillRule: "nonzero",
     });
     expect(openPath.style.fill).toBe("none");
     expect(createShapeNode("rect", {}, { style: { fill: "red" } }).style.fill).toBe("red");

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { Rect } from "../geometry/bbox";
+import type { Subpath } from "../geometry/path-data";
 import type { Vec2 } from "../geometry/vec";
 import type { Style } from "../model/types";
 
@@ -42,15 +43,35 @@ export interface VertexEdit<G> {
   shift: Vec2;
 }
 
-/** Point-level editing, for shapes defined by a list of vertices (the pen path). */
+/** An anchor of a path: which subpath, and its position in that subpath. */
+export interface VertexRef {
+  subpath: number;
+  index: number;
+}
+
+/** The anchor itself, or one of its curve handles. */
+export type VertexPart = "anchor" | "in" | "out";
+
+/**
+ * Point-level editing, for shapes made of anchors and curve handles (the pen
+ * path). Points are in the node's local frame. A segment is named by the
+ * anchor it starts from.
+ */
 export interface VertexAccess<G> {
-  get(g: G): Vec2[];
-  /** `p` is in the node's local frame. */
-  set(g: G, index: number, p: Vec2): VertexEdit<G>;
-  insert(g: G, index: number, p: Vec2): VertexEdit<G>;
-  /** No-op (zero shift) if the shape is already at its minimum point count. */
-  remove(g: G, index: number): VertexEdit<G>;
-  minPoints(g: G): number;
+  subpaths(g: G): readonly Subpath[];
+  /** Move an anchor (its handles move with it) or one of its handles to `p`. */
+  move(g: G, ref: VertexRef, part: VertexPart, p: Vec2): VertexEdit<G>;
+  /** Parameter (0…1) of the point on segment `ref` closest to `p`. */
+  nearest(g: G, ref: VertexRef, p: Vec2): number;
+  /**
+   * Add an anchor on segment `ref` at parameter `t`, without changing the
+   * outline. Unchanged at (or next to) either end, where it would duplicate an anchor.
+   */
+  split(g: G, ref: VertexRef, t: number): VertexEdit<G>;
+  /** False if removing the anchor would leave its subpath too few. */
+  canRemove(g: G, ref: VertexRef): boolean;
+  /** No-op (same geometry, zero shift) when `canRemove` is false. */
+  remove(g: G, ref: VertexRef): VertexEdit<G>;
 }
 
 /**

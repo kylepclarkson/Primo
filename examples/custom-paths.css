@@ -1,0 +1,52 @@
+/* Primo export: primo-paths */
+
+.primo-paths-n1 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  stroke-dasharray: 1 2;
+  animation-name: primo-paths-n1-draw;
+  animation-duration: 1500ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 1;
+  animation-direction: normal;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-paths-n1-draw {
+  0% {
+    stroke-dashoffset: 1.001;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.primo-paths-n2 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  stroke-dasharray: 1 2;
+  animation-name: primo-paths-n2-draw;
+  animation-duration: 1500ms;
+  animation-delay: 300ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 1;
+  animation-direction: normal;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-paths-n2-draw {
+  0% {
+    stroke-dashoffset: 1.001;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-paths-n1,
+  .primo-paths-n2 {
+    animation: none;
+  }
+}

@@ -19,7 +19,13 @@ export function createToolContext(
     selection: () => ui.getState().selection,
     select: (ids) => ui.getState().select(ids),
     setDraft: (draft) => ui.getState().setDraft(draft),
+    setPen: (pen) => ui.getState().setPen(pen),
+    pathEdit: () => ui.getState().pathEdit,
+    enterPathEdit: (id) => ui.getState().enterPathEdit(id),
+    exitPathEdit: () => ui.getState().exitPathEdit(),
+    setPathVertex: (vertex) => ui.getState().setPathVertex(vertex),
     setMarquee: (marquee) => ui.getState().setMarquee(marquee),
+    tool: () => ui.getState().tool,
     setTool: (tool) => ui.getState().setTool(tool),
     zoom: () => ui.getState().zoom,
     snap(point, event) {

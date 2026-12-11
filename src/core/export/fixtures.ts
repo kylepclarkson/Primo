@@ -124,6 +124,20 @@ function presetFixture(
   };
 }
 
+/** A circle of radius `r` centered on (0,0), made of four cubic curves. */
+function circlePath(r: number) {
+  const k = 0.5523 * r;
+  return {
+    nodes: [
+      { x: 0, y: -r, in: { x: -k, y: -r }, out: { x: k, y: -r } },
+      { x: r, y: 0, in: { x: r, y: -k }, out: { x: r, y: k } },
+      { x: 0, y: r, in: { x: k, y: r }, out: { x: -k, y: r } },
+      { x: -r, y: 0, in: { x: -r, y: k }, out: { x: -r, y: -k } },
+    ],
+    closed: true,
+  };
+}
+
 export const EXPORT_FIXTURES: readonly ExportFixture[] = [
   {
     name: "static-shapes",
@@ -345,13 +359,18 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
         [
           "path",
           {
-            points: [
-              { x: -35, y: 20 },
-              { x: -10, y: -20 },
-              { x: 10, y: 20 },
-              { x: 35, y: -20 },
+            subpaths: [
+              {
+                nodes: [
+                  { x: -35, y: 20 },
+                  { x: -10, y: -20 },
+                  { x: 10, y: 20 },
+                  { x: 35, y: -20 },
+                ],
+                closed: false,
+              },
             ],
-            closed: false,
+            fillRule: "nonzero",
           },
         ],
       ];
@@ -421,6 +440,72 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
         }),
       };
       s.doc = updateNode(s.doc, id, { animation });
+      return s.doc;
+    },
+  },
+  {
+    name: "custom-paths",
+    title: "Custom shapes: curves, holes and draw-on",
+    checks: [
+      "Left: an amber ring. The page background shows through its round hole (even-odd fill).",
+      "Middle: an indigo wave draws itself left to right, then stays drawn; it has no fill and no closing line.",
+      "Right: a green teardrop (point up, round bottom) draws its outline, then stays drawn.",
+    ],
+    doc: () => {
+      const s = new Scene("paths", "Custom paths", 480, 200);
+      s.shape(
+        "path",
+        { x: 80, y: 100 },
+        {
+          geometry: {
+            subpaths: [circlePath(60), circlePath(30)],
+            fillRule: "evenodd",
+          },
+          style: { fill: "#f59e0b", stroke: "#78350f", strokeWidth: 2 },
+        },
+      );
+      const wave = s.shape(
+        "path",
+        { x: 240, y: 100 },
+        {
+          geometry: {
+            subpaths: [
+              {
+                nodes: [
+                  { x: -70, y: 0, out: { x: -50, y: -60 } },
+                  { x: 0, y: 0, in: { x: -20, y: 60 }, out: { x: 20, y: -60 } },
+                  { x: 70, y: 0, in: { x: 50, y: 60 } },
+                ],
+                closed: false,
+              },
+            ],
+            fillRule: "nonzero",
+          },
+          style: outline,
+        },
+      );
+      s.preset(wave, "draw-on");
+      const drop = s.shape(
+        "path",
+        { x: 400, y: 100 },
+        {
+          geometry: {
+            subpaths: [
+              {
+                nodes: [
+                  { x: 0, y: -60 },
+                  { x: 45, y: 20, in: { x: 45, y: -15 }, out: { x: 45, y: 55 } },
+                  { x: -45, y: 20, in: { x: -45, y: 55 }, out: { x: -45, y: -15 } },
+                ],
+                closed: true,
+              },
+            ],
+            fillRule: "nonzero",
+          },
+          style: { fill: "none", stroke: "#15803d", strokeWidth: 4 },
+        },
+      );
+      s.preset(drop, "draw-on", { delay: 300 });
       return s.doc;
     },
   },
