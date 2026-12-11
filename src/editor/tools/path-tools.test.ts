@@ -12,7 +12,7 @@ import { createEditorStores } from "@/store/editor-stores";
 import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createTools, createToolContext, pointerDown, type ToolPointerEvent } from ".";
 import { constrain45 } from "./pen";
-import { entersPathEdit, moveVertex, removeVertex, splitSegment } from "./path-edit";
+import { entersPathEdit, moveVertex, removeVertex, setPathClosed, splitSegment } from "./path-edit";
 
 function harness(initial = emptyDoc(), grid = { size: 10, snap: true }) {
   const stores = createEditorStores({ ...initial, grid });
@@ -548,5 +548,126 @@ describe("path edit operations", () => {
     });
     const moved = moveVertex(doc, "p", { subpath: 0, index: 0 }, "anchor", { x: 0, y: 0 });
     expect(moved.nodes.r).toBe(doc.nodes.r);
+  });
+});
+
+/** An open "U" path "u" of `count` points (3 or 4), at (200, 150), optionally transformed. */
+function openDoc(count: 3 | 4, transform: Partial<ShapeNode["transform"]> = {}): PrimoDocument {
+  const nodes = [
+    { x: -40, y: -40 },
+    { x: -40, y: 40 },
+    { x: 40, y: 40 },
+    { x: 40, y: -40 },
+  ].slice(0, count);
+  const node = createShapeNode(
+    "path",
+    { subpaths: [{ nodes, closed: false }], fillRule: "nonzero" },
+    { id: "u", transform: { x: 200, y: 150, ...transform } },
+  );
+  return addNode(emptyDoc(), node);
+}
+
+describe("opening and closing on the canvas", () => {
+  const anchor = (index: number) => ({
+    vertex: { ref: { subpath: 0, index }, part: "anchor" as const },
+  });
+
+  it.each([
+    ["plain", {}],
+    ["rotated and scaled", { rotation: 30, scaleX: 1.5 }],
+  ])(
+    "dragging an end onto the other end closes the piece, in one undo step (%s)",
+    (_, transform) => {
+      const h = harness(openDoc(4, transform));
+      const before = h.worldPoints("u");
+      h.ui().enterPathEdit("u");
+      const tool = h.active();
+      const last = before[3];
+      tool.onPointerDown(h.ev(last.x, last.y, anchor(3)), h.ctx);
+      // Near (not on) the first point, with snapping off: it snaps onto it and shows the ring.
+      tool.onPointerMove(h.ev(before[0].x + 3, before[0].y - 2, { alt: true }), h.ctx);
+      expect(h.ui().pathEdit?.join).toEqual({ subpath: 0, index: 0 });
+      tool.onPointerUp(h.ev(before[0].x + 3, before[0].y - 2), h.ctx);
+      const g = geometry(h.doc(), "u");
+      expect(g.subpaths[0].closed).toBe(true);
+      expectPoints(h.worldPoints("u"), before.slice(0, 3));
+      expect(h.ui().pathEdit).toEqual({ id: "u", vertex: { subpath: 0, index: 0 } });
+      expect(h.undoSteps()).toBe(1);
+      h.stores.documents.getState().undo();
+      expect(geometry(h.doc(), "u").subpaths[0].closed).toBe(false);
+      expectPoints(h.worldPoints("u"), before);
+    },
+  );
+
+  it("the first point dragged onto the last closes it too", () => {
+    const h = harness(openDoc(4));
+    const before = h.worldPoints("u");
+    h.ui().enterPathEdit("u");
+    h.drag(before[0], before[3], anchor(0));
+    expect(geometry(h.doc(), "u").subpaths[0].closed).toBe(true);
+    expect(h.worldPoints("u")).toHaveLength(3);
+  });
+
+  it("an end dropped away from the other end, an inner point, or a 3-point line doesn't close", () => {
+    const h = harness(openDoc(4));
+    const before = h.worldPoints("u");
+    h.ui().enterPathEdit("u");
+    h.drag(before[3], { x: before[0].x + 20, y: before[0].y }, anchor(3));
+    expect(geometry(h.doc(), "u").subpaths[0].closed).toBe(false);
+    expect(h.ui().pathEdit?.join).toBeUndefined();
+    h.drag(before[1], before[0], anchor(1));
+    expect(geometry(h.doc(), "u").subpaths[0].closed).toBe(false);
+
+    const three = harness(openDoc(3));
+    const p = three.worldPoints("u");
+    three.ui().enterPathEdit("u");
+    three.drag(p[2], p[0], anchor(2));
+    expect(geometry(three.doc(), "u").subpaths[0].closed).toBe(false);
+    expect(three.worldPoints("u")).toHaveLength(3);
+  });
+
+  it("Esc during a joining drag puts everything back and clears the ring", () => {
+    const h = harness(openDoc(4));
+    const before = h.doc();
+    const pts = h.worldPoints("u");
+    h.ui().enterPathEdit("u");
+    const tool = h.active();
+    tool.onPointerDown(h.ev(pts[3].x, pts[3].y, anchor(3)), h.ctx);
+    tool.onPointerMove(h.ev(pts[0].x, pts[0].y), h.ctx);
+    expect(h.ui().pathEdit?.join).toBeDefined();
+    tool.cancel(h.ctx);
+    expect(h.doc()).toBe(before);
+    expect(h.ui().pathEdit?.join).toBeUndefined();
+  });
+
+  it("X cuts a closed shape open at the selected point, in one undo step", () => {
+    const h = harness(pathDoc({ transform: { rotation: 20 } }));
+    const before = h.worldPoints("p");
+    h.ui().enterPathEdit("p");
+    expect(h.key("x")).toBe(false); // no point selected
+    h.click(before[1].x, before[1].y, anchor(1));
+    expect(h.key("x")).toBe(true);
+    const s = geometry(h.doc(), "p").subpaths[0];
+    expect(s.closed).toBe(false);
+    expectPoints(h.worldPoints("p"), [before[1], before[2], before[0], before[1]]);
+    expect(h.ui().pathEdit?.vertex).toBeNull();
+    expect(h.undoSteps()).toBe(1);
+    // Cutting an open line at an inner point makes two pieces.
+    h.click(before[2].x, before[2].y, anchor(1));
+    expect(h.key("X")).toBe(true);
+    expect(geometry(h.doc(), "p").subpaths).toHaveLength(2);
+  });
+
+  it("setPathClosed opens and closes a piece without moving any point", () => {
+    let doc = openDoc(4, { rotation: 45, scaleY: 2 });
+    const before = worldPointsOf(doc, "u");
+    doc = setPathClosed(doc, "u", 0, true);
+    expect(geometry(doc, "u").subpaths[0].closed).toBe(true);
+    expectPoints(worldPointsOf(doc, "u"), before);
+    doc = setPathClosed(doc, "u", 0, false);
+    expect(geometry(doc, "u").subpaths[0].closed).toBe(false);
+    expectPoints(worldPointsOf(doc, "u"), before);
+    const locked = updateNode(doc, "u", { locked: true });
+    expect(setPathClosed(locked, "u", 0, true)).toBe(locked);
   });
 });

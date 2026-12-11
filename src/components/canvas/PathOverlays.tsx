@@ -88,6 +88,7 @@ export function PathEditOverlay() {
   const world = worldMatrix(doc, edit.id);
   const subpaths = mapSubpaths(path.vertices.subpaths(path.node.geometry), (p) => apply(world, p));
   const size = POINT_SIZE / zoom;
+  const joinAt = edit.join && subpaths[edit.join.subpath]?.nodes[edit.join.index];
   const isSelected = (s: number, i: number) =>
     edit.vertex?.subpath === s && edit.vertex.index === i;
   const handle = (s: number, i: number, part: "in" | "out", at: Vec2, from: Vec2) => (
@@ -157,6 +158,17 @@ export function PathEditOverlay() {
             />
           </g>
         )),
+      )}
+      {joinAt && (
+        // A ring around the other end: letting go here closes the piece.
+        <circle
+          data-closing=""
+          cx={joinAt.x}
+          cy={joinAt.y}
+          r={CLOSE_RADIUS / zoom}
+          {...line}
+          style={noPointer}
+        />
       )}
     </g>
   );

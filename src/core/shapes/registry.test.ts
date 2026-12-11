@@ -113,6 +113,10 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
         v.move(g, first, "anchor", { x: 500, y: -300 }),
         v.split(g, first, 0.3),
         v.remove(g, first),
+        v.setClosed(g, 0, false),
+        v.setClosed(v.setClosed(g, 0, false).geometry, 0, true),
+        v.cut(g, { subpath: 0, index: 1 }),
+        v.join(v.cut(g, first).geometry, 0),
       ]) {
         expectValid(def, edit.geometry);
         expectCentered(def, edit.geometry);

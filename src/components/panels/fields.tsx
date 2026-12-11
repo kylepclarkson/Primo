@@ -286,13 +286,19 @@ export function ColorField({
 export function CheckboxField({
   label,
   checked,
+  disabled = false,
+  note,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
+  /** A short explanation shown next to the box (e.g. why it's disabled). */
+  note?: string;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
+  const noteId = useId();
   return (
     <Row label={label} htmlFor={id}>
       <input
@@ -300,8 +306,15 @@ export function CheckboxField({
         type="checkbox"
         className="accent-accent"
         checked={checked}
+        disabled={disabled}
+        aria-describedby={note ? noteId : undefined}
         onChange={(e) => onChange(e.target.checked)}
       />
+      {note && (
+        <span id={noteId} className="text-xs text-muted">
+          {note}
+        </span>
+      )}
     </Row>
   );
 }

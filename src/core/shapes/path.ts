@@ -64,10 +64,10 @@ function recentered(g: PathGeometry, subpaths: readonly Subpath[]): VertexEdit<P
   return { geometry, shift };
 }
 
-/** `g`'s subpaths with subpath `i` replaced by `f(subpath)`. */
 /** How close to a segment's end (as a parameter) a split is refused. */
 const SPLIT_EPSILON = 1e-6;
 
+/** `g`'s subpaths with subpath `i` replaced by `f(subpath)`. */
 const withSubpath = (g: PathGeometry, i: number, f: (s: Subpath) => Subpath): Subpath[] =>
   g.subpaths.map((s, j) => (j === i ? f(s) : s));
 
@@ -81,6 +81,44 @@ const exists = (g: PathGeometry, ref: VertexRef) =>
   ref.subpath < g.subpaths.length &&
   ref.index >= 0 &&
   ref.index < g.subpaths[ref.subpath].nodes.length;
+
+/** `n` without its incoming or outgoing handle. */
+function withoutHandle(n: PathNode, part: "in" | "out"): PathNode {
+  const rest = { ...n };
+  delete rest[part];
+  return rest;
+}
+
+/**
+ * An open subpath of `nodes`: its first point's incoming handle and its last
+ * point's outgoing handle belong to no segment, so they are dropped.
+ */
+function openSubpath(nodes: readonly PathNode[]): Subpath {
+  const out = [...nodes];
+  out[0] = withoutHandle(out[0], "in");
+  out[out.length - 1] = withoutHandle(out[out.length - 1], "out");
+  return { nodes: out, closed: false };
+}
+
+/** True if two points are (to rounding) the same. */
+const sameSpot = (a: Vec2, b: Vec2) => Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9;
+
+/** See `VertexAccess.join`. */
+function join(g: PathGeometry, i: number): VertexEdit<PathGeometry> {
+  const s = g.subpaths[i];
+  // The merged piece loses a point and must still have enough to close.
+  if (!s || s.closed || s.nodes.length - 1 < minNodes(true)) return unchanged(g);
+  const last = s.nodes[s.nodes.length - 1];
+  const nodes = s.nodes.slice(0, -1);
+  // The first point takes over the last one's incoming curve.
+  const first = withoutHandle(nodes[0], "in");
+  if (last.in) first.in = add(first, sub(last.in, last));
+  nodes[0] = first;
+  return recentered(
+    g,
+    withSubpath(g, i, () => ({ nodes, closed: true })),
+  );
+}
 
 const canRemove = (g: PathGeometry, ref: VertexRef) => {
   if (!exists(g, ref)) return false;
@@ -200,11 +238,48 @@ export const path = defineShape<PathGeometry>({
       if (!canRemove(g, ref)) return unchanged(g);
       return recentered(
         g,
-        withSubpath(g, ref.subpath, (s) => ({
-          ...s,
-          nodes: s.nodes.filter((_, j) => j !== ref.index),
-        })),
+        withSubpath(g, ref.subpath, (s) => {
+          const nodes = s.nodes.filter((_, j) => j !== ref.index);
+          // Removing an end of an open piece leaves a new end: drop its stray handle.
+          return s.closed ? { ...s, nodes } : openSubpath(nodes);
+        }),
       );
     },
+
+    setClosed(g, i, closed) {
+      const s = g.subpaths[i];
+      if (!s || s.closed === closed) return unchanged(g);
+      // Ends on the same spot (e.g. after a cut) merge, rather than leave a
+      // zero-length closing segment and a duplicate point.
+      if (closed && sameSpot(s.nodes[0], s.nodes[s.nodes.length - 1])) {
+        const joined = join(g, i);
+        if (joined.geometry !== g) return joined;
+      }
+      if (closed && s.nodes.length < minNodes(true)) return unchanged(g);
+      return recentered(
+        g,
+        withSubpath(g, i, () => (closed ? { ...s, closed: true } : openSubpath(s.nodes))),
+      );
+    },
+
+    cut(g, ref) {
+      if (!exists(g, ref)) return unchanged(g);
+      const s = g.subpaths[ref.subpath];
+      const k = ref.index;
+      let pieces: Subpath[];
+      if (s.closed) {
+        // Start at the cut point, go all the way round, and end on a copy of it.
+        const nodes = [...s.nodes.slice(k), ...s.nodes.slice(0, k), s.nodes[k]];
+        pieces = [openSubpath(nodes)];
+      } else {
+        if (k === 0 || k === s.nodes.length - 1) return unchanged(g);
+        pieces = [openSubpath(s.nodes.slice(0, k + 1)), openSubpath(s.nodes.slice(k))];
+      }
+      const subpaths = [...g.subpaths];
+      subpaths.splice(ref.subpath, 1, ...pieces);
+      return recentered(g, subpaths);
+    },
+
+    join,
   },
 });

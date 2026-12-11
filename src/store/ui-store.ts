@@ -63,6 +63,8 @@ export interface PenDraft {
 export interface PathEdit {
   id: NodeId;
   vertex: VertexRef | null;
+  /** The open end a drag would join the dragged end onto, closing the piece. */
+  join?: VertexRef;
 }
 
 export interface UiState {
@@ -104,6 +106,7 @@ export interface UiState {
   /** Back to the select tool, keeping the path selected. */
   exitPathEdit(): void;
   setPathVertex(vertex: VertexRef | null): void;
+  setPathJoin(join: VertexRef | null): void;
   setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
   setShowGrid(show: boolean): void;
@@ -208,6 +211,14 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     setPathVertex(vertex) {
       const { pathEdit } = get();
       if (pathEdit) set({ pathEdit: { ...pathEdit, vertex } });
+    },
+    setPathJoin(join) {
+      const { pathEdit } = get();
+      if (!pathEdit) return;
+      const next = { ...pathEdit };
+      if (join) next.join = join;
+      else delete next.join;
+      set({ pathEdit: next });
     },
     setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),

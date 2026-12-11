@@ -356,6 +356,40 @@ describe("<Canvas />", () => {
     expect(artboard.querySelector('[data-overlay="path-edit"]')).toBeNull();
   });
 
+  it("path editing: dragging a line's end onto its other end shows a ring, then closes it", () => {
+    const node = createShapeNode(
+      "path",
+      {
+        subpaths: [
+          {
+            nodes: [
+              { x: -40, y: -40 },
+              { x: -40, y: 40 },
+              { x: 40, y: 40 },
+              { x: 40, y: -40 },
+            ],
+            closed: false,
+          },
+        ],
+        fillRule: "nonzero",
+      },
+      { id: "u", transform: { x: 200, y: 150 } },
+    );
+    const { stores, artboard, pointer, doc } = setup(addNode(emptyDoc(), node));
+    act(() => stores.ui.getState().enterPathEdit("u"));
+    const overlay = () => artboard.querySelector('[data-overlay="path-edit"]')!;
+    pointer("pointerDown", overlay().querySelector('[data-vertex="0:3:anchor"]')!, [240, 110]);
+    pointer("pointerMove", artboard, [162, 111]);
+    expect(overlay().querySelector("[data-closing]")).not.toBeNull();
+    pointer("pointerUp", artboard, [162, 111]);
+    expect(overlay().querySelector("[data-closing]")).toBeNull();
+    const g = doc().nodes.u;
+    expect(
+      g.kind === "shape" && (g.geometry as { subpaths: { closed: boolean }[] }).subpaths[0].closed,
+    ).toBe(true);
+    expect(overlay().querySelectorAll('[data-vertex$="anchor"]')).toHaveLength(3);
+  });
+
   it("keys on a focused control outside the canvas are left to that control", () => {
     const { stores } = setup(pathDoc());
     act(() => stores.ui.getState().select(["p"]));
