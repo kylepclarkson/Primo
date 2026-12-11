@@ -113,6 +113,143 @@ describe("Toolbar", () => {
   });
 });
 
+describe("side panels", () => {
+  const edge = (name: string) => screen.getByRole("separator", { name: `Resize ${name}` });
+  const columns = () =>
+    (screen.getByLabelText("Toolbar").parentElement as HTMLElement).style.gridTemplateColumns;
+  const panels = (stores: ReturnType<typeof setup>["stores"]) => stores.ui.getState().panels;
+  // jsdom's window is 1024 px wide: 1024 - 240 (canvas) - 2 (borders) = 782 px for both panels.
+  const drag = (el: HTMLElement, fromX: number, toX: number) => {
+    fireEvent.pointerDown(el, { button: 0, clientX: fromX, pointerId: 1 });
+    fireEvent.pointerMove(el, { clientX: toX, pointerId: 1 });
+    fireEvent.pointerUp(el, { clientX: toX, pointerId: 1 });
+  };
+
+  it("dragging each panel's inner edge resizes it within its limits, keeping the canvas's room", () => {
+    const { stores, doc, undoSteps } = setup(withShape(emptyDoc(), "a"));
+    const before = doc();
+    expect(columns()).toBe("256px minmax(0px, 1fr) 272px");
+
+    // The Layers panel's right edge: dragging right widens it.
+    drag(edge("layers"), 256, 356);
+    expect(panels(stores).layers.size).toBe(356);
+    expect(columns()).toBe("356px minmax(0px, 1fr) 272px");
+    drag(edge("layers"), 356, 2000);
+    expect(panels(stores).layers.size).toBe(480); // its maximum
+    drag(edge("layers"), 480, -2000);
+    expect(panels(stores).layers.size).toBe(160); // its minimum
+
+    // The Inspector's left edge: dragging left widens it, up to what leaves the canvas 240 px.
+    drag(edge("inspector"), 800, 700);
+    expect(panels(stores).inspector.size).toBe(372);
+    act(() => stores.ui.getState().setPanelSize("layers", 400));
+    drag(edge("inspector"), 700, -2000);
+    expect(panels(stores).inspector.size).toBe(782 - 400);
+    expect(columns()).toBe("400px minmax(0px, 1fr) 382px");
+
+    expect(doc()).toBe(before);
+    expect(undoSteps()).toBe(0);
+  });
+
+  it("the edges are separators that work from the keyboard, without nudging the selection", () => {
+    const { stores, doc } = setup(withShape(emptyDoc(), "a"));
+    act(() => stores.ui.getState().select(["a"]));
+    const before = doc();
+    const layers = edge("layers");
+    expect(layers.getAttribute("aria-orientation")).toBe("vertical");
+    expect(layers.getAttribute("aria-valuenow")).toBe("256");
+    expect([layers.getAttribute("aria-valuemin"), layers.getAttribute("aria-valuemax")]).toEqual([
+      "160",
+      "480",
+    ]);
+    fireEvent.keyDown(layers, { key: "ArrowRight" });
+    expect(panels(stores).layers.size).toBe(272);
+    expect(layers.getAttribute("aria-valuenow")).toBe("272");
+    fireEvent.keyDown(layers, { key: "ArrowLeft", shiftKey: true });
+    expect(panels(stores).layers.size).toBe(208);
+    fireEvent.keyDown(layers, { key: "End" });
+    expect(panels(stores).layers.size).toBe(480);
+    fireEvent.keyDown(layers, { key: "Home" });
+    expect(panels(stores).layers.size).toBe(160);
+
+    // On the Inspector's left edge, ← moves the edge left: wider.
+    fireEvent.keyDown(edge("inspector"), { key: "ArrowLeft" });
+    expect(panels(stores).inspector.size).toBe(288);
+    fireEvent.keyDown(edge("inspector"), { key: "ArrowRight" });
+    expect(panels(stores).inspector.size).toBe(272);
+    expect(doc()).toBe(before);
+  });
+
+  it("collapses to a strip and expands again: header button, strip button, double-click, Enter", () => {
+    const { stores, undoSteps } = setup(withShape(emptyDoc(), "a"));
+    const layersPanel = screen.getByRole("complementary", { name: "Layers" });
+    fireEvent.click(within(layersPanel).getByRole("button", { name: "Collapse layers" }));
+    expect(panels(stores).layers).toEqual({ size: 256, collapsed: true });
+    expect(columns()).toBe("32px minmax(0px, 1fr) 272px");
+    // The content is hidden but kept, and the strip's button opens it again.
+    expect(within(layersPanel).queryByRole("tree")).toBeNull();
+    expect(layersPanel.querySelector('[role="tree"]')).not.toBeNull();
+    expect(edge("layers").getAttribute("aria-valuenow")).toBe("0");
+    const expand = within(layersPanel).getByRole("button", { name: "Expand layers" });
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(expand);
+    expect(panels(stores).layers.collapsed).toBe(false);
+    expect(within(layersPanel).getByRole("tree")).toBeDefined();
+
+    fireEvent.doubleClick(edge("inspector"));
+    expect(panels(stores).inspector.collapsed).toBe(true);
+    expect(columns()).toBe("256px minmax(0px, 1fr) 32px");
+    fireEvent.keyDown(edge("inspector"), { key: "Enter" });
+    expect(panels(stores).inspector.collapsed).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse inspector" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand inspector" }));
+    expect(panels(stores).inspector).toEqual({ size: 272, collapsed: false });
+
+    // Dragging a collapsed edge opens the panel from its smallest width.
+    fireEvent.doubleClick(edge("layers"));
+    drag(edge("layers"), 32, 82);
+    expect(panels(stores).layers).toEqual({ size: 210, collapsed: false });
+    expect(undoSteps()).toBe(0);
+  });
+
+  it("collapsing the Inspector mid-edit keeps the edit, as one undo step", () => {
+    const { stores, doc, undoSteps } = setup(withShape(emptyDoc(), "a"));
+    act(() => stores.ui.getState().select(["a"]));
+    const input = screen.getByLabelText("Stroke width") as HTMLInputElement;
+    input.focus();
+    fireEvent.change(input, { target: { value: "9" } });
+    // jsdom doesn't move focus on a click: the panel blurs the field itself.
+    fireEvent.click(screen.getByRole("button", { name: "Collapse inspector" }));
+    expect(document.activeElement).not.toBe(input);
+    expect(shapeAt(doc(), "a").style.strokeWidth).toBe(9);
+    expect(undoSteps()).toBe(1);
+    expect(stores.documents.getState().inGesture()).toBe(false);
+  });
+
+  it("a narrower window squeezes both panels so the canvas keeps its minimum width", () => {
+    const { stores } = setup();
+    const width = window.innerWidth;
+    try {
+      act(() => {
+        window.innerWidth = 700;
+        window.dispatchEvent(new Event("resize"));
+      });
+      // 700 - 240 - 2 = 458 for 256 + 272: each gives up its share of the 70 px.
+      expect(columns()).toBe("196px minmax(0px, 1fr) 262px");
+      expect(panels(stores).layers.size).toBe(256); // the chosen widths are kept
+      // A drag starts from the width as shown.
+      drag(edge("layers"), 196, 186);
+      expect(panels(stores).layers.size).toBe(186);
+      expect(columns()).toBe("186px minmax(0px, 1fr) 262px");
+    } finally {
+      act(() => {
+        window.innerWidth = width;
+        window.dispatchEvent(new Event("resize"));
+      });
+    }
+  });
+});
+
 describe("Inspector", () => {
   const selected = (doc = withShape(emptyDoc(), "a")) => {
     const h = setup(doc);

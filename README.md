@@ -27,6 +27,16 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
   (Ctrl/⌘+0) zooms to fit and re-centers the artboard; zooming in and out keeps the middle of the view where it was.
   The view isn't part of the project: it isn't saved and isn't undone.
 
+## Arranging the panels
+
+- Drag the inner edge of the **Layers** panel or the **Inspector** to make it wider or narrower, or focus the edge and
+  use ← and → (Shift for bigger steps, Home and End for the narrowest and widest). The canvas always keeps at least
+  240 px; in a narrow window both panels give way.
+- Collapse a panel to a thin strip with the arrow button in its header, by double-clicking its edge, or with Enter on
+  the focused edge. The strip's button opens it again. A field you were editing keeps its change.
+- The timeline works the same way from its top edge (see [Animating](#animating)).
+- Panel sizes aren't saved: every load starts with the default sizes and all panels open.
+
 ## Drawing custom shapes
 
 - **Pen (P):** click to add points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at a
@@ -57,7 +67,7 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - **⏮** (or **Home**) goes back to 0 s. While paused it shows the first frame; while playing, the animation restarts
   from the beginning and keeps playing.
 - Drag the timeline's top edge to make it taller or shorter (or focus the edge and use ↑ and ↓). Collapse it to its
-  header row with ▾ or by double-clicking the edge; go to start, play, pause and presets still work there.
+  header row with its arrow button or by double-clicking the edge; go to start, play, pause and presets still work there.
 - The timeline's length follows the longest animation (an infinite one counts as two cycles); type a length to
   override it.
 
@@ -145,6 +155,10 @@ timeline or export. Start from a new project (_Project → New project_).
       work.
 - [ ] Undo and redo (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z) step back and forward through every change above, one step per drag.
 - [ ] Changing the artboard's size and background changes the canvas and the exported `viewBox`.
+- [ ] The Layers panel and the Inspector resize by dragging their inner edge and from the keyboard (← →, Home, End),
+      and collapse and expand with the header button, a double-click on the edge, Enter, and the strip's button. The
+      canvas keeps at least 240 px, also after narrowing the window, and Fit follows. Collapsing the Inspector while
+      typing in a field keeps the change. Undo history is unchanged.
 - [ ] The Hand tool (**H**) and a middle-button drag from any tool pan the view, zoomed in and with the artboard fitted.
       Panning in the middle of a pen path leaves the path as it was. The cursor shows a grab hand, the browser's
       autoscroll never starts, and undo history is unchanged. **Fit** re-centers the artboard, and zooming keeps the

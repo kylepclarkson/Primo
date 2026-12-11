@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { startAutosave } from "@/store/autosave";
 import type { StorageAdapter } from "@/store/storage";
 import { runAction } from "@/editor/commands";
 import { controlOwnsKey, resolveShortcut } from "@/editor/keymap";
+import {
+  CANVAS_MIN_HEIGHT,
+  maxSidePanelWidth,
+  maxTimelineHeight,
+  sidePanelWidths,
+} from "@/editor/layout";
 import { toolList } from "@/editor/tools";
 import type { EditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider, useEditorStores, useUi } from "@/store/react";
@@ -14,7 +20,8 @@ import { LayersPanel } from "./panels/LayersPanel";
 import { Notices } from "./project/Notices";
 import { Toolbar } from "./panels/Toolbar";
 import { Timeline } from "./timeline/Timeline";
-import { CANVAS_MIN_HEIGHT, TimelineResizer } from "./timeline/TimelineResizer";
+import { PanelResizer, PanelToggle } from "./ui/PanelResizer";
+import type { PanelId } from "@/store/ui-store";
 
 /**
  * The editor. Pass `stores` to start from a given state (tests); otherwise it
@@ -25,14 +32,14 @@ export function Editor({ stores, storage }: { stores?: EditorStores; storage?: S
     <EditorStoresProvider stores={stores}>
       <Shortcuts />
       {storage && <Autosave storage={storage} />}
-      <div className="grid h-full grid-cols-[14rem_1fr_17rem] grid-rows-[3rem_minmax(0,1fr)_auto] gap-px bg-border text-sm">
+      <EditorGrid>
         <header aria-label="Toolbar" className="col-span-3 bg-panel">
           <Toolbar />
         </header>
 
-        <aside aria-label="Layers" className="min-h-0 bg-panel p-3">
+        <SidePanel panel="layers" label="Layers" side="left" className="p-3">
           <LayersPanel />
-        </aside>
+        </SidePanel>
 
         <main
           aria-label="Canvas"
@@ -42,21 +49,118 @@ export function Editor({ stores, storage }: { stores?: EditorStores; storage?: S
           <Canvas />
         </main>
 
-        <aside aria-label="Inspector" className="flex flex-col gap-3 overflow-y-auto bg-panel p-3">
-          <h2 className="sr-only">Inspector</h2>
+        <SidePanel
+          panel="inspector"
+          label="Inspector"
+          side="right"
+          className="flex flex-col gap-3 overflow-y-auto p-3"
+        >
+          <div className="-my-1 flex items-center">
+            <h2 className="mr-auto font-medium">Inspector</h2>
+            <PanelToggle panel="inspector" name="inspector" side="right" />
+          </div>
           <Inspector />
-        </aside>
+        </SidePanel>
 
         <TimelinePanel />
-      </div>
+      </EditorGrid>
     </EditorStoresProvider>
+  );
+}
+
+const subscribeToResize = (onChange: () => void) => {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+};
+
+/** The window's width, kept up to date. */
+const useWindowWidth = () =>
+  useSyncExternalStore(
+    subscribeToResize,
+    () => window.innerWidth,
+    () => 1280,
+  );
+
+/**
+ * The editor's grid: toolbar on top, the canvas between the side panels at
+ * their chosen widths (fitted to the window so the canvas keeps its minimum
+ * width), and the timeline below.
+ */
+function EditorGrid({ children }: { children: ReactNode }) {
+  const layers = useUi((s) => s.panels.layers);
+  const inspector = useUi((s) => s.panels.inspector);
+  const widths = sidePanelWidths(useWindowWidth(), { layers, inspector });
+  return (
+    <div
+      className="grid h-full grid-rows-[3rem_minmax(0,1fr)_auto] gap-px bg-border text-sm"
+      style={{
+        gridTemplateColumns: `${widths.layers}px minmax(0, 1fr) ${widths.inspector}px`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A side panel with a resizable inner edge. Collapsed, it is a narrow strip
+ * with a button to expand it; its content stays mounted (hidden), so it keeps
+ * its own state, such as which groups are open in the layer list.
+ */
+function SidePanel({
+  panel,
+  label,
+  side,
+  className,
+  children,
+}: {
+  panel: Extract<PanelId, "layers" | "inspector">;
+  label: string;
+  side: "left" | "right";
+  className: string;
+  children: ReactNode;
+}) {
+  const { ui } = useEditorStores();
+  const collapsed = useUi((s) => s.panels[panel].collapsed);
+  const name = label.toLowerCase();
+  // A resize starts from the widths as shown, so the panel follows the
+  // pointer even when the window had squeezed the panels.
+  const settle = () => {
+    const state = ui.getState();
+    const shown = sidePanelWidths(window.innerWidth, state.panels);
+    for (const id of ["layers", "inspector"] as const) {
+      if (!state.panels[id].collapsed && shown[id] < state.panels[id].size) {
+        state.setPanelSize(id, shown[id]);
+      }
+    }
+  };
+  return (
+    <aside aria-label={label} data-panel={panel} className="relative min-h-0 min-w-0 bg-panel">
+      <PanelResizer
+        panel={panel}
+        edge={side === "left" ? "right" : "left"}
+        label={`Resize ${name}`}
+        maxSize={() => maxSidePanelWidth(panel, window.innerWidth, ui.getState().panels)}
+        onResizeStart={settle}
+      />
+      {collapsed && (
+        <div className="flex h-full flex-col items-center gap-2 py-2">
+          <PanelToggle panel={panel} name={name} side={side} />
+          <span aria-hidden="true" className="text-muted [writing-mode:vertical-rl]">
+            {label}
+          </span>
+        </div>
+      )}
+      <div hidden={collapsed} className={`h-full min-h-0 ${className}`}>
+        {children}
+      </div>
+    </aside>
   );
 }
 
 /** The timeline, at the height the user chose, or just its header when collapsed. */
 function TimelinePanel() {
-  const height = useUi((s) => s.timelineHeight);
-  const collapsed = useUi((s) => s.timelineCollapsed);
+  const { size: height, collapsed } = useUi((s) => s.panels.timeline);
   return (
     <section
       aria-label="Timeline"
@@ -66,7 +170,12 @@ function TimelinePanel() {
         collapsed ? undefined : { height, maxHeight: `calc(100vh - 3rem - ${CANVAS_MIN_HEIGHT}px)` }
       }
     >
-      <TimelineResizer />
+      <PanelResizer
+        panel="timeline"
+        edge="top"
+        label="Resize timeline"
+        maxSize={() => maxTimelineHeight(window.innerHeight)}
+      />
       <Timeline />
     </section>
   );

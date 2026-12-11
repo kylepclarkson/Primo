@@ -8,6 +8,7 @@ import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
 import { dropPlacement, dropZone, layerRows, type DropZone, type LayerRow } from "@/editor/layers";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { PanelToggle } from "../ui/PanelResizer";
 
 /** Longest layer name accepted when renaming. */
 const NAME_MAX = 100;
@@ -151,7 +152,7 @@ export function LayersPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-2 flex items-center gap-0.5">
+      <div className="mb-2 flex flex-wrap items-center gap-0.5">
         <h2 className="mr-auto font-medium">Layers</h2>
         <HeaderButton
           label="Move up (])"
@@ -189,6 +190,7 @@ export function LayersPanel() {
           disabled={!hasSelection}
           onClick={() => run({ type: "delete" })}
         />
+        <PanelToggle panel="layers" name="layers" side="left" small />
       </div>
 
       {rows.length === 0 ? (

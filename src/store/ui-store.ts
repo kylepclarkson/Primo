@@ -22,10 +22,34 @@ export const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] as const
 export const MIN_ZOOM = ZOOM_STEPS[0];
 export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1];
 
+/** The panels around the canvas that can be resized and collapsed. */
+export type PanelId = "layers" | "inspector" | "timeline";
+
+/** A panel's size (width for the side panels, height for the timeline), in px. */
+export interface PanelState {
+  /** The size when expanded. */
+  size: number;
+  /** A collapsed side panel is a narrow strip; the timeline shows only its header row. */
+  collapsed: boolean;
+}
+
+/** Each panel's default size and the limits a resize can reach, in px. */
+export const PANEL_LIMITS: Record<PanelId, { initial: number; min: number; max: number }> = {
+  layers: { initial: 256, min: 160, max: 480 },
+  inspector: { initial: 272, min: 256, max: 560 },
+  timeline: { initial: 224, min: 96, max: 1200 },
+};
+
 /** Timeline panel height in px: the default, and the limits a drag can reach. */
-export const TIMELINE_HEIGHT = 224;
-export const TIMELINE_MIN_HEIGHT = 96;
-export const TIMELINE_MAX_HEIGHT = 1200;
+export const TIMELINE_HEIGHT = PANEL_LIMITS.timeline.initial;
+export const TIMELINE_MIN_HEIGHT = PANEL_LIMITS.timeline.min;
+export const TIMELINE_MAX_HEIGHT = PANEL_LIMITS.timeline.max;
+
+const initialPanels = (): Record<PanelId, PanelState> => ({
+  layers: { size: PANEL_LIMITS.layers.initial, collapsed: false },
+  inspector: { size: PANEL_LIMITS.inspector.initial, collapsed: false },
+  timeline: { size: PANEL_LIMITS.timeline.initial, collapsed: false },
+});
 
 /** A message shown over the canvas until dismissed. */
 export interface Notice {
@@ -117,13 +141,14 @@ export interface UiState {
   setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
   setShowGrid(show: boolean): void;
-  /** Timeline panel height in px (when expanded). */
-  timelineHeight: number;
-  /** True when the timeline shows only its header row. */
-  timelineCollapsed: boolean;
-  /** Set the height, clamped to `TIMELINE_MIN_HEIGHT`…`TIMELINE_MAX_HEIGHT`. Expands the timeline. */
-  setTimelineHeight(height: number): void;
-  setTimelineCollapsed(collapsed: boolean): void;
+  /**
+   * The Layers panel, the Inspector and the timeline: their sizes and whether
+   * they're collapsed. Not saved; every load starts from the defaults.
+   */
+  panels: Record<PanelId, PanelState>;
+  /** Set a panel's size, rounded and clamped to its `PANEL_LIMITS`. Expands the panel. */
+  setPanelSize(panel: PanelId, size: number): void;
+  setPanelCollapsed(panel: PanelId, collapsed: boolean): void;
   selectKeyframe(keyframe: KeyframeRef | null): void;
   /** Show a notice. Any current one is dismissed first. */
   setNotice(notice: Notice | null): void;
@@ -163,8 +188,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     marquee: null,
     mode: "edit",
     showGrid: true,
-    timelineHeight: TIMELINE_HEIGHT,
-    timelineCollapsed: false,
+    panels: initialPanels(),
     keyframe: null,
     notice: null,
     saveProblem: null,
@@ -231,14 +255,17 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),
     setShowGrid: (showGrid) => set({ showGrid }),
-    setTimelineHeight: (height) =>
-      set({
-        timelineHeight: Math.round(
-          Math.min(TIMELINE_MAX_HEIGHT, Math.max(TIMELINE_MIN_HEIGHT, height)),
-        ),
-        timelineCollapsed: false,
-      }),
-    setTimelineCollapsed: (timelineCollapsed) => set({ timelineCollapsed }),
+    setPanelSize(panel, size) {
+      const { min, max } = PANEL_LIMITS[panel];
+      const next = { size: Math.round(Math.min(max, Math.max(min, size))), collapsed: false };
+      const current = get().panels[panel];
+      if (current.size === next.size && !current.collapsed) return;
+      set((s) => ({ panels: { ...s.panels, [panel]: next } }));
+    },
+    setPanelCollapsed(panel, collapsed) {
+      if (get().panels[panel].collapsed === collapsed) return;
+      set((s) => ({ panels: { ...s.panels, [panel]: { ...s.panels[panel], collapsed } } }));
+    },
     selectKeyframe: (keyframe) => set({ keyframe }),
     setNotice(notice) {
       get().dismissNotice();

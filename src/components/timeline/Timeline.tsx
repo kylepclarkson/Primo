@@ -10,6 +10,7 @@ import { formatSeconds } from "./labels";
 import { tickStep, timeAtPointer, timeToPercent } from "./lane";
 import { LABEL_COLUMN, Playhead } from "./Playhead";
 import { PresetMenu } from "./PresetMenu";
+import { PanelToggle } from "../ui/PanelResizer";
 import { TrackRow } from "./TrackRow";
 import { Transport } from "./Transport";
 
@@ -24,8 +25,7 @@ export function Timeline() {
   const override = usePlayback((s) => s.lengthOverride);
   const length = effectiveLength(doc, override);
   const node: SceneNode | null = selection.length === 1 ? (nodes[selection[0]] ?? null) : null;
-  const collapsed = useUi((s) => s.timelineCollapsed);
-  const { ui } = useEditorStores();
+  const collapsed = useUi((s) => s.panels.timeline.collapsed);
   useKeepPlayheadInside(length);
 
   return (
@@ -41,16 +41,7 @@ export function Timeline() {
               ? "Select one layer to edit its animation."
               : "Select a layer to animate it."}
         </span>
-        <button
-          type="button"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded text-foreground hover:bg-background"
-          aria-label={collapsed ? "Expand timeline" : "Collapse timeline"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand timeline" : "Collapse timeline"}
-          onClick={() => ui.getState().setTimelineCollapsed(!collapsed)}
-        >
-          {collapsed ? "▴" : "▾"}
-        </button>
+        <PanelToggle panel="timeline" name="timeline" side="bottom" />
       </div>
       {!collapsed && (
         <div className="min-h-0 flex-1 overflow-y-auto pr-6 pb-2 pl-3">

@@ -16,7 +16,7 @@ import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { TIMELINE_HEIGHT, TIMELINE_MIN_HEIGHT } from "@/store/ui-store";
 import { Editor } from "../Editor";
-import { maxTimelineHeight } from "./TimelineResizer";
+import { maxTimelineHeight } from "@/editor/layout";
 
 const LANE_WIDTH = 1000;
 
@@ -459,26 +459,26 @@ describe("timeline panel size", () => {
     expect(panel().style.height).toBe(`${TIMELINE_HEIGHT}px`);
     fireEvent.pointerDown(handle(), { button: 0, clientY: 500, pointerId: 1 });
     fireEvent.pointerMove(handle(), { clientY: 400, pointerId: 1 });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 100);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_HEIGHT + 100);
     expect(panel().style.height).toBe(`${TIMELINE_HEIGHT + 100}px`);
     // Up past the window's limit (jsdom's window is 768 px tall).
     fireEvent.pointerMove(handle(), { clientY: -2000, pointerId: 1 });
-    expect(stores.ui.getState().timelineHeight).toBe(maxTimelineHeight(window.innerHeight));
+    expect(stores.ui.getState().panels.timeline.size).toBe(maxTimelineHeight(window.innerHeight));
     fireEvent.pointerMove(handle(), { clientY: 3000, pointerId: 1 });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_MIN_HEIGHT);
     fireEvent.pointerUp(handle(), { pointerId: 1 });
     fireEvent.pointerMove(handle(), { clientY: 0, pointerId: 1 });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_MIN_HEIGHT);
   });
 
   it("resizes from the keyboard without nudging the selection", () => {
     const { stores } = setup();
     fireEvent.keyDown(handle(), { key: "ArrowUp" });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 16);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_HEIGHT + 16);
     fireEvent.keyDown(handle(), { key: "ArrowDown", shiftKey: true });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_HEIGHT + 16 - 64);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_HEIGHT + 16 - 64);
     fireEvent.keyDown(handle(), { key: "Home" });
-    expect(stores.ui.getState().timelineHeight).toBe(TIMELINE_MIN_HEIGHT);
+    expect(stores.ui.getState().panels.timeline.size).toBe(TIMELINE_MIN_HEIGHT);
     expect(stores.documents.getState().doc.nodes.a.transform).toEqual(
       animatedDoc().nodes.a.transform,
     );
@@ -486,7 +486,7 @@ describe("timeline panel size", () => {
 
   it("collapses to its header and expands again, keeping its height", () => {
     const { stores, timeline } = setup();
-    act(() => stores.ui.getState().setTimelineHeight(300));
+    act(() => stores.ui.getState().setPanelSize("timeline", 300));
     fireEvent.click(timeline.getByRole("button", { name: "Collapse timeline" }));
     expect(timeline.queryByRole("slider", { name: "Playhead" })).toBeNull();
     expect(timeline.queryAllByRole("group")).toHaveLength(0);
@@ -504,21 +504,21 @@ describe("timeline panel size", () => {
     expect(panel().style.height).toBe("300px");
 
     fireEvent.doubleClick(handle());
-    expect(stores.ui.getState().timelineCollapsed).toBe(true);
+    expect(stores.ui.getState().panels.timeline.collapsed).toBe(true);
     fireEvent.keyDown(handle(), { key: "Enter" });
-    expect(stores.ui.getState().timelineCollapsed).toBe(false);
+    expect(stores.ui.getState().panels.timeline.collapsed).toBe(false);
   });
 
   it("dragging a collapsed timeline's edge opens it", () => {
     const { stores } = setup();
-    act(() => stores.ui.getState().setTimelineCollapsed(true));
+    act(() => stores.ui.getState().setPanelCollapsed("timeline", true));
     fireEvent.pointerDown(handle(), { button: 0, clientY: 600, pointerId: 1 });
     fireEvent.pointerMove(handle(), { clientY: 598, pointerId: 1 });
-    expect(stores.ui.getState().timelineCollapsed).toBe(true); // a 2 px wobble isn't a drag
+    expect(stores.ui.getState().panels.timeline.collapsed).toBe(true); // a 2 px wobble isn't a drag
     fireEvent.pointerMove(handle(), { clientY: 500, pointerId: 1 });
-    expect(stores.ui.getState()).toMatchObject({
-      timelineCollapsed: false,
-      timelineHeight: TIMELINE_MIN_HEIGHT + 100,
+    expect(stores.ui.getState().panels.timeline).toEqual({
+      collapsed: false,
+      size: TIMELINE_MIN_HEIGHT + 100,
     });
   });
 });
