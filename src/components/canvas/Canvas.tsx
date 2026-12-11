@@ -3,8 +3,10 @@
 import { useAnimationClock } from "../preview/useAnimationClock";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -18,9 +20,19 @@ import {
 } from "@/editor/tools";
 import { controlOwnsKey } from "@/editor/keymap";
 import { eventToArtboard } from "@/editor/pointer";
+import {
+  panScroll,
+  pasteboard,
+  scrollToCenter,
+  viewCenter,
+  type PanStart,
+  type Scroll,
+  type ViewportSize,
+} from "@/editor/view";
+import type { Vec2 } from "@/core/geometry/vec";
 import type { VertexPart } from "@/core/shapes/types";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
-import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import {
   DraftOverlay,
   GridOverlay,
@@ -66,9 +78,19 @@ const TOOL_HINTS: Record<string, string> = {
 /** Space kept around the artboard in fit mode (px, total per axis). */
 const FIT_MARGIN = 64;
 
+const setScroll = (el: HTMLElement, { left, top }: Scroll) => {
+  el.scrollLeft = left;
+  el.scrollTop = top;
+};
+
 /**
  * The artboard: one `<svg>` with the scene and the editor overlays. Pointer
  * events are converted to artboard coordinates and handed to the active tool.
+ *
+ * The artboard sits in a scrolling viewport with a pasteboard around it (see
+ * `editor/view.ts`). Dragging with the hand tool, or with the middle button
+ * from any tool, pans the view; those presses never reach the tools, so a
+ * pen path or point edit in progress carries on afterwards.
  */
 export function Canvas() {
   const stores = useEditorStores();
@@ -76,6 +98,7 @@ export function Canvas() {
   const tool = useUi((s) => s.tool);
   const zoom = useUi((s) => s.zoom);
   const zoomToFit = useUi((s) => s.zoomToFit);
+  const fitRequests = useUi((s) => s.fitRequests);
   const mode = useUi((s) => s.mode);
 
   const viewport = useRef<HTMLDivElement>(null);
@@ -89,22 +112,55 @@ export function Canvas() {
   /** The node under the last pointer down: a double-click's own target is the captured canvas. */
   const lastHit = useRef<string | null>(null);
 
-  // Fit mode: keep the artboard fitted to the viewport as either changes size.
-  useEffect(() => {
+  /** The viewport's visible size, which sets the pasteboard around the artboard. */
+  const [size, setSize] = useState<ViewportSize>({ width: 0, height: 0 });
+  const pad = pasteboard(size);
+  /** The artboard point the view keeps in its middle as the zoom or window changes. */
+  const center = useRef<Vec2 | null>(null);
+  /** The Fit request the view was last centered for. */
+  const centeredFor = useRef(-1);
+  /** The pan drag in progress, if any. */
+  const pan = useRef<{ pointerId: number; start: PanStart } | null>(null);
+  const [panning, setPanning] = useState(false);
+
+  useLayoutEffect(() => {
     const el = viewport.current;
-    if (!el || !zoomToFit) return;
-    const fit = () => {
-      const z = Math.min(
-        (el.clientWidth - FIT_MARGIN) / width,
-        (el.clientHeight - FIT_MARGIN) / height,
+    if (!el) return;
+    const measure = () =>
+      setSize((s) =>
+        s.width === el.clientWidth && s.height === el.clientHeight
+          ? s
+          : { width: el.clientWidth, height: el.clientHeight },
       );
-      if (z > 0) stores.ui.getState().fitZoom(z);
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [zoomToFit, width, height, stores]);
+  }, []);
+
+  // Fit mode: keep the artboard fitted to the viewport as either changes size.
+  useLayoutEffect(() => {
+    if (!zoomToFit) return;
+    const z = Math.min((size.width - FIT_MARGIN) / width, (size.height - FIT_MARGIN) / height);
+    if (z > 0) stores.ui.getState().fitZoom(z);
+  }, [zoomToFit, size, width, height, stores]);
+
+  // Keep the same artboard point in the middle of the view through zooming
+  // and resizing. Fit (and the first layout) centers the artboard.
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    if (!center.current || centeredFor.current !== fitRequests) {
+      center.current = { x: width / 2, y: height / 2 };
+      centeredFor.current = fitRequests;
+    }
+    setScroll(el, scrollToCenter(center.current, size, zoom));
+  }, [zoom, size, width, height, fitRequests]);
+
+  const onScroll = () => {
+    const el = viewport.current;
+    if (el) center.current = viewCenter({ left: el.scrollLeft, top: el.scrollTop }, size, zoom);
+  };
 
   // Switching tools abandons whatever the previous tool was doing.
   useEffect(() => () => activeTool.cancel(ctx), [activeTool, ctx]);
@@ -158,8 +214,34 @@ export function Canvas() {
     };
   };
 
+  // Runs before the artboard's own handler, which leaves the press alone
+  // once a pan has started: pan presses never reach the tools. The event
+  // still bubbles, so an open menu closes as for any other press.
+  const onViewportPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const panPress = e.button === 1 || (e.button === 0 && tool === HAND_TOOL);
+    if (!panPress) return;
+    // Also keeps the middle button from starting the browser's autoscroll.
+    e.preventDefault();
+    if (pan.current || gesture.current) return;
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const scroll = { left: el.scrollLeft, top: el.scrollTop };
+    pan.current = { pointerId: e.pointerId, start: { x: e.clientX, y: e.clientY, scroll } };
+    setPanning(true);
+  };
+  const onViewportPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const current = pan.current;
+    if (!current || e.pointerId !== current.pointerId) return;
+    setScroll(e.currentTarget, panScroll(current.start, e.clientX, e.clientY));
+  };
+  const endPan = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (pan.current?.pointerId !== e.pointerId) return;
+    pan.current = null;
+    setPanning(false);
+  };
+
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0 || gesture.current) return;
+    if (e.button !== 0 || gesture.current || pan.current) return;
     // Finish any Inspector edit first, so its undo step closes before this one starts.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const event = toToolEvent(e);
@@ -211,8 +293,22 @@ export function Canvas() {
           {hint}
         </p>
       )}
-      <div ref={viewport} className="h-full w-full overflow-auto">
-        <div className="flex min-h-full min-w-full p-8">
+      <div
+        ref={viewport}
+        className="h-full w-full overflow-auto"
+        // Read by globals.css: the grab cursors win over every cursor inside.
+        data-pan={panning ? "active" : tool === HAND_TOOL ? "ready" : undefined}
+        onScroll={onScroll}
+        onPointerDownCapture={onViewportPointerDown}
+        onPointerMove={onViewportPointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onLostPointerCapture={endPan}
+        onMouseDown={(e) => {
+          if (e.button === 1) e.preventDefault();
+        }}
+      >
+        <div className="w-max" style={{ padding: `${pad.y}px ${pad.x}px` }}>
           <svg
             ref={svg}
             viewBox={`0 0 ${width} ${height}`}
@@ -222,7 +318,7 @@ export function Canvas() {
             aria-label="Artboard"
             aria-roledescription="drawing canvas"
             data-mode={mode}
-            className={`primo-canvas m-auto shrink-0 overflow-visible text-foreground shadow-sm ${
+            className={`primo-canvas block overflow-visible text-foreground shadow-sm ${
               background === null ? "primo-checkerboard" : ""
             } ${
               tool === SELECT_TOOL || tool === PATH_EDIT_TOOL

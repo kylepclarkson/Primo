@@ -49,19 +49,42 @@ describe("<Editor />", () => {
 });
 
 describe("Toolbar", () => {
-  it("lists Select, every registry tool and the pen, and marks the active one", () => {
+  it("lists Select, the hand, every registry tool and the pen, and marks the active one", () => {
     const { stores } = setup();
     const toolbar = screen.getByRole("toolbar", { name: "Tools" });
     const labels = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["Select", ...shapes.tools().map((t) => t.tool.label), "Pen"]);
+    expect(labels).toEqual(["Select", "Hand", ...shapes.tools().map((t) => t.tool.label), "Pen"]);
 
     fireEvent.click(within(toolbar).getByRole("button", { name: "Star" }));
     expect(stores.ui.getState().tool).toBe("star");
     expect(within(toolbar).getByRole("button", { name: "Star" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+  });
+
+  it("the Hand tool: its button, its H shortcut and the pan cursor over the canvas", () => {
+    const { stores, doc } = setup(withShape(emptyDoc(), "a"));
+    const before = doc();
+    const hand = within(screen.getByRole("toolbar", { name: "Tools" })).getByRole("button", {
+      name: "Hand",
+    });
+    expect(hand.getAttribute("title")).toBe("Hand (H)");
+    fireEvent.click(hand);
+    expect(stores.ui.getState().tool).toBe("hand");
+    expect(hand.getAttribute("aria-pressed")).toBe("true");
+    const viewport = screen.getByRole("application", { name: "Artboard" }).parentElement!
+      .parentElement!;
+    expect(viewport.getAttribute("data-pan")).toBe("ready");
+
+    fireEvent.keyDown(document.body, { key: "v" });
+    expect(stores.ui.getState().tool).toBe("select");
+    expect(viewport.getAttribute("data-pan")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "h" });
+    expect(stores.ui.getState().tool).toBe("hand");
+    expect(hand.getAttribute("aria-pressed")).toBe("true");
+    expect(doc()).toBe(before);
   });
 
   it("undo and redo buttons are enabled only when there is something to undo or redo", () => {

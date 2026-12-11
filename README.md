@@ -18,6 +18,15 @@ pnpm dev          # http://localhost:3000
 
 Primo runs entirely in your browser. Projects are autosaved to `localStorage`, and there is no backend.
 
+## Moving around the canvas
+
+- **Hand (H):** drag anywhere on the canvas to move the view. It never selects or changes shapes.
+- **Middle mouse button:** drag with it to move the view from any tool, without switching tools. A half-drawn pen path
+  or a point edit carries on afterwards.
+- The artboard has empty space around it, so the view can move even when the artboard fits the window. **Fit**
+  (Ctrl/⌘+0) zooms to fit and re-centers the artboard; zooming in and out keeps the middle of the view where it was.
+  The view isn't part of the project: it isn't saved and isn't undone.
+
 ## Drawing custom shapes
 
 - **Pen (P):** click to add points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at a
@@ -136,6 +145,10 @@ timeline or export. Start from a new project (_Project → New project_).
       work.
 - [ ] Undo and redo (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z) step back and forward through every change above, one step per drag.
 - [ ] Changing the artboard's size and background changes the canvas and the exported `viewBox`.
+- [ ] The Hand tool (**H**) and a middle-button drag from any tool pan the view, zoomed in and with the artboard fitted.
+      Panning in the middle of a pen path leaves the path as it was. The cursor shows a grab hand, the browser's
+      autoscroll never starts, and undo history is unchanged. **Fit** re-centers the artboard, and zooming keeps the
+      view's center.
 
 **Animating**
 

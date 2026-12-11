@@ -49,6 +49,17 @@ body {
   animation: none !important;
 }
 
+/* Panning the canvas (hand tool, middle button): the grab cursors win over
+   the ones the artboard's handles and points set inline. */
+[data-pan="ready"],
+[data-pan="ready"] * {
+  cursor: grab !important;
+}
+[data-pan="active"],
+[data-pan="active"] * {
+  cursor: grabbing !important;
+}
+
 /* Shown behind a transparent artboard. */
 .primo-checkerboard {
   background-color: #ffffff;

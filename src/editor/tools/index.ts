@@ -1,12 +1,13 @@
 import { shapes, type ShapeRegistry } from "@/core/shapes";
-import { PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { HAND_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createDrawTool } from "./draw";
+import { createHandTool, HAND_ICON } from "./hand";
 import { createPathEditTool } from "./path-edit";
 import { createPenTool, PEN_ICON } from "./pen";
 import { createSelectTool } from "./select";
 import type { Tool, ToolContext, ToolPointerEvent } from "./types";
 
-/** Toolbar entry: the select tool, one per registry tool, then the pen. */
+/** Toolbar entry: select, the hand, one per registry tool, then the pen. */
 export interface ToolInfo {
   id: string;
   label: string;
@@ -20,6 +21,7 @@ const SELECT_ICON = "M5 3l14 9-6 1.5L16 20l-2.5 1-3-6.5L6 18z";
 export function toolList(registry: ShapeRegistry = shapes): ToolInfo[] {
   return [
     { id: SELECT_TOOL, label: "Select", shortcut: "v", icon: SELECT_ICON },
+    { id: HAND_TOOL, label: "Hand", shortcut: "h", icon: HAND_ICON },
     ...registry.tools().map(({ shape, tool }) => ({
       id: tool.id,
       label: tool.label,
@@ -34,6 +36,7 @@ export function toolList(registry: ShapeRegistry = shapes): ToolInfo[] {
 export function createTools(registry: ShapeRegistry = shapes): Map<string, Tool> {
   const tools: Tool[] = [
     createSelectTool(),
+    createHandTool(),
     ...registry.tools().map(createDrawTool),
     createPenTool(),
     createPathEditTool(),

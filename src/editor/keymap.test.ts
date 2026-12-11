@@ -27,6 +27,7 @@ describe("resolveShortcut", () => {
   it.each([
     ["v", {}, { type: "tool", tool: "select" }],
     ["V", {}, { type: "tool", tool: "select" }],
+    ["h", {}, { type: "tool", tool: "hand" }],
     ["r", {}, { type: "tool", tool: "rect" }],
     ["o", {}, { type: "tool", tool: "ellipse" }],
     ["l", {}, { type: "tool", tool: "line" }],

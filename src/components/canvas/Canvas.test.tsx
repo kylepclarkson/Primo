@@ -10,7 +10,7 @@ import { updateNode } from "@/core/model/tree";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider } from "@/store/react";
-import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode } from "@/core/model/tree";
 import { Canvas } from "./Canvas";
@@ -22,6 +22,8 @@ beforeAll(() => {
   const proto = window.SVGElement.prototype as unknown as Record<string, unknown>;
   proto.getScreenCTM = () => ({ a: ZOOM, b: 0, c: 0, d: ZOOM, e: OFFSET, f: OFFSET });
   proto.setPointerCapture = () => {};
+  // The scrolling viewport captures the pointer while panning.
+  (window.HTMLElement.prototype as unknown as Record<string, unknown>).setPointerCapture = () => {};
 });
 
 const at = (x: number, y: number) => ({ clientX: OFFSET + x * ZOOM, clientY: OFFSET + y * ZOOM });
@@ -414,6 +416,134 @@ describe("<Canvas />", () => {
     expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
     expect(stores.ui.getState().selection).toEqual(["r"]);
     expect(doc().nodes.r.transform).toMatchObject({ x: 430, y: 320 });
+  });
+});
+
+describe("<Canvas /> panning", () => {
+  /** The scrolling element around the artboard (jsdom keeps scroll positions as set). */
+  const viewportOf = (artboard: Element) => artboard.parentElement!.parentElement! as HTMLElement;
+  const scrollOf = (el: HTMLElement) => ({ left: el.scrollLeft, top: el.scrollTop });
+  const press = (target: Element, button: number, clientX: number, clientY: number) =>
+    fireEvent.pointerDown(target, { button, pointerId: 7, clientX, clientY });
+
+  it("the hand tool drags the view by screen pixels at any zoom, and nothing else", () => {
+    const { stores, artboard, doc } = setup(
+      withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }),
+    );
+    act(() => stores.ui.getState().select(["a"]));
+    act(() => stores.ui.getState().setTool(HAND_TOOL));
+    const viewport = viewportOf(artboard);
+    expect(viewport.getAttribute("data-pan")).toBe("ready");
+    const before = doc();
+
+    for (const zoom of [1, 3]) {
+      act(() => stores.ui.getState().setZoom(zoom));
+      viewport.scrollLeft = 200;
+      viewport.scrollTop = 100;
+      // Pressing on a shape doesn't select or move it.
+      press(artboard.querySelector('[data-node-id="a"]')!, 0, 300, 300);
+      expect(viewport.getAttribute("data-pan")).toBe("active");
+      fireEvent.pointerMove(viewport, { pointerId: 7, clientX: 260, clientY: 330 });
+      expect(scrollOf(viewport)).toEqual({ left: 240, top: 70 });
+      fireEvent.pointerUp(viewport, { pointerId: 7, clientX: 260, clientY: 330 });
+      expect(viewport.getAttribute("data-pan")).toBe("ready");
+      // After the drag, moves no longer pan.
+      fireEvent.pointerMove(viewport, { pointerId: 7, clientX: 0, clientY: 0 });
+      expect(scrollOf(viewport)).toEqual({ left: 240, top: 70 });
+    }
+
+    // On the empty pasteboard too, without a marquee. The press still reaches
+    // the page's own listeners: an open menu closes on it.
+    let seen = 0;
+    const count = () => seen++;
+    window.addEventListener("pointerdown", count);
+    press(viewport, 0, 10, 10);
+    window.removeEventListener("pointerdown", count);
+    expect(seen).toBe(1);
+    expect(stores.ui.getState().marquee).toBeNull();
+    fireEvent.pointerCancel(viewport, { pointerId: 7 });
+    expect(viewport.getAttribute("data-pan")).toBe("ready");
+
+    expect(doc()).toBe(before);
+    expect(stores.ui.getState().selection).toEqual(["a"]);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+    expect(stores.ui.getState().tool).toBe(HAND_TOOL);
+  });
+
+  it("the middle button pans from the pen, leaving its path as it was; it never autoscrolls", () => {
+    const { stores, artboard, pointer, doc } = setup();
+    act(() => stores.ui.getState().setTool(PEN_TOOL));
+    const click = (p: [number, number]) => {
+      pointer("pointerDown", artboard, p);
+      pointer("pointerUp", artboard, p);
+    };
+    click([100, 100]);
+    click([200, 100]);
+    const viewport = viewportOf(artboard);
+    expect(viewport.getAttribute("data-pan")).toBeNull();
+    const start = scrollOf(viewport);
+
+    // false: the press's default action (the browser's autoscroll) was prevented.
+    expect(press(artboard, 1, 400, 300)).toBe(false);
+    expect(fireEvent.mouseDown(viewport, { button: 1 })).toBe(false);
+    expect(viewport.getAttribute("data-pan")).toBe("active");
+    // A main-button press during the pan doesn't add a point.
+    pointer("pointerDown", artboard, [150, 150]);
+    fireEvent.pointerMove(viewport, { pointerId: 7, clientX: 350, clientY: 320 });
+    expect(scrollOf(viewport)).toEqual({ left: start.left + 50, top: start.top - 20 });
+    fireEvent.pointerUp(viewport, { pointerId: 7, clientX: 350, clientY: 320 });
+
+    expect(stores.ui.getState().tool).toBe(PEN_TOOL);
+    expect(stores.ui.getState().pen?.points).toHaveLength(2);
+    expect(doc().root).toEqual([]);
+    // The path carries on: one more point, then Enter closes it.
+    click([200, 200]);
+    expect(stores.ui.getState().pen?.points).toHaveLength(3);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(doc().root).toHaveLength(1);
+  });
+
+  it("Fit centers the artboard; zooming keeps the view's center; panning stays out of the history", () => {
+    // jsdom has no layout: give the viewport a size, for this test only.
+    const proto = window.HTMLElement.prototype;
+    const sized = (dim: number) =>
+      function (this: HTMLElement) {
+        return this.classList.contains("overflow-auto") ? dim : 0;
+      };
+    Object.defineProperty(proto, "clientWidth", { configurable: true, get: sized(800) });
+    Object.defineProperty(proto, "clientHeight", { configurable: true, get: sized(600) });
+    try {
+      const { stores, artboard } = setup(); // a 400 × 300 artboard
+      const viewport = viewportOf(artboard);
+      const pad = artboard.parentElement!.style.padding;
+      expect(pad).toBe("300px 400px");
+      // Fit mode zoomed to fit, with the artboard's center in the middle of the view.
+      const zoom = stores.ui.getState().zoom;
+      expect(zoom).toBeCloseTo((600 - 64) / 300);
+      expect(viewport.scrollLeft).toBeCloseTo(200 * zoom);
+      expect(viewport.scrollTop).toBeCloseTo(150 * zoom);
+
+      // Look at artboard point (100, 50), then zoom: it stays in the middle.
+      act(() => stores.ui.getState().setZoom(1));
+      viewport.scrollLeft = 100;
+      viewport.scrollTop = 50;
+      fireEvent.scroll(viewport);
+      act(() => stores.ui.getState().zoomIn()); // 1.5
+      expect(scrollOf(viewport)).toEqual({ left: 150, top: 75 });
+
+      // Fit re-centers, even when fit mode is already on.
+      act(() => stores.ui.getState().zoomFit());
+      const fitted = stores.ui.getState().zoom;
+      expect(viewport.scrollLeft).toBeCloseTo(200 * fitted);
+      viewport.scrollLeft = 0;
+      fireEvent.scroll(viewport);
+      act(() => stores.ui.getState().zoomFit());
+      expect(viewport.scrollLeft).toBeCloseTo(200 * fitted);
+      expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+    } finally {
+      Reflect.deleteProperty(proto, "clientWidth");
+      Reflect.deleteProperty(proto, "clientHeight");
+    }
   });
 });
 

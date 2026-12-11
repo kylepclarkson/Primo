@@ -205,8 +205,11 @@ describe("ui store", () => {
     ui().setZoom(0);
     ui().zoomOut();
     expect(ui().zoom).toBe(0.1);
+    expect(ui().fitRequests).toBe(0);
     ui().zoomFit();
     expect(ui().zoomToFit).toBe(true);
+    ui().zoomFit(); // already fitted: still counted, so the canvas re-centers
+    expect(ui().fitRequests).toBe(2);
   });
 });
 

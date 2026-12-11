@@ -6,7 +6,7 @@ import { updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
-import { PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { HAND_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createTools, createToolContext, toolList, type Tool, type ToolPointerEvent } from ".";
 import { clientToArtboard } from "../pointer";
 import { CLICK_SLOP } from "./draw";
@@ -164,6 +164,23 @@ describe("draw tool", () => {
     h.tool("rect").onPointerMove(h.ev(10, 10), h.ctx);
     h.tool("rect").onPointerUp(h.ev(10, 10), h.ctx);
     expect(h.doc().root).toEqual([]);
+  });
+});
+
+describe("hand tool", () => {
+  it("never changes the document, the selection or the history (the canvas pans for it)", () => {
+    const h = harness(withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }));
+    h.stores.ui.getState().select(["a"]);
+    h.stores.ui.getState().setTool(HAND_TOOL);
+    const before = h.doc();
+    const hand = h.tool(HAND_TOOL);
+    h.drag(hand, [50, 50], [120, 90], { hit: "a" });
+    h.drag(hand, [300, 10], [300, 10]);
+    hand.cancel(h.ctx);
+    expect(h.doc()).toBe(before);
+    expect(h.selection()).toEqual(["a"]);
+    expect(h.undoSteps()).toBe(0);
+    expect(h.stores.ui.getState().tool).toBe(HAND_TOOL);
   });
 });
 
@@ -546,9 +563,10 @@ describe("select tool: review fixes", () => {
 });
 
 describe("tool list and pointer mapping", () => {
-  it("lists select, then every registry tool, then the pen", () => {
+  it("lists select, the hand, then every registry tool, then the pen", () => {
     expect(toolList().map((t) => t.id)).toEqual([
       SELECT_TOOL,
+      HAND_TOOL,
       ...shapes.tools().map((t) => t.tool.id),
       PEN_TOOL,
     ]);

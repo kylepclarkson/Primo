@@ -10,6 +10,8 @@ import type { DocumentStore } from "./document-store";
 
 /** The select tool's id. Draw tools use their registry tool id (e.g. "rect"). */
 export const SELECT_TOOL = "select";
+/** The hand tool: dragging moves the view, never the document. */
+export const HAND_TOOL = "hand";
 /** The pen tool, which draws custom shapes point by point. */
 export const PEN_TOOL = "pen";
 /** Editing one path's points (entered by double-clicking it; not in the toolbar). */
@@ -74,6 +76,8 @@ export interface UiState {
   zoom: number;
   /** True while the canvas keeps the artboard fitted to the window. */
   zoomToFit: boolean;
+  /** Counts Fit requests: each one re-centers the artboard, even in fit mode already. */
+  fitRequests: number;
   draft: Draft | null;
   pen: PenDraft | null;
   /** Set while the path edit tool is active. */
@@ -95,7 +99,10 @@ export interface UiState {
   setZoom(zoom: number): void;
   zoomIn(): void;
   zoomOut(): void;
-  /** Turn on fit mode; the canvas then calls `fitZoom` whenever its size changes. */
+  /**
+   * Turn on fit mode and re-center the artboard; the canvas then calls
+   * `fitZoom` whenever its size changes.
+   */
   zoomFit(): void;
   /** Set the zoom computed by fit mode (keeps fit mode on). */
   fitZoom(zoom: number): void;
@@ -149,6 +156,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     tool: SELECT_TOOL,
     zoom: 1,
     zoomToFit: true,
+    fitRequests: 0,
     draft: null,
     pen: null,
     pathEdit: null,
@@ -192,7 +200,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
       const next = [...ZOOM_STEPS].reverse().find((z) => z < get().zoom - 1e-9) ?? MIN_ZOOM;
       set({ zoom: next, zoomToFit: false });
     },
-    zoomFit: () => set({ zoomToFit: true }),
+    zoomFit: () => set((s) => ({ zoomToFit: true, fitRequests: s.fitRequests + 1 })),
     fitZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: true }),
     setDraft: (draft) => set({ draft }),
     setPen: (pen) => set({ pen }),
