@@ -106,6 +106,16 @@ describe("controlOwnsKey", () => {
       expect(controlOwnsKey(el(html), "Escape"), html).toBe(false);
     }
   });
+  it("gives Home and End to a focused slider only", () => {
+    for (const k of ["Home", "End"]) {
+      expect(controlOwnsKey(el('<input type="range">'), k)).toBe(true);
+      expect(controlOwnsKey(el("<button></button>"), k)).toBe(false);
+      expect(controlOwnsKey(el('<input type="checkbox">'), k)).toBe(false);
+      expect(controlOwnsKey(document.body, k)).toBe(false);
+    }
+    expect(resolve("Home")).toEqual({ type: "goToStart" });
+    expect(resolve("Home", { shiftKey: true })).toBeNull();
+  });
   it("gives every key to a text field, and none to the page", () => {
     expect(controlOwnsKey(el('<input type="text">'), "z")).toBe(true);
     expect(controlOwnsKey(document.body, "ArrowLeft")).toBe(false);

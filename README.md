@@ -45,8 +45,10 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
   (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
 - **Space** plays and pauses. The preview runs the same CSS that export writes, in your browser. While editing (any
   press on the canvas, or picking a tool) shapes show their resting pose, so handles match what you see.
+- **⏮** (or **Home**) goes back to 0 s. While paused it shows the first frame; while playing, the animation restarts
+  from the beginning and keeps playing.
 - Drag the timeline's top edge to make it taller or shorter (or focus the edge and use ↑ and ↓). Collapse it to its
-  header row with ▾ or by double-clicking the edge; play, pause and presets still work there.
+  header row with ▾ or by double-clicking the edge; go to start, play, pause and presets still work there.
 - The timeline's length follows the longest animation (an infinite one counts as two cycles); type a length to
   override it.
 
@@ -143,6 +145,8 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Duration, delay, iterations (including infinite), direction, fill mode and easing (named and a custom curve) all
       change the preview.
 - [ ] Space plays and pauses. Dragging on the ruler scrubs, and the shapes follow exactly.
+- [ ] ⏮ (and Home) go back to 0 s: paused, the first frame shows and it stays paused; playing, the animation restarts
+      from the start and keeps playing. Undo history is unchanged.
 - [ ] An animated group animates its shapes together, on top of their own animations.
 
 **Exporting and saving**

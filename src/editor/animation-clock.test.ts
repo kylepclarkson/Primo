@@ -136,6 +136,17 @@ describe("animation clock", () => {
     expect(playback.getState().time).toBe(710);
   });
 
+  it("going back to 0 while playing restarts the animations from 0", () => {
+    const { playback, anims, advance } = setup();
+    playback.getState().setPlaying(true);
+    advance(600);
+    playback.getState().setTime(0);
+    expect(anims[0]).toMatchObject({ state: "running", currentTime: 0 });
+    advance(20);
+    // The playhead carries on from 0, not from where it was.
+    expect(playback.getState()).toMatchObject({ playing: true, time: 20 });
+  });
+
   it("stop() detaches from the store", () => {
     const { playback, anims, clock, frames } = setup();
     playback.getState().setPlaying(true);

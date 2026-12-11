@@ -17,7 +17,8 @@ export type EditorAction =
   | { type: "duplicate" }
   /** Move the selection one layer up (+1, paints over more) or down (−1). */
   | { type: "layer"; delta: 1 | -1 }
-  | { type: "togglePlay" };
+  | { type: "togglePlay" }
+  | { type: "goToStart" };
 
 /** The parts of a KeyboardEvent the keymap reads. */
 export interface KeyInput {
@@ -70,6 +71,7 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
   if (key === "Escape") return { type: "escape" };
   if (e.altKey || e.shiftKey) return null;
   if (key === " ") return { type: "togglePlay" };
+  if (key === "Home") return { type: "goToStart" };
   if (key === "]") return { type: "layer", delta: 1 };
   if (key === "[") return { type: "layer", delta: -1 };
 
@@ -93,10 +95,18 @@ const CONTROL_KEYS = new Set([
  * True if the focused element should get this key instead of the editor:
  * any key while typing in a field, and arrows, Delete and Backspace on any
  * other form control (an arrow on the opacity slider changes the opacity, it
- * doesn't nudge the shape).
+ * doesn't nudge the shape), and Home and End on a slider.
  */
 export function controlOwnsKey(target: EventTarget | null, key: string): boolean {
   if (isTypingTarget(target)) return true;
+  // Home and End move a focused slider to its ends.
+  if (key === "Home" || key === "End") {
+    return (
+      typeof HTMLElement !== "undefined" &&
+      target instanceof HTMLInputElement &&
+      target.type === "range"
+    );
+  }
   if (!CONTROL_KEYS.has(key)) return false;
   return (
     typeof HTMLElement !== "undefined" &&

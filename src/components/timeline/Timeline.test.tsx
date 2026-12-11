@@ -253,6 +253,45 @@ describe("playhead and modes", () => {
     expect(stores.playback.getState().lengthOverride).toBeNull();
   });
 
+  it("go to start: paused it stays paused, playing it keeps playing, the document never changes", () => {
+    const { timeline, stores, doc } = setup();
+    const before = doc();
+    const pastStates = () => stores.documents.temporal.getState().pastStates.length;
+    const steps = pastStates();
+    const start = timeline.getByRole("button", { name: "Go to start (0 s)" });
+    expect(start.getAttribute("aria-keyshortcuts")).toBe("Home");
+    // Already at 0 and paused: nothing to do.
+    expect(start.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(start);
+    expect(stores.ui.getState().mode).toBe("edit");
+
+    act(() => stores.playback.getState().setTime(600));
+    expect(start.getAttribute("aria-disabled")).toBe("false");
+    // Before Play in the header.
+    const buttons = timeline.getAllByRole("button");
+    expect(buttons.indexOf(start)).toBe(
+      buttons.indexOf(timeline.getByRole("button", { name: "Play" })) - 1,
+    );
+    fireEvent.click(start);
+    expect(stores.playback.getState()).toMatchObject({ time: 0, playing: false });
+    expect(stores.ui.getState().mode).toBe("preview");
+    expect(timeline.getByLabelText("Playhead time").textContent).toBe("0.00 s / 1.00 s");
+
+    fireEvent.click(timeline.getByRole("button", { name: "Play" }));
+    act(() => stores.playback.getState().setTime(700));
+    expect(start.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(start);
+    expect(stores.playback.getState()).toMatchObject({ time: 0, playing: true });
+
+    // Home on the page does the same; the ruler keeps its own Home.
+    act(() => stores.playback.getState().setTime(400));
+    fireEvent.keyDown(document.body, { key: "Home" });
+    expect(stores.playback.getState()).toMatchObject({ time: 0, playing: true });
+
+    expect(doc()).toBe(before);
+    expect(pastStates()).toBe(steps);
+  });
+
   it("a new project starts with the playhead at 0, automatic length and nothing playing", () => {
     const { stores } = setup();
     act(() => {
@@ -455,6 +494,9 @@ describe("timeline panel size", () => {
     // The transport still works while collapsed.
     fireEvent.click(timeline.getByRole("button", { name: "Play" }));
     expect(stores.playback.getState().playing).toBe(true);
+    act(() => stores.playback.getState().setTime(500));
+    fireEvent.click(timeline.getByRole("button", { name: "Go to start (0 s)" }));
+    expect(stores.playback.getState()).toMatchObject({ time: 0, playing: true });
 
     const expand = timeline.getByRole("button", { name: "Expand timeline" });
     expect(expand.getAttribute("aria-expanded")).toBe("false");

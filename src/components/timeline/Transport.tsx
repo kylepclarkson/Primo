@@ -7,20 +7,40 @@ import {
   MIN_TIMELINE_LENGTH,
   timelineLength,
 } from "@/core/animation/sample";
-import { togglePlay } from "@/editor/animation";
+import { goToStart, togglePlay } from "@/editor/animation";
 import { useDocument, useEditorStores, usePlayback } from "@/store/react";
 import { formatSeconds } from "./labels";
 
 const button =
-  "grid h-7 min-w-7 place-items-center rounded px-2 text-foreground hover:bg-background aria-pressed:bg-accent aria-pressed:text-white";
+  "grid h-7 min-w-7 place-items-center rounded px-2 text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-accent aria-pressed:text-white aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent";
 
-/** Play or pause, loop, the playhead time, and the timeline length (automatic or set). */
+/** Go to start, play or pause, loop, the playhead time, and the timeline length (automatic or set). */
 export function Transport() {
   const stores = useEditorStores();
   const playing = usePlayback((s) => s.playing);
   const loop = usePlayback((s) => s.loop);
+  // A boolean, so this doesn't re-render on every frame while playing.
+  const atStart = usePlayback((s) => s.time === 0 && !s.playing);
   return (
     <div className="flex items-center gap-2">
+      <button
+        type="button"
+        className={button}
+        aria-label="Go to start (0 s)"
+        aria-keyshortcuts="Home"
+        // aria-disabled, not disabled, so focus stays on it after a click.
+        aria-disabled={atStart}
+        title="Go to start (0 s) (Home)"
+        onClick={() => {
+          if (!atStart) goToStart(stores);
+        }}
+      >
+        {/* An icon, not the ⏮ character: some fonts lack it, others draw it as an emoji. */}
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
+          <rect x="1" y="1.5" width="2" height="9" />
+          <path d="M11 1.5v9L4 6z" />
+        </svg>
+      </button>
       <button
         type="button"
         className={button}

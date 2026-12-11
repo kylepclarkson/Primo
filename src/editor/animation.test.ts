@@ -10,6 +10,7 @@ import {
   addKeyframeAtPlayhead,
   applyPresetTo,
   deleteKeyframe,
+  goToStart,
   presetTarget,
   scrubTo,
   togglePlay,
@@ -184,5 +185,38 @@ describe("playback commands", () => {
     expect(stores.ui.getState().mode).toBe("preview");
     stores.ui.getState().setTool("rect");
     expect(stores.ui.getState().mode).toBe("edit");
+  });
+
+  it("go to start, paused: the playhead moves to 0 in preview mode and stays paused", () => {
+    const stores = animatedStores();
+    stores.playback.getState().setTime(1500);
+    const doc = stores.documents.getState().doc;
+    goToStart(stores);
+    expect(stores.playback.getState()).toMatchObject({ playing: false, time: 0 });
+    expect(stores.ui.getState().mode).toBe("preview");
+    expect(stores.documents.getState().doc).toBe(doc);
+    expect(history(stores)).toBe(0);
+  });
+
+  it("go to start, playing: it restarts from 0 and keeps playing", () => {
+    const stores = animatedStores();
+    togglePlay(stores);
+    stores.playback.getState().setTime(1500);
+    goToStart(stores);
+    expect(stores.playback.getState()).toMatchObject({ playing: true, time: 0 });
+    expect(stores.ui.getState().mode).toBe("preview");
+    expect(history(stores)).toBe(0);
+  });
+
+  it("Home goes to start", () => {
+    const stores = animatedStores();
+    const home = resolveShortcut(
+      { key: "Home", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false },
+      [],
+    );
+    expect(home).toEqual({ type: "goToStart" });
+    stores.playback.getState().setTime(800);
+    expect(runAction(home!, stores)).toBe(true);
+    expect(stores.playback.getState().time).toBe(0);
   });
 });

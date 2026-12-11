@@ -97,3 +97,13 @@ export function scrubTo({ ui, playback }: EditorStores, time: number): void {
   if (state.playing) state.setPlaying(false);
   state.setTime(time);
 }
+
+/**
+ * Go to start (Home): move the playhead to 0 s and show that frame. Playback
+ * keeps its state: if it was playing, it carries on from 0 s (the animation
+ * clock re-seeks the running animations when the time changes).
+ */
+export function goToStart({ ui, playback }: EditorStores): void {
+  ui.getState().setMode("preview");
+  playback.getState().setTime(0);
+}

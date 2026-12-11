@@ -3,7 +3,7 @@ import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { EditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
 import type { EditorAction } from "./keymap";
-import { togglePlay } from "./animation";
+import { goToStart, togglePlay } from "./animation";
 import { movableNodes, moveBy } from "./tools/select";
 
 /** Things commands need from outside the stores. Tests pass their own. */
@@ -125,6 +125,9 @@ export function runAction(
     }
     case "togglePlay":
       togglePlay(stores);
+      return true;
+    case "goToStart":
+      goToStart(stores);
       return true;
     case "layer": {
       if (selection.length === 0) return false;
