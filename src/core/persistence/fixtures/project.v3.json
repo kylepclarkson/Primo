@@ -1,0 +1,267 @@
+{
+  "format": "primo-project",
+  "version": 3,
+  "document": {
+    "version": 1,
+    "projectId": "fixv3",
+    "name": "Fixture v3: gradients",
+    "artboard": {
+      "width": 400,
+      "height": 200,
+      "background": "#ffffff"
+    },
+    "grid": {
+      "size": 10,
+      "snap": true
+    },
+    "root": ["n1", "n2", "n3", "n4"],
+    "nodes": {
+      "n1": {
+        "kind": "shape",
+        "id": "n1",
+        "name": "Linear",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 80,
+          "y": 100,
+          "rotation": 15,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 120,
+          "height": 80,
+          "rx": 6
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 45,
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#f59e0b",
+                "opacity": 1
+              },
+              {
+                "offset": 0.5,
+                "color": "rgb(190, 24, 93)",
+                "opacity": 0.8
+              },
+              {
+                "offset": 1,
+                "color": "navy",
+                "opacity": 1
+              }
+            ],
+            "spread": "pad"
+          },
+          "stroke": "#1e1b4b",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      },
+      "n2": {
+        "kind": "shape",
+        "id": "n2",
+        "name": "Radial",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 220,
+          "y": 100,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 60,
+          "ry": 40
+        },
+        "style": {
+          "fill": {
+            "kind": "radial",
+            "center": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "radius": 0.3,
+            "focus": {
+              "x": 0.35,
+              "y": 0.4
+            },
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#f59e0b",
+                "opacity": 1
+              },
+              {
+                "offset": 0.5,
+                "color": "rgb(190, 24, 93)",
+                "opacity": 0.8
+              }
+            ],
+            "spread": "reflect"
+          },
+          "stroke": "#1e1b4b",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      },
+      "n3": {
+        "kind": "shape",
+        "id": "n3",
+        "name": "Animated",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 340,
+          "y": 100,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "fill",
+              "keyframes": [
+                {
+                  "id": "k1",
+                  "offset": 0.5,
+                  "value": [
+                    {
+                      "color": "#ffffff",
+                      "opacity": 1
+                    },
+                    {
+                      "color": "#4f46e5",
+                      "opacity": 0.5
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 40
+        },
+        "style": {
+          "fill": {
+            "kind": "radial",
+            "center": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "radius": 0.5,
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#f59e0b",
+                "opacity": 1
+              },
+              {
+                "offset": 0.5,
+                "color": "rgb(190, 24, 93)",
+                "opacity": 0.8
+              }
+            ],
+            "spread": "pad"
+          },
+          "stroke": "none",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      },
+      "n4": {
+        "kind": "shape",
+        "id": "n4",
+        "name": "Solid",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 340,
+          "y": 30,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 40,
+          "rx": 0
+        },
+        "style": {
+          "fill": "#6366f1",
+          "stroke": "#1e1b4b",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

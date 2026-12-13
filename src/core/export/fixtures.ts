@@ -15,6 +15,7 @@ import {
   emptyAnimation,
 } from "../model/defaults";
 import { sequentialIds } from "../model/ids";
+import type { Gradient, GradientStop } from "../model/paint";
 import { addNode, group, updateNode } from "../model/tree";
 import type { NodeId, PrimoDocument, Style, Transform } from "../model/types";
 import { shapes } from "../shapes";
@@ -123,6 +124,28 @@ function presetFixture(
     },
   };
 }
+
+const stops = (...list: [offset: number, color: string, opacity?: number][]): GradientStop[] =>
+  list.map(([offset, color, opacity = 1]) => ({ offset, color, opacity }));
+
+const linear = (angle: number, list: GradientStop[]): Gradient => ({
+  kind: "linear",
+  angle,
+  stops: list,
+  spread: "pad",
+});
+
+const radial = (list: GradientStop[], patch: Partial<Extract<Gradient, { kind: "radial" }>> = {}) =>
+  ({
+    kind: "radial",
+    center: { x: 0.5, y: 0.5 },
+    radius: 0.5,
+    stops: list,
+    spread: "pad",
+    ...patch,
+  }) as Gradient;
+
+const SUNSET = stops([0, "#f59e0b"], [1, "#be185d"]);
 
 /** A circle of radius `r` centered on (0,0), made of four cubic curves. */
 function circlePath(r: number) {
@@ -506,6 +529,173 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
         },
       );
       s.preset(drop, "draw-on", { delay: 300 });
+      return s.doc;
+    },
+  },
+  {
+    name: "gradient-linear",
+    title: "Linear gradients at true angles",
+    checks: [
+      "Left: amber on the left fading to pink on the right.",
+      "Second: a wide rectangle, amber top-left to pink bottom-right. The color bands run at a true 45° (parallel to a line from bottom-left to top-right of a square), and the corners are pure amber and pure pink.",
+      "Third: a star rotated 30°, its blue-to-white bands turned with it (white at its lower right).",
+      "Right: a rectangle with a hard edge across the middle: green on top, then dark green below, no blend.",
+      "The same page without the CSS looks the same.",
+    ],
+    doc: () => {
+      const s = new Scene("gradlin", "Linear gradients", 560, 200);
+      s.shape(
+        "rect",
+        { x: 70, y: 100 },
+        { geometry: { width: 100, height: 100, rx: 8 }, style: { fill: linear(0, SUNSET) } },
+      );
+      s.shape(
+        "rect",
+        { x: 210, y: 100 },
+        { geometry: { width: 140, height: 70, rx: 0 }, style: { fill: linear(45, SUNSET) } },
+      );
+      s.shape(
+        "star",
+        { x: 350, y: 100, rotation: 30 },
+        {
+          geometry: { width: 110, height: 110, points: 5, innerRatio: 0.5 },
+          style: { fill: linear(0, stops([0, "#1d4ed8"], [1, "#e0f2fe"])) },
+        },
+      );
+      s.shape(
+        "rect",
+        { x: 480, y: 100 },
+        {
+          geometry: { width: 80, height: 120, rx: 0 },
+          style: {
+            fill: linear(
+              90,
+              stops([0, "#86efac"], [0.5, "#22c55e"], [0.5, "#14532d"], [1, "#166534"]),
+            ),
+          },
+        },
+      );
+      return s.doc;
+    },
+  },
+  {
+    name: "gradient-radial",
+    title: "Radial gradients: center, focus and spread",
+    checks: [
+      "Left: a circle, white in the middle fading to indigo at its edge.",
+      "Second: a square with a highlight up and to the left of its center (an off-center focus), darker toward the lower right.",
+      "Third: an ellipse with rings that go light, dark, light, dark… each ring blending smoothly into the next (reflect).",
+      "Right: an ellipse with rings that each go light to dark and then jump back to light (repeat).",
+      "The same page without the CSS looks the same.",
+    ],
+    doc: () => {
+      const s = new Scene("gradrad", "Radial gradients", 560, 200);
+      s.shape(
+        "circle",
+        { x: 70, y: 100 },
+        { geometry: { r: 55 }, style: { fill: radial(stops([0, "#ffffff"], [1, "#4f46e5"])) } },
+      );
+      s.shape(
+        "rect",
+        { x: 200, y: 100 },
+        {
+          geometry: { width: 110, height: 110, rx: 12 },
+          style: {
+            fill: radial(stops([0, "#fde68a"], [1, "#9a3412"]), {
+              center: { x: 0.5, y: 0.5 },
+              radius: 0.7,
+              focus: { x: 0.3, y: 0.3 },
+            }),
+          },
+        },
+      );
+      const rings = stops([0, "#bae6fd"], [1, "#0c4a6e"]);
+      s.shape(
+        "ellipse",
+        { x: 340, y: 100 },
+        {
+          geometry: { rx: 60, ry: 45 },
+          style: { fill: radial(rings, { radius: 0.15, spread: "reflect" }), stroke: "none" },
+        },
+      );
+      s.shape(
+        "ellipse",
+        { x: 480, y: 100 },
+        {
+          geometry: { rx: 60, ry: 45 },
+          style: { fill: radial(rings, { radius: 0.15, spread: "repeat" }), stroke: "none" },
+        },
+      );
+      return s.doc;
+    },
+  },
+  {
+    name: "gradient-animated",
+    title: "Animated gradient colors",
+    checks: [
+      "Left: a rectangle whose left color shifts from amber to teal and back, forever, while its right side stays pink. The bands don't move.",
+      "Middle: a circle whose center glows white, then fades so the indigo edge color shows through the middle, and back.",
+      "Right: a rectangle with a left-to-right gradient that spins; the gradient turns with it.",
+      "Without the CSS (or with reduced motion), all three show their resting colors: amber to pink, white to indigo, and the unturned blue gradient.",
+    ],
+    doc: () => {
+      const s = new Scene("gradanim", "Animated gradients", 480, 200);
+      const swap = s.shape(
+        "rect",
+        { x: 90, y: 100 },
+        { geometry: { width: 120, height: 90, rx: 10 }, style: { fill: linear(0, SUNSET) } },
+      );
+      const kf = (offset: number, value: { color: string; opacity: number }[]) => ({
+        id: s.kf(),
+        offset,
+        value,
+      });
+      s.animate(swap, {
+        timing: timing({ duration: 2000, direction: "alternate", iterations: "infinite" }),
+        tracks: [
+          {
+            prop: "fill",
+            keyframes: [
+              kf(0, [
+                { color: "#f59e0b", opacity: 1 },
+                { color: "#be185d", opacity: 1 },
+              ]),
+              kf(1, [
+                { color: "#14b8a6", opacity: 1 },
+                { color: "#be185d", opacity: 1 },
+              ]),
+            ],
+          },
+        ],
+      });
+      const glow = s.shape(
+        "circle",
+        { x: 240, y: 100 },
+        { geometry: { r: 55 }, style: { fill: radial(stops([0, "#ffffff"], [1, "#4f46e5"])) } },
+      );
+      s.animate(glow, {
+        timing: timing({ duration: 1500, direction: "alternate", iterations: "infinite" }),
+        tracks: [
+          {
+            prop: "fill",
+            keyframes: [
+              kf(1, [
+                { color: "#ffffff", opacity: 0 },
+                { color: "#4f46e5", opacity: 1 },
+              ]),
+            ],
+          },
+        ],
+      });
+      const spin = s.shape(
+        "rect",
+        { x: 390, y: 100 },
+        {
+          geometry: { width: 100, height: 60, rx: 0 },
+          style: { fill: linear(0, stops([0, "#1d4ed8"], [1, "#e0f2fe"])) },
+        },
+      );
+      s.preset(spin, "spin", { duration: 4000 });
       return s.doc;
     },
   },

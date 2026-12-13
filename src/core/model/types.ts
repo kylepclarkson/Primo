@@ -1,13 +1,17 @@
 import type { Animation } from "../animation/types";
 import type { Transform } from "../geometry/matrix";
+import type { Paint } from "./paint";
 
 export type { Transform } from "../geometry/matrix";
 
 export type NodeId = string;
 
-/** Static paint of a shape. `fill` and `stroke` may be `"none"`. */
+/**
+ * Static paint of a shape. `fill` is a color or a gradient; `stroke` is a
+ * color. Both may be `"none"`.
+ */
 export interface Style {
-  fill: string;
+  fill: Paint;
   stroke: string;
   strokeWidth: number;
   opacity: number;

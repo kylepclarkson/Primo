@@ -430,3 +430,131 @@ describe("emitters and file names", () => {
     expect(fileBaseFor("!!!", "primo-abc")).toBe("primo-abc");
   });
 });
+
+describe("gradient fills", () => {
+  const gradientDoc = (projectId = "test01") => {
+    const fixture = getFixture("gradient-animated").doc();
+    return { ...fixture, projectId };
+  };
+
+  it("go in <defs> after the title, with page-unique ids, used by url()", () => {
+    const ir = buildIR(gradientDoc());
+    expect(ir.svg.children.map((c) => c.tag).slice(0, 3)).toEqual(["title", "defs", "rect"]);
+    const ids = ir.svg.children[1].children.map((g) => g.attrs.id);
+    expect(ids).toEqual(["primo-test01-n0-fill", "primo-test01-n1-fill", "primo-test01-n2-fill"]);
+    const { svg } = exportFiles(gradientDoc());
+    for (const id of ids) expect(svg).toContain(`fill="url(#${id})"`);
+    // Another project's export uses other ids, so both can share a page.
+    const other = exportFiles(gradientDoc("other1")).svg;
+    for (const id of ids) expect(other).not.toContain(`id="${id}"`);
+  });
+
+  it("keep their colors in the SVG: the CSS only animates", () => {
+    const { svg, css } = exportFiles(gradientDoc());
+    expect(svg).toContain('<stop offset="1" stop-color="#be185d"/>');
+    const outsideKeyframes = css.replace(/@keyframes[^]*?\n\}/g, "");
+    expect(outsideKeyframes).not.toMatch(/stop-color|stop-opacity|#[0-9a-f]{3,8}/i);
+    // Stop rules need no transform origin, and reduced motion stops them too.
+    expect(css).toMatch(
+      /\.primo-test01-n0-fill-0 \{\n  animation-name: primo-test01-n0-fill-0-color;/,
+    );
+    expect(css).toMatch(/prefers-reduced-motion[^}]*\.primo-test01-n0-fill-0,/);
+  });
+
+  it("animate only the stop parts that change, with each keyframe's easing", () => {
+    let doc = withShape(emptyDoc(), "a");
+    doc = updateNode(doc, "a", {
+      style: {
+        fill: {
+          kind: "linear",
+          angle: 0,
+          stops: [
+            { offset: 0, color: "#000000", opacity: 1 },
+            { offset: 1, color: "#ffffff", opacity: 1 },
+          ],
+          spread: "pad",
+        },
+      },
+      animation: {
+        timing: defaultTiming(),
+        tracks: [
+          {
+            prop: "fill",
+            keyframes: [
+              {
+                id: "k1",
+                offset: 0,
+                value: [
+                  { color: "#000000", opacity: 1 },
+                  { color: "#ffffff", opacity: 0.25 },
+                ],
+                easing: { kind: "named", name: "linear" },
+              },
+              {
+                id: "k2",
+                offset: 0,
+                value: [
+                  { color: "#000000", opacity: 1 },
+                  { color: "#ffffff", opacity: 0.5 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const ir = buildIR(doc);
+    expect(ir.animations.map((a) => [a.className, a.target, a.tracks.map((t) => t.name)])).toEqual([
+      ["primo-test01-a-fill-1", "stop", ["primo-test01-a-fill-1-opacity"]],
+    ]);
+    const stops = ir.animations[0].tracks[0].stops;
+    expect(stops.map((s) => [s.offset, s.declarations, s.easing])).toEqual([
+      [0, [["stop-opacity", "0.25"]], "linear"],
+      [0.00001, [["stop-opacity", "0.5"]], undefined],
+    ]);
+    // The shape itself isn't animated, so it has no class.
+    expect(serializeSvg(ir.svg)).toContain(
+      '<rect x="-40" y="-25" width="80" height="50" fill="url(',
+    );
+  });
+
+  it("refuse bad stop colors and fill keyframes that don't match the stops", () => {
+    const base = gradientDoc();
+    const node = base.nodes.n0;
+    if (node.kind !== "shape" || typeof node.style.fill === "string") throw new Error("setup");
+    const fill = node.style.fill;
+    const withFill = (f: typeof fill) => updateNode(base, "n0", { style: { fill: f } });
+    for (const color of ["none", "red;}*{color:red", "url(#x)"]) {
+      const stops = fill.stops.map((s, i) => (i === 1 ? { ...s, color } : s));
+      expect(() => buildIR(withFill({ ...fill, stops }))).toThrow(ExportError);
+    }
+    expect(() => buildIR(withFill({ ...fill, stops: [...fill.stops].reverse() }))).toThrow(
+      /not in order/,
+    );
+    const extra = [...fill.stops, { offset: 1, color: "#000", opacity: 1 }];
+    expect(() => buildIR(withFill({ ...fill, stops: extra }))).toThrow(
+      /one color per gradient stop/,
+    );
+    const badKeyframe = updateNode(base, "n0", {
+      animation: {
+        ...node.animation,
+        tracks: [
+          {
+            prop: "fill",
+            keyframes: [
+              {
+                id: "k",
+                offset: 1,
+                value: [
+                  { color: "#000", opacity: 1 },
+                  { color: "x}", opacity: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(() => buildIR(badKeyframe)).toThrow(/not a supported color/);
+  });
+});

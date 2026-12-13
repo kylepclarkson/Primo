@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 200" width="560" height="200" class="primo-gradrad" role="img">
+  <title>Radial gradients</title>
+  <defs>
+    <radialGradient id="primo-gradrad-n0-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="55">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n1-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="77" fx="-22" fy="-22">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#9a3412"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n2-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="18" spreadMethod="reflect">
+      <stop offset="0" stop-color="#bae6fd"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n3-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="18" spreadMethod="repeat">
+      <stop offset="0" stop-color="#bae6fd"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </radialGradient>
+  </defs>
+  <rect width="560" height="200" fill="#f8fafc"/>
+  <g transform="translate(70 100)">
+    <circle cx="0" cy="0" r="55" fill="url(#primo-gradrad-n0-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(200 100)">
+    <rect x="-55" y="-55" width="110" height="110" rx="12" fill="url(#primo-gradrad-n1-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(340 100)">
+    <ellipse cx="0" cy="0" rx="60" ry="45" fill="url(#primo-gradrad-n2-fill)" stroke="none"/>
+  </g>
+  <g transform="translate(480 100)">
+    <ellipse cx="0" cy="0" rx="60" ry="45" fill="url(#primo-gradrad-n3-fill)" stroke="none"/>
+  </g>
+</svg>

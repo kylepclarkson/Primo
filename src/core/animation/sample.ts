@@ -6,6 +6,7 @@
  */
 import type { Vec2 } from "../geometry/vec";
 import { mixColors } from "./color";
+import { isGradient, stopPaints, type StopPaint } from "../model/paint";
 import type { PrimoDocument, SceneNode } from "../model/types";
 import type { ShapeRegistry } from "../shapes/registry";
 import {
@@ -124,18 +125,30 @@ export function restValue(node: SceneNode, prop: AnimProp): KeyValue {
     case "opacity":
     case "draw":
       return 1;
-    case "fill":
+    case "fill": {
+      if (node.kind !== "shape") return "none";
+      const fill = node.style.fill;
+      return isGradient(fill) ? stopPaints(fill) : fill;
+    }
     case "stroke":
-      return node.kind === "shape" ? node.style[prop] : "none";
+      return node.kind === "shape" ? node.style.stroke : "none";
   }
 }
 
-const isVec = (v: KeyValue): v is Vec2 => typeof v === "object" && v !== null;
+const isVec = (v: KeyValue): v is Vec2 => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Per-stop values of a gradient fill blend stop by stop, color and opacity apart (as CSS animates them). */
+const mixStops = (a: StopPaint[], b: StopPaint[], t: number): StopPaint[] =>
+  a.map((s, i) => ({
+    color: mixColors(s.color, b[i].color, t),
+    opacity: Math.min(1, Math.max(0, s.opacity + (b[i].opacity - s.opacity) * t)),
+  }));
 
 function mix(a: KeyValue, b: KeyValue, t: number): KeyValue {
   if (typeof a === "number" && typeof b === "number") return a + (b - a) * t;
   if (isVec(a) && isVec(b)) return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
   if (typeof a === "string" && typeof b === "string") return mixColors(a, b, t);
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return mixStops(a, b, t);
   // Mismatched values can't be blended; like CSS's discrete animation, they switch half-way.
   return t < 0.5 ? a : b;
 }

@@ -34,8 +34,12 @@ export function emitCss(ir: ExportIR, options: CssOptions = {}): string {
 function ruleFor(a: IRAnimation): string {
   const t = a.timing;
   const declarations: [string, string][] = [
-    ["transform-box", "view-box"],
-    ["transform-origin", "0 0"],
+    ...(a.target === "node"
+      ? ([
+          ["transform-box", "view-box"],
+          ["transform-origin", "0 0"],
+        ] as [string, string][])
+      : []),
     ...a.base,
     ["animation-name", a.tracks.map((track) => track.name).join(", ")],
     ["animation-duration", t.duration],

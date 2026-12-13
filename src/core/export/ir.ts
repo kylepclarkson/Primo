@@ -44,6 +44,11 @@ export interface IRTiming {
 
 export interface IRAnimation {
   nodeId: string;
+  /**
+   * What the class is on: the node's own element, or a `<stop>` of its
+   * gradient fill (which has no transform, so needs no transform origin).
+   */
+  target: "node" | "stop";
   className: string;
   timing: IRTiming;
   /** Static declarations the animation needs on the element (e.g. the draw-on dash pattern). */

@@ -28,6 +28,9 @@
 <link rel="stylesheet" href="hidden-and-z-order.css">
 <link rel="stylesheet" href="edited-timeline.css">
 <link rel="stylesheet" href="custom-paths.css">
+<link rel="stylesheet" href="gradient-linear.css">
+<link rel="stylesheet" href="gradient-radial.css">
+<link rel="stylesheet" href="gradient-animated.css">
 </head>
 <body>
 <h1>Primo export fixtures</h1>
@@ -384,6 +387,135 @@ them. Check each item in current Chrome, Firefox and Safari (or WebKit). Also:</
   </g>
   <g transform="translate(400 100)">
     <path class="primo-paths-n2" d="M0 -60 C0 -60 45 -15 45 20 C45 55 -45 55 -45 20 C-45 -15 0 -60 0 -60 Z" fill="none" stroke="#15803d" stroke-width="4" pathLength="1"/>
+  </g>
+</svg>
+</section>
+<section id="gradient-linear">
+<h2>Linear gradients at true angles</h2>
+<p><code>gradient-linear.svg</code> + <code>gradient-linear.css</code></p>
+<ul>
+  <li>Left: amber on the left fading to pink on the right.</li>
+  <li>Second: a wide rectangle, amber top-left to pink bottom-right. The color bands run at a true 45° (parallel to a line from bottom-left to top-right of a square), and the corners are pure amber and pure pink.</li>
+  <li>Third: a star rotated 30°, its blue-to-white bands turned with it (white at its lower right).</li>
+  <li>Right: a rectangle with a hard edge across the middle: green on top, then dark green below, no blend.</li>
+  <li>The same page without the CSS looks the same.</li>
+</ul>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 200" width="560" height="200" class="primo-gradlin" role="img">
+  <title>Linear gradients</title>
+  <defs>
+    <linearGradient id="primo-gradlin-n0-fill" gradientUnits="userSpaceOnUse" x1="-50" y1="0" x2="50" y2="0">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#be185d"/>
+    </linearGradient>
+    <linearGradient id="primo-gradlin-n1-fill" gradientUnits="userSpaceOnUse" x1="-52.5" y1="-52.5" x2="52.5" y2="52.5">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#be185d"/>
+    </linearGradient>
+    <linearGradient id="primo-gradlin-n2-fill" gradientUnits="userSpaceOnUse" x1="-55" y1="0" x2="55" y2="0">
+      <stop offset="0" stop-color="#1d4ed8"/>
+      <stop offset="1" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="primo-gradlin-n3-fill" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="60">
+      <stop offset="0" stop-color="#86efac"/>
+      <stop offset="0.5" stop-color="#22c55e"/>
+      <stop offset="0.5" stop-color="#14532d"/>
+      <stop offset="1" stop-color="#166534"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="200" fill="#f8fafc"/>
+  <g transform="translate(70 100)">
+    <rect x="-50" y="-50" width="100" height="100" rx="8" fill="url(#primo-gradlin-n0-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(210 100)">
+    <rect x="-70" y="-35" width="140" height="70" fill="url(#primo-gradlin-n1-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(350 100)">
+    <polygon transform="rotate(30)" points="0,-55 16.996,-18.79 55,-12.984 27.5,15.202 33.992,55 0,36.21 -33.992,55 -27.5,15.202 -55,-12.984 -16.996,-18.79" fill="url(#primo-gradlin-n2-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(480 100)">
+    <rect x="-40" y="-60" width="80" height="120" fill="url(#primo-gradlin-n3-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+</svg>
+</section>
+<section id="gradient-radial">
+<h2>Radial gradients: center, focus and spread</h2>
+<p><code>gradient-radial.svg</code> + <code>gradient-radial.css</code></p>
+<ul>
+  <li>Left: a circle, white in the middle fading to indigo at its edge.</li>
+  <li>Second: a square with a highlight up and to the left of its center (an off-center focus), darker toward the lower right.</li>
+  <li>Third: an ellipse with rings that go light, dark, light, dark… each ring blending smoothly into the next (reflect).</li>
+  <li>Right: an ellipse with rings that each go light to dark and then jump back to light (repeat).</li>
+  <li>The same page without the CSS looks the same.</li>
+</ul>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 200" width="560" height="200" class="primo-gradrad" role="img">
+  <title>Radial gradients</title>
+  <defs>
+    <radialGradient id="primo-gradrad-n0-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="55">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n1-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="77" fx="-22" fy="-22">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#9a3412"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n2-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="18" spreadMethod="reflect">
+      <stop offset="0" stop-color="#bae6fd"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </radialGradient>
+    <radialGradient id="primo-gradrad-n3-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="18" spreadMethod="repeat">
+      <stop offset="0" stop-color="#bae6fd"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </radialGradient>
+  </defs>
+  <rect width="560" height="200" fill="#f8fafc"/>
+  <g transform="translate(70 100)">
+    <circle cx="0" cy="0" r="55" fill="url(#primo-gradrad-n0-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(200 100)">
+    <rect x="-55" y="-55" width="110" height="110" rx="12" fill="url(#primo-gradrad-n1-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(340 100)">
+    <ellipse cx="0" cy="0" rx="60" ry="45" fill="url(#primo-gradrad-n2-fill)" stroke="none"/>
+  </g>
+  <g transform="translate(480 100)">
+    <ellipse cx="0" cy="0" rx="60" ry="45" fill="url(#primo-gradrad-n3-fill)" stroke="none"/>
+  </g>
+</svg>
+</section>
+<section id="gradient-animated">
+<h2>Animated gradient colors</h2>
+<p><code>gradient-animated.svg</code> + <code>gradient-animated.css</code></p>
+<ul>
+  <li>Left: a rectangle whose left color shifts from amber to teal and back, forever, while its right side stays pink. The bands don't move.</li>
+  <li>Middle: a circle whose center glows white, then fades so the indigo edge color shows through the middle, and back.</li>
+  <li>Right: a rectangle with a left-to-right gradient that spins; the gradient turns with it.</li>
+  <li>Without the CSS (or with reduced motion), all three show their resting colors: amber to pink, white to indigo, and the unturned blue gradient.</li>
+</ul>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" width="480" height="200" class="primo-gradanim" role="img">
+  <title>Animated gradients</title>
+  <defs>
+    <linearGradient id="primo-gradanim-n0-fill" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="60" y2="0">
+      <stop class="primo-gradanim-n0-fill-0" offset="0" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#be185d"/>
+    </linearGradient>
+    <radialGradient id="primo-gradanim-n1-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="55">
+      <stop class="primo-gradanim-n1-fill-0" offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </radialGradient>
+    <linearGradient id="primo-gradanim-n2-fill" gradientUnits="userSpaceOnUse" x1="-50" y1="0" x2="50" y2="0">
+      <stop offset="0" stop-color="#1d4ed8"/>
+      <stop offset="1" stop-color="#e0f2fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="200" fill="#f8fafc"/>
+  <g transform="translate(90 100)">
+    <rect x="-60" y="-45" width="120" height="90" rx="10" fill="url(#primo-gradanim-n0-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(240 100)">
+    <circle cx="0" cy="0" r="55" fill="url(#primo-gradanim-n1-fill)" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(390 100)">
+    <rect class="primo-gradanim-n2" x="-50" y="-30" width="100" height="60" fill="url(#primo-gradanim-n2-fill)" stroke="#1e1b4b" stroke-width="2"/>
   </g>
 </svg>
 </section>

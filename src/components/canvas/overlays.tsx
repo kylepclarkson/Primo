@@ -146,7 +146,8 @@ export function DraftOverlay() {
     tag,
     attrs: {
       ...attrs,
-      fill: style.fill,
+      // New shapes start with a solid fill.
+      fill: typeof style.fill === "string" ? style.fill : "none",
       stroke: style.stroke,
       "stroke-width": style.strokeWidth,
     },

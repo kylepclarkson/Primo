@@ -1,0 +1,65 @@
+/* Primo export: primo-gradanim */
+
+.primo-gradanim-n0-fill-0 {
+  animation-name: primo-gradanim-n0-fill-0-color;
+  animation-duration: 2000ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-gradanim-n0-fill-0-color {
+  0% {
+    stop-color: #f59e0b;
+  }
+  100% {
+    stop-color: #14b8a6;
+  }
+}
+
+.primo-gradanim-n1-fill-0 {
+  animation-name: primo-gradanim-n1-fill-0-opacity;
+  animation-duration: 1500ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-gradanim-n1-fill-0-opacity {
+  100% {
+    stop-opacity: 0;
+  }
+}
+
+.primo-gradanim-n2 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-gradanim-n2-rotate;
+  animation-duration: 4000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-gradanim-n2-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-gradanim-n0-fill-0,
+  .primo-gradanim-n1-fill-0,
+  .primo-gradanim-n2 {
+    animation: none;
+  }
+}

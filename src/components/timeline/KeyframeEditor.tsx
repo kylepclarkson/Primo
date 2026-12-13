@@ -1,7 +1,9 @@
 "use client";
 
 import { patchKeyframe } from "@/core/animation/tracks";
+import { Fragment } from "react";
 import type { AnimProp, Keyframe, KeyValue } from "@/core/animation/types";
+import type { StopPaint } from "@/core/model/paint";
 import { updateNode } from "@/core/model/tree";
 import type { SceneNode } from "@/core/model/types";
 import { deleteKeyframe } from "@/editor/animation";
@@ -78,7 +80,7 @@ function ValueFields({
   const number = typeof value === "number" ? value : 0;
   switch (prop) {
     case "translate": {
-      const v = typeof value === "object" ? value : { x: 0, y: 0 };
+      const v = typeof value === "object" && !Array.isArray(value) ? value : { x: 0, y: 0 };
       return (
         <>
           <NumberField
@@ -125,6 +127,35 @@ function ValueFields({
         />
       );
     case "fill":
+      if (Array.isArray(value)) {
+        // A gradient fill: one color and opacity per stop.
+        const set = (i: number, patch: Partial<StopPaint>) =>
+          onChange(value.map((v, k) => (k === i ? { ...v, ...patch } : v)));
+        return (
+          <>
+            {value.map((v, i) => (
+              <Fragment key={i}>
+                <ColorField
+                  label={`Stop ${i + 1}`}
+                  allowNone={false}
+                  value={v.color}
+                  onChange={(color) => set(i, { color })}
+                />
+                <RangeField
+                  label={`Stop ${i + 1} opacity`}
+                  value={v.opacity}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  format={(o) => `${Math.round(o * 100)}%`}
+                  onChange={(opacity) => set(i, { opacity })}
+                />
+              </Fragment>
+            ))}
+          </>
+        );
+      }
+    // falls through: a solid fill is a color, like a stroke
     case "stroke":
       return (
         <ColorField

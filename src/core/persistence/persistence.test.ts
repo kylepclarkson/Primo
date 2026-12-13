@@ -19,6 +19,7 @@ import {
 
 const V1_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v1.json"), "utf8");
 const V2_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v2.json"), "utf8");
+const V3_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v3.json"), "utf8");
 
 /** A file around `document`, which tests may break in any way. */
 const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
@@ -104,6 +105,84 @@ describe("v2 fixture (kept forever)", () => {
     expect(svg.content).toMatch(
       /d="M-40 0 C-40 -22 -22 -40 0 -40 C22 -40 40 -22 40 0 L0 40 Z M-10 -10/,
     );
+  });
+});
+
+describe("v3 fixture (kept forever)", () => {
+  const result = parseProject(V3_FIXTURE);
+
+  it("loads, with linear, radial and animated gradient fills next to a solid one", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const doc = result.value;
+    assertDocument(doc);
+    expect(doc.projectId).toBe("fixv3");
+    const fill = (id: string) => {
+      const node = doc.nodes[id];
+      if (node.kind !== "shape") throw new Error(`${id} should be a shape`);
+      return node.style.fill;
+    };
+    expect(fill("n1")).toMatchObject({ kind: "linear", angle: 45 });
+    expect(fill("n2")).toMatchObject({ kind: "radial", spread: "reflect", focus: { x: 0.35 } });
+    expect(fill("n4")).toBe("#6366f1");
+    const [svg, css] = exportProject(doc, "svg-css", { fileBase: "f" });
+    expect(svg.content).toContain('<linearGradient id="primo-fixv3-n1-fill"');
+    expect(svg.content).toContain('spreadMethod="reflect"');
+    expect(svg.content).toContain('fill="url(#primo-fixv3-n3-fill)"');
+    expect(css.content).toContain("@keyframes primo-fixv3-n3-fill-1-opacity");
+  });
+});
+
+describe("gradient fills", () => {
+  /** The v3 fixture's document as plain JSON, to modify. */
+  const v3 = () => JSON.parse(V3_FIXTURE).document;
+  const v3File = (document: unknown) =>
+    JSON.stringify({ format: "primo-project", version: 3, document });
+
+  it("refuse unsafe or missing stop colors", () => {
+    for (const color of ["none", "red;}body{color:red", "url(#x)", ""]) {
+      const doc = v3();
+      doc.nodes.n1.style.fill.stops[0].color = color;
+      expectError(v3File(doc), "invalid-document", /stops\.0\.color/);
+    }
+  });
+
+  it("refuse stops out of order, too few, or out of range", () => {
+    const unordered = v3();
+    unordered.nodes.n1.style.fill.stops.reverse();
+    expectError(v3File(unordered), "invalid-document", /not in order/);
+    const one = v3();
+    one.nodes.n1.style.fill.stops = one.nodes.n1.style.fill.stops.slice(0, 1);
+    expectError(v3File(one), "invalid-document", /2 to 16 stops/);
+    const outside = v3();
+    outside.nodes.n1.style.fill.stops[2].offset = 1.5;
+    expectError(v3File(outside), "invalid-document", /offset/);
+    const faint = v3();
+    faint.nodes.n1.style.fill.stops[0].opacity = -0.1;
+    expectError(v3File(faint), "invalid-document", /opacity/);
+  });
+
+  it("refuse unknown gradient kinds, spreads and fields", () => {
+    for (const patch of [{ kind: "conic" }, { spread: "mirror" }, { angle: "45" }, { extra: 1 }]) {
+      const doc = v3();
+      Object.assign(doc.nodes.n1.style.fill, patch);
+      expectError(v3File(doc), "invalid-document");
+    }
+  });
+
+  it("refuse a fill keyframe that doesn't hold one color per stop", () => {
+    const short = v3();
+    short.nodes.n3.animation.tracks[0].keyframes[0].value.pop();
+    expectError(v3File(short), "invalid-document", /one color per stop \(2\)/);
+    const solid = v3();
+    solid.nodes.n3.animation.tracks[0].keyframes[0].value = "#ff0000";
+    expectError(v3File(solid), "invalid-document", /one color per stop/);
+    const bad = v3();
+    bad.nodes.n3.animation.tracks[0].keyframes[0].value[0].color = "none";
+    expectError(v3File(bad), "invalid-document", /one color per stop/);
+    // And a solid fill's keyframe can't hold stops.
+    const onSolid = v3();
+    onSolid.nodes.n4.animation.tracks = onSolid.nodes.n3.animation.tracks;
+    expectError(v3File(onSolid), "invalid-document", /fill needs a supported color/);
   });
 });
 
@@ -224,6 +303,15 @@ describe("migrations and helpers", () => {
     const doc = fixtureJson();
     expect(migrate(doc, CURRENT_VERSION)).toBe(doc);
     expect(() => migrate(doc, 0)).toThrow(/No migration from version 0/);
+  });
+
+  it("v2 → v3 changes nothing (every v2 fill is still a valid v3 fill)", () => {
+    const v2 = JSON.parse(V2_FIXTURE).document;
+    expect(migrate(v2, 2)).toBe(v2);
+    const result = parseProject(V2_FIXTURE);
+    expect(result.ok && serializeProject(result.value)).toBe(
+      serializeProject(JSON.parse(V2_FIXTURE).document),
+    );
   });
 
   it("v1 → v2 turns a path's points into one straight subpath and leaves the rest alone", () => {

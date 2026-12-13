@@ -24,6 +24,10 @@ const COLOR =
 /** True if `value` is a color that export accepts (see `safeColor`). */
 export const isSafeColor = (value: string): boolean => COLOR.test(value.trim());
 
+/** True if `value` is a color a gradient stop accepts: any export color but `none`. */
+export const isSafeStopColor = (value: string): boolean =>
+  isSafeColor(value) && value.trim().toLowerCase() !== "none";
+
 /**
  * Validate a color before it goes into SVG or CSS. Colors are user data and
  * end up inside a CSS declaration, so anything that isn't a plain color

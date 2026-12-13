@@ -19,3 +19,11 @@ export const nodeClassName = (projectId: string, nodeId: string): string =>
 /** `@keyframes` name for one track: `primo-<projectId>-<nodeId>-<prop>`. */
 export const keyframesName = (projectId: string, nodeId: string, prop: AnimProp): string =>
   `${nodeClassName(projectId, nodeId)}-${prop}`;
+
+/** Id of a node's gradient fill: `primo-<projectId>-<nodeId>-fill`. Ids are page-wide, so they carry the project too. */
+export const fillGradientId = (projectId: string, nodeId: string): string =>
+  `${nodeClassName(projectId, nodeId)}-fill`;
+
+/** Class on an animated stop of a node's gradient fill: `primo-<projectId>-<nodeId>-fill-<index>`. */
+export const fillStopClassName = (projectId: string, nodeId: string, index: number): string =>
+  `${fillGradientId(projectId, nodeId)}-${index}`;

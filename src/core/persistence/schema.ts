@@ -9,9 +9,10 @@
  */
 import { z } from "zod";
 import { ANIM_PROPS } from "../animation/types";
-import { isSafeColor } from "../export/format";
+import { isSafeColor, isSafeStopColor } from "../export/format";
 import { isCssSafeId } from "../model/ids";
 import { clampName, NAME_MAX as MODEL_NAME_MAX } from "../model/defaults";
+import { isGradient, MAX_STOPS, SPREADS, stopsProblem, type Paint } from "../model/paint";
 import { ARTBOARD_MAX, ARTBOARD_MIN, GRID_MAX, GRID_MIN } from "../model/settings";
 import type { ShapeRegistry } from "../shapes";
 
@@ -25,6 +26,36 @@ const id = z.string().refine(isCssSafeId, {
 const color = z.string().refine(isSafeColor, { message: "is not a supported color" });
 const name = z.string().max(10_000).transform(clampName);
 const vec = z.strictObject({ x: finite(), y: finite() });
+const unit = () => finite().min(0).max(1);
+const stopColor = z.string().refine(isSafeStopColor, {
+  message: "is not a supported gradient stop color",
+});
+const stopPaint = { color: stopColor, opacity: unit() };
+
+const gradientStops = z
+  .array(z.strictObject({ offset: unit(), ...stopPaint }))
+  .max(MAX_STOPS)
+  .superRefine((stops, ctx) => {
+    const problem = stopsProblem(stops);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
+
+const gradient = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("linear"),
+    angle: finite(),
+    stops: gradientStops,
+    spread: z.enum(SPREADS),
+  }),
+  z.strictObject({
+    kind: z.literal("radial"),
+    center: vec,
+    radius: finite().min(0),
+    focus: vec.optional(),
+    stops: gradientStops,
+    spread: z.enum(SPREADS),
+  }),
+]);
 
 const easing = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -40,7 +71,12 @@ const easing = z.discriminatedUnion("kind", [
 const keyframe = z.strictObject({
   id,
   offset: finite(),
-  value: z.union([finite(), z.string().max(100), vec]),
+  value: z.union([
+    finite(),
+    z.string().max(100),
+    vec,
+    z.array(z.strictObject(stopPaint)).max(MAX_STOPS),
+  ]),
   easing: easing.optional(),
 });
 
@@ -78,7 +114,7 @@ const shapeNode = z.strictObject({
   shape: z.string().max(50),
   geometry: z.unknown(),
   style: z.strictObject({
-    fill: color,
+    fill: z.union([color, gradient]),
     stroke: color,
     strokeWidth: finite().min(0),
     opacity: finite().min(0).max(1),
@@ -87,8 +123,12 @@ const shapeNode = z.strictObject({
 
 const groupNode = z.strictObject({ ...nodeBase, kind: z.literal("group"), children: z.array(id) });
 
-/** Why a keyframe value doesn't fit its property, or null if it does. */
-export function keyframeValueProblem(prop: string, value: unknown): string | null {
+/**
+ * Why a keyframe value doesn't fit its property, or null if it does. A fill
+ * keyframe depends on the shape's `fill`: a color for a solid fill, one
+ * `{color, opacity}` per stop for a gradient.
+ */
+export function keyframeValueProblem(prop: string, value: unknown, fill?: Paint): string | null {
   const isNumber = typeof value === "number" && Number.isFinite(value);
   switch (prop) {
     case "translate":
@@ -96,6 +136,18 @@ export function keyframeValueProblem(prop: string, value: unknown): string | nul
         ? null
         : "translate needs an {x, y} value";
     case "fill":
+      if (fill !== undefined && isGradient(fill)) {
+        const ok = z
+          .array(z.strictObject(stopPaint))
+          .length(fill.stops.length)
+          .safeParse(value).success;
+        return ok
+          ? null
+          : `a gradient fill keyframe needs one color per stop (${fill.stops.length})`;
+      }
+      return typeof value === "string" && isSafeColor(value)
+        ? null
+        : "fill needs a supported color";
     case "stroke":
       return typeof value === "string" && isSafeColor(value)
         ? null
@@ -131,7 +183,8 @@ export function documentSchema(registry: ShapeRegistry) {
       for (const [key, node] of Object.entries(doc.nodes ?? {})) {
         (node?.animation?.tracks ?? []).forEach((track, t) =>
           track?.keyframes?.forEach((kf, k) => {
-            const problem = keyframeValueProblem(track.prop, kf?.value);
+            const fill = node?.kind === "shape" ? node.style?.fill : undefined;
+            const problem = keyframeValueProblem(track.prop, kf?.value, fill as Paint | undefined);
             if (problem) {
               ctx.addIssue({
                 code: "custom",

@@ -15,7 +15,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { documentSchema } from "./schema";
 
 /** The file format version this build writes. */
-export const CURRENT_VERSION = 2;
+export const CURRENT_VERSION = 3;
 
 /**
  * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
@@ -25,7 +25,15 @@ export const CURRENT_VERSION = 2;
  */
 export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>> = {
   1: pathsToSubpaths,
+  2: (document) => document,
 };
+
+/*
+ * v2 → v3 changes nothing: v3 adds gradient fills, and every v2 fill (a
+ * color) is still valid. The version goes up so that older builds refuse a
+ * project with gradients as "made with a newer version" rather than as
+ * damaged.
+ */
 
 /**
  * v1 → v2: a path's `{ points, closed }` (straight segments only) becomes

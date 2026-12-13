@@ -53,6 +53,22 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - Custom shapes can hold curves, several pieces and holes (even-odd fill). The pen draws straight segments for now;
   curves come from project files, and later from combining shapes.
 
+## Gradient fills
+
+- A shape's fill is a solid color by default. The Inspector's **Fill type** switches it to a **Linear** or **Radial**
+  gradient (and back), keeping its colors: a solid color becomes a gradient from that color to a lighter one, and a
+  gradient becomes its first stop's color.
+- The bar shows the gradient's **stops**. Click the bar to add a stop there (and drag it straight away), drag a stop
+  to move it, or focus one and use ← → (Shift for 10%) and **Delete**. The fields below edit the selected stop's color,
+  opacity and position; a gradient has 2 to 16 stops. Two stops at the same position make a hard edge.
+- **Linear:** the **Angle** runs clockwise from left → right (0°; 90° is top to bottom), with presets for the eight
+  directions. The gradient always spans the shape at that true angle, whatever its proportions, corner to corner.
+- **Radial:** **Center**, **Radius** and **Focus** (an off-center highlight) are percentages of the shape's box; the
+  radius is a percentage of its longer side. **Spread** says what's past the last stop: _Pad_ keeps its color,
+  _Reflect_ mirrors the gradient and _Repeat_ starts it again.
+- Gradients turn and scale with the shape, and with its animation.
+- Each change is one undo step. Stroke gradients aren't supported yet.
+
 ## Animating
 
 - Select a layer. The **timeline** shows a row per property it can animate (move, rotate, scale, opacity, and for
@@ -60,6 +76,10 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - Move the playhead by pressing or dragging on the ruler, then press ◆ on a row to add a keyframe there. It holds the
   value the property has at that moment; edit the value, position and easing in the Inspector. Drag a keyframe to move
   it; with it focused, arrow keys nudge it and Delete removes it.
+- A fill keyframe on a gradient holds a color and opacity for each stop, edited stop by stop; the stops' positions,
+  angle and circle don't animate. Adding or removing a stop gives each keyframe a value for it or drops that stop's
+  value. Switching a fill between solid and gradient removes its fill animation, after asking (linear ↔ radial keeps
+  it).
 - The Inspector's **Animation timing** section sets duration, delay, iterations, direction, fill mode and easing
   (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
 - **Space** plays and pauses. The preview runs the same CSS that export writes, in your browser. While editing (any
@@ -91,6 +111,12 @@ its resting pose and never animate. In React, paste the markup into a component 
 
 Class and keyframe names start with `primo-<project id>-`, so exports from different projects can share a page. Use
 _Import as copy_ (below) to give a copy of a project its own names.
+
+Gradient fills go in a `<defs>` at the top of the SVG, with ids that start with `primo-<project id>-` too. Their colors
+are attributes in the SVG, so a drawing with gradients still looks right without the CSS (in an `<img>`, say); the CSS
+only animates their `stop-color` and `stop-opacity`. Gradient ids are shared by the whole page: pasting the same SVG
+twice is fine, but if the first copy is inside an element with `display: none`, some browsers then draw the other
+copies without their gradient.
 
 ## Saving and project files
 
@@ -147,6 +173,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Drag to move; drag a handle to resize (Shift keeps the proportions); drag the rotate handle (Shift steps by 15°).
 - [ ] The Inspector changes position, size, rotation, fill, stroke, stroke width and opacity, and a polygon's sides or a
       star's points.
+- [ ] The Inspector switches a fill between solid, linear and radial. Stops can be added (click the bar), dragged,
+      recolored, faded and removed. A linear gradient follows its angle on a wide shape and on a rotated one; a radial
+      one follows its center, radius and focus, and _Reflect_ and _Repeat_ show rings. Each change undoes in one step.
 - [ ] The pen draws a closed shape and an open line; double-clicking a custom shape edits its points (see
       [Drawing custom shapes](#drawing-custom-shapes)).
 - [ ] Ctrl/⌘+G groups and Ctrl/⌘+Shift+G ungroups. A group moves, scales and rotates as one, and its shapes keep their
@@ -175,6 +204,8 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] ⏮ (and Home) go back to 0 s: paused, the first frame shows and it stays paused; playing, the animation restarts
       from the start and keeps playing. Undo history is unchanged.
 - [ ] An animated group animates its shapes together, on top of their own animations.
+- [ ] A fill keyframe on a gradient changes its stops' colors and opacity in the preview; adding a stop keeps the
+      animation. Switching an animated fill between solid and gradient asks first, then removes the fill animation.
 
 **Exporting and saving**
 
@@ -182,6 +213,8 @@ timeline or export. Start from a new project (_Project → New project_).
       the file name renames both files. Copy and both kinds of download work.
 - [ ] Pasting the exported SVG inline into a plain HTML page with the CSS linked plays the same animation as the
       preview, in every browser. With the system's reduce-motion setting on, it shows the resting pose.
+- [ ] Gradients (linear, radial, animated) look the same in Chrome, Firefox and Safari: the `gradient-*` examples
+      below, with and without CSS. An exported SVG with gradients also looks right in an `<img>`.
 - [ ] The same files work in a fresh React app.
 - [ ] Reloading the page brings the project back. _Export project_, then _New project_, then _Import_ restores it.
 - [ ] `pnpm build`, then serving `out/` with any static file server, runs the same app.

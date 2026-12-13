@@ -13,6 +13,11 @@
  * same origin (the node's center, which is local (0,0)). So animated motion is
  * in screen orientation, centered on the shape, on top of its resting pose.
  * Groups use the same pattern with an inner `<g>` holding their children.
+ *
+ * A gradient fill becomes a `<linearGradient>` or `<radialGradient>` in a
+ * `<defs>` at the top, in the shape's own coordinates (`userSpaceOnUse`), so
+ * it turns and scales with the shape. Its colors are attributes, so the SVG
+ * looks right without the CSS; an animated fill animates the stops' colors.
  */
 import { easingToCss } from "../animation/easing";
 import { timingProblems } from "../animation/timing";
@@ -22,13 +27,28 @@ import {
   type Keyframe,
   type Track,
 } from "../animation/types";
+import type { Rect } from "../geometry/bbox";
 import { isCssSafeId } from "../model/ids";
+import {
+  isGradient,
+  linearEnds,
+  radialCircle,
+  stopsProblem,
+  type Gradient,
+  type StopPaint,
+} from "../model/paint";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Transform } from "../model/types";
 import { shapes, type ShapeRegistry } from "../shapes";
 import { ExportError } from "./errors";
-import { num, safeColor } from "./format";
+import { isSafeStopColor, num, safeColor } from "./format";
 import type { ExportIR, IRAnimation, IRStop, IRTiming, IRTrack, SvgNode } from "./ir";
-import { keyframesName, nodeClassName, rootClassName } from "./names";
+import {
+  fillGradientId,
+  fillStopClassName,
+  keyframesName,
+  nodeClassName,
+  rootClassName,
+} from "./names";
 
 export interface BuildOptions {
   registry?: ShapeRegistry;
@@ -43,6 +63,8 @@ export function buildIR(doc: PrimoDocument, options: BuildOptions = {}): ExportI
   const registry = options.registry ?? shapes;
   const { width, height, background } = doc.artboard;
   const animations: IRAnimation[] = [];
+  /** Gradients, for the `<defs>`. */
+  const paints: SvgNode[] = [];
 
   const children: SvgNode[] = [{ tag: "title", attrs: {}, children: [], text: doc.name }];
   if (background !== null) {
@@ -65,7 +87,7 @@ export function buildIR(doc: PrimoDocument, options: BuildOptions = {}): ExportI
 
     const inner =
       node.kind === "shape"
-        ? shapeElement(node, registry, animation)
+        ? shapeElement(doc.projectId, node, registry, animation, paints, animations)
         : el(
             "g",
             {},
@@ -84,10 +106,14 @@ export function buildIR(doc: PrimoDocument, options: BuildOptions = {}): ExportI
     return el("g", position ? { transform: position } : {}, [inner]);
   };
 
+  const scene: SvgNode[] = [];
   for (const id of doc.root) {
     const child = visit(id);
-    if (child) children.push(child);
+    if (child) scene.push(child);
   }
+  // After the <title>, before anything that uses them.
+  if (paints.length > 0) children.splice(1, 0, el("defs", {}, paints));
+  children.push(...scene);
 
   const svg = el(
     "svg",
@@ -126,9 +152,12 @@ function poseTransform(t: Transform): string | null {
 }
 
 function shapeElement(
+  projectId: string,
   node: ShapeNode,
   registry: ShapeRegistry,
   animation: IRAnimation | null,
+  paints: SvgNode[],
+  animations: IRAnimation[],
 ): SvgNode {
   const def = registry.get(node.shape);
   const parsed = def.schema.safeParse(node.geometry);
@@ -137,7 +166,17 @@ function shapeElement(
   const { tag, attrs } = def.toElement(parsed.data);
   const { style } = node;
   const where = `Node "${node.id}"`;
-  const out: SvgNode["attrs"] = { ...attrs, fill: safeColor(style.fill, `${where} fill`) };
+  let fill: string;
+  if (isGradient(style.fill)) {
+    const id = fillGradientId(projectId, node.id);
+    const stops = stopAnimations(projectId, node, style.fill);
+    paints.push(gradientElement(id, style.fill, def.bounds(parsed.data), stops, where));
+    animations.push(...stops.filter((s): s is IRAnimation => s !== null));
+    fill = `url(#${id})`;
+  } else {
+    fill = safeColor(style.fill, `${where} fill`);
+  }
+  const out: SvgNode["attrs"] = { ...attrs, fill };
   const stroke = safeColor(style.stroke, `${where} stroke`);
   out.stroke = stroke;
   const strokeAnimated = animation?.tracks.some((t) => t.prop === "stroke" || t.prop === "draw");
@@ -145,6 +184,100 @@ function shapeElement(
   if (style.opacity !== 1) out.opacity = style.opacity;
   if (animation?.tracks.some((t) => t.prop === "draw")) out.pathLength = 1;
   return el(tag, out);
+}
+
+/** A gradient fill's element, in the shape's own coordinates (`box` is its bounds). */
+function gradientElement(
+  id: string,
+  gradient: Gradient,
+  box: Rect,
+  animated: readonly (IRAnimation | null)[],
+  where: string,
+): SvgNode {
+  const problem = stopsProblem(gradient.stops);
+  if (problem) throw new ExportError(`${where} fill: ${problem}`);
+  const stops = gradient.stops.map((stop, i) => {
+    if (!(stop.offset >= 0 && stop.offset <= 1) || !(stop.opacity >= 0 && stop.opacity <= 1)) {
+      throw new ExportError(`${where} fill: stop ${i + 1} is out of range`);
+    }
+    const attrs: SvgNode["attrs"] = {
+      ...(animated[i] ? { class: animated[i].className } : {}),
+      offset: stop.offset,
+      "stop-color": stopColor(stop.color, `${where} fill stop ${i + 1}`),
+    };
+    if (stop.opacity !== 1) attrs["stop-opacity"] = stop.opacity;
+    return el("stop", attrs);
+  });
+  const spread: SvgNode["attrs"] =
+    gradient.spread === "pad" ? {} : { spreadMethod: gradient.spread };
+  if (gradient.kind === "linear") {
+    const ends = linearEnds(gradient.angle, box);
+    return el("linearGradient", { id, gradientUnits: "userSpaceOnUse", ...ends, ...spread }, stops);
+  }
+  const { cx, cy, r, fx, fy } = radialCircle(gradient, box);
+  if (!(r >= 0)) throw new ExportError(`${where} fill: the radius can't be negative`);
+  const focus: SvgNode["attrs"] = gradient.focus ? { fx, fy } : {};
+  return el(
+    "radialGradient",
+    { id, gradientUnits: "userSpaceOnUse", cx, cy, r, ...focus, ...spread },
+    stops,
+  );
+}
+
+function stopColor(value: string, where: string): string {
+  if (!isSafeStopColor(value))
+    throw new ExportError(`${where}: "${value}" is not a supported color`);
+  return value.trim();
+}
+
+/**
+ * The animations of a gradient fill's stops, one per stop (null for a stop
+ * the fill track never changes). Each animated stop gets its own class and
+ * `@keyframes` for `stop-color` and `stop-opacity`, with the node's timing.
+ */
+function stopAnimations(
+  projectId: string,
+  node: ShapeNode,
+  gradient: Gradient,
+): (IRAnimation | null)[] {
+  const track = node.animation.tracks.find((t) => t.prop === "fill");
+  if (!track || track.keyframes.length === 0) return gradient.stops.map(() => null);
+  const where = `Node "${node.id}" fill keyframe`;
+  const values = track.keyframes.map((kf): StopPaint[] => {
+    const v = kf.value;
+    if (!Array.isArray(v) || v.length !== gradient.stops.length) {
+      throw new ExportError(`${where}: expected one color per gradient stop`);
+    }
+    return v;
+  });
+  const timing = timingToIR(node.id, node.animation.timing);
+  const offsets = separateOffsets(track.keyframes.map((kf) => kf.offset));
+  const easings = track.keyframes.map((kf) => (kf.easing ? easingToCss(kf.easing) : undefined));
+
+  return gradient.stops.map((stop, i) => {
+    const className = fillStopClassName(projectId, node.id, i);
+    const tracks: IRTrack[] = [];
+    const add = (part: "color" | "opacity", declaration: (v: StopPaint) => [string, string]) => {
+      if (values.every((v) => v[i][part] === stop[part])) return;
+      tracks.push({
+        prop: "fill",
+        name: `${className}-${part}`,
+        stops: values.map((v, k) => ({
+          offset: offsets[k],
+          declarations: [declaration(v[i])],
+          ...(easings[k] ? { easing: easings[k] } : {}),
+        })),
+      });
+    };
+    add("color", (v) => ["stop-color", stopColor(v.color, where)]);
+    add("opacity", (v) => {
+      if (!(v.opacity >= 0 && v.opacity <= 1))
+        throw new ExportError(`${where}: opacity out of range`);
+      return ["stop-opacity", num(v.opacity)];
+    });
+    if (tracks.length === 0) return null;
+    return { nodeId: node.id, target: "stop", className, timing, base: [], tracks };
+  });
 }
 
 function timingToIR(nodeId: string, t: AnimationTiming): IRTiming {
@@ -168,6 +301,8 @@ function buildAnimation(
   const allowed = (track: Track): boolean => {
     if (track.keyframes.length === 0) return false;
     if (node.kind === "group") return GROUP_ANIM_PROPS.includes(track.prop);
+    // A gradient fill animates its stops instead (see `stopAnimations`).
+    if (track.prop === "fill" && isGradient(node.style.fill)) return false;
     if (track.prop === "draw") return registry.get(node.shape).supportsDraw;
     return true;
   };
@@ -189,6 +324,7 @@ function buildAnimation(
 
   return {
     nodeId: node.id,
+    target: "node",
     className: nodeClassName(projectId, node.id),
     timing: timingToIR(node.id, node.animation.timing),
     base: tracks.some((t) => t.prop === "draw") ? [["stroke-dasharray", DRAW_DASHARRAY]] : [],
@@ -226,7 +362,13 @@ function stopFor(nodeId: string, prop: Track["prop"], kf: Keyframe, staticOpacit
   switch (prop) {
     case "translate": {
       const v = kf.value;
-      if (typeof v !== "object" || v === null || !Number.isFinite(v.x) || !Number.isFinite(v.y)) {
+      if (
+        typeof v !== "object" ||
+        v === null ||
+        Array.isArray(v) ||
+        !Number.isFinite(v.x) ||
+        !Number.isFinite(v.y)
+      ) {
         throw new ExportError(`${where}: expected {x, y}`);
       }
       declaration = ["translate", `${num(v.x)}px ${num(v.y)}px`];

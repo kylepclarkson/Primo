@@ -5,12 +5,22 @@ import { updateNode, type NodePatch } from "@/core/model/tree";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
 import { minNodes } from "@/core/geometry/path-data";
 import { shapes } from "@/core/shapes";
+import { isGradient, paintKind, type PaintKind } from "@/core/model/paint";
+import { fillKeyframesLostBy, setFillKind, setGradient } from "@/editor/fill";
 import { setPathClosed } from "@/editor/tools/path-edit";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { KeyframeEditor } from "../timeline/KeyframeEditor";
 import { TimingForm } from "../timeline/TimingForm";
 import { ArtboardSettings } from "./ArtboardSettings";
-import { CheckboxField, ColorField, NumberField, RangeField, Section } from "./fields";
+import {
+  CheckboxField,
+  ColorField,
+  NumberField,
+  RangeField,
+  Section,
+  SegmentedField,
+} from "./fields";
+import { GradientEditor } from "./GradientEditor";
 
 /** Largest shape size the size fields accept. */
 const SIZE_MAX = 10000;
@@ -154,16 +164,59 @@ function ShapeSection({ node }: { node: ShapeNode }) {
   );
 }
 
+const FILL_KINDS: readonly { value: PaintKind; label: string }[] = [
+  { value: "solid", label: "Solid" },
+  { value: "linear", label: "Linear" },
+  { value: "radial", label: "Radial" },
+];
+
 function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
+  const stores = useEditorStores();
   const apply = useApply();
   const ids = nodes.map((n) => n.id);
   const style = nodes[0].style;
   const set = (patch: Partial<Style>) =>
     apply((d) => patchNodes(d, ids, (n) => (n.kind === "shape" ? { style: patch } : null)));
 
+  const setKind = (kind: PaintKind) => {
+    const doc = stores.documents.getState().doc;
+    const lost = fillKeyframesLostBy(doc, ids, kind);
+    if (
+      lost > 0 &&
+      !window.confirm(
+        `Changing the fill type removes the fill animation (${lost} keyframe${lost === 1 ? "" : "s"}). Continue?`,
+      )
+    ) {
+      return;
+    }
+    apply((d) => setFillKind(d, ids, kind));
+    // The selected keyframe may have been one of them.
+    const selected = stores.ui.getState().keyframe;
+    const after = stores.documents.getState().doc;
+    if (
+      selected?.prop === "fill" &&
+      !after.nodes[selected.nodeId]?.animation.tracks.some((t) => t.prop === "fill")
+    ) {
+      stores.ui.getState().selectKeyframe(null);
+    }
+  };
+
   return (
     <Section title={nodes.length > 1 ? `Style (${nodes.length} shapes)` : "Style"}>
-      <ColorField label="Fill" value={style.fill} onChange={(fill) => set({ fill })} />
+      <SegmentedField
+        label="Fill type"
+        value={paintKind(style.fill)}
+        options={FILL_KINDS}
+        onChange={setKind}
+      />
+      {isGradient(style.fill) ? (
+        <GradientEditor
+          gradient={style.fill}
+          onChange={(after, remap) => apply((d) => setGradient(d, ids, after, remap))}
+        />
+      ) : (
+        <ColorField label="Fill" value={style.fill} onChange={(fill) => set({ fill })} />
+      )}
       <ColorField label="Stroke" value={style.stroke} onChange={(stroke) => set({ stroke })} />
       <NumberField
         label="Stroke width"

@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { safeColor } from "@/core/export/format";
+import { isSafeStopColor, safeColor } from "@/core/export/format";
 import { round3 } from "@/core/geometry/num";
 import { useEditorStores } from "@/store/react";
 
@@ -222,20 +222,24 @@ export function swatchValue(color: string): string | null {
 
 /**
  * A color: a swatch that opens the system picker, plus a text box that takes
- * any color export accepts (hex, rgb(), hsl(), a name, or "none").
+ * any color export accepts (hex, rgb(), hsl(), a name, or "none" unless
+ * `allowNone` is false, as for a gradient stop).
  */
 export function ColorField({
   label,
   value,
   onChange,
   disabled = false,
+  allowNone = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  allowNone?: boolean;
 }) {
   const id = useId();
+  const isValid = allowNone ? isValidColor : isSafeStopColor;
   const gesture = useGestureProps();
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
@@ -260,7 +264,7 @@ export function ColorField({
         className={`${inputClass} font-mono text-xs`}
         value={editing ? text : value}
         disabled={disabled}
-        aria-invalid={editing && !isValidColor(text)}
+        aria-invalid={editing && !isValid(text)}
         onFocus={() => {
           setEditing(true);
           setText(value);
@@ -273,7 +277,7 @@ export function ColorField({
         onChange={(e) => {
           setText(e.target.value);
           const next = e.target.value.trim();
-          if (isValidColor(next) && next !== value) onChange(next);
+          if (isValid(next) && next !== value) onChange(next);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -356,5 +360,56 @@ export function SelectField<T extends string>({
         ))}
       </select>
     </Row>
+  );
+}
+
+/**
+ * A short row of mutually exclusive choices, as buttons (a radio group).
+ * Each choice is one undo step.
+ */
+export function SegmentedField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="grid grid-cols-[6rem_1fr] items-center gap-2">
+      <span id={id} className="truncate text-muted">
+        {label}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby={id}
+        className="flex min-w-0 overflow-hidden rounded border border-border"
+      >
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            className={
+              "min-w-0 flex-1 truncate px-1 py-0.5 text-xs not-last:border-r not-last:border-border " +
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent " +
+              (o.value === value
+                ? "bg-accent text-white"
+                : "bg-background text-foreground hover:bg-panel")
+            }
+            onClick={() => {
+              if (o.value !== value) onChange(o.value);
+            }}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

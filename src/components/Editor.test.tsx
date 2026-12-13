@@ -422,6 +422,190 @@ describe("Inspector", () => {
   });
 });
 
+describe("gradient fills in the Inspector", () => {
+  const selected = (doc = withShape(emptyDoc(), "a")) => {
+    const h = setup(doc);
+    act(() => h.stores.ui.getState().select(["a"]));
+    return h;
+  };
+  const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+  const fillOf = (doc: PrimoDocument) => shapeAt(doc, "a").style.fill;
+  const gradientOf = (doc: PrimoDocument) => {
+    const fill = fillOf(doc);
+    if (typeof fill === "string") throw new Error("expected a gradient");
+    return fill;
+  };
+  const kind = (name: string) => screen.getByRole("radio", { name });
+  const handles = () =>
+    within(screen.getByRole("group", { name: "Gradient stops" })).getAllByRole("button");
+  /** The stop bar, laid out 200px wide from x = 0. */
+  const bar = () => {
+    const el = screen.getByRole("group", { name: "Gradient stops" });
+    el.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect;
+    return el;
+  };
+
+  it("switches the fill between solid, linear and radial, one undo step each", () => {
+    const { doc, undoSteps } = selected();
+    expect(kind("Solid").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(kind("Linear"));
+    expect(gradientOf(doc())).toMatchObject({
+      kind: "linear",
+      stops: [{ color: "#6366f1" }, { offset: 1 }],
+    });
+    expect(screen.queryByLabelText("Fill")).toBeNull();
+    expect(handles().map((h) => h.getAttribute("aria-label"))).toEqual([
+      "Stop 1 at 0%",
+      "Stop 2 at 100%",
+    ]);
+    expect(screen.queryByLabelText("Spread")).toBeNull();
+
+    fireEvent.click(kind("Radial"));
+    expect(gradientOf(doc()).kind).toBe("radial");
+    fireEvent.change(field("Spread"), { target: { value: "reflect" } });
+    typeInto(field("Radius"), "25");
+    typeInto(field("Focus X"), "30");
+    expect(gradientOf(doc())).toMatchObject({
+      spread: "reflect",
+      radius: 0.25,
+      focus: { x: 0.3, y: 0.5 },
+    });
+
+    fireEvent.click(kind("Solid"));
+    expect(fillOf(doc())).toBe("#6366f1");
+    expect(field("Fill").value).toBe("#6366f1");
+    expect(undoSteps()).toBe(6);
+  });
+
+  it("adds a stop where the bar is clicked and drags it, as one undo step", () => {
+    const { doc, undoSteps } = selected();
+    fireEvent.click(kind("Linear"));
+    const before = undoSteps();
+    fireEvent.pointerDown(bar(), { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(bar(), { clientX: 150, pointerId: 1 });
+    fireEvent.pointerUp(bar(), { clientX: 150, pointerId: 1 });
+    expect(gradientOf(doc()).stops.map((s) => s.offset)).toEqual([0, 0.75, 1]);
+    expect(undoSteps()).toBe(before + 1);
+    expect(handles()[1].getAttribute("aria-pressed")).toBe("true");
+    expect(field("Stop position").value).toBe("75");
+
+    // Dragging a stop past another keeps them in order, and it stays selected.
+    fireEvent.pointerDown(handles()[1], { button: 0, clientX: 150, pointerId: 1 });
+    fireEvent.pointerMove(bar(), { clientX: 10, pointerId: 1 });
+    fireEvent.pointerUp(bar(), { clientX: 10, pointerId: 1 });
+    expect(gradientOf(doc()).stops.map((s) => s.offset)).toEqual([0, 0.05, 1]);
+    expect(field("Stop position").value).toBe("5");
+    expect(undoSteps()).toBe(before + 2);
+  });
+
+  it("edits the selected stop, and the keyboard moves and removes stops", () => {
+    const { doc, stores } = selected();
+    fireEvent.click(kind("Linear"));
+    fireEvent.click(handles()[1]);
+    typeInto(field("Stop color"), "#00ff00");
+    typeInto(field("Stop color"), "none"); // not a stop color: ignored
+    fireEvent.change(field("Stop opacity"), { target: { value: "0.5" } });
+    expect(gradientOf(doc()).stops[1]).toEqual({ offset: 1, color: "#00ff00", opacity: 0.5 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add stop" }));
+    expect(gradientOf(doc()).stops).toHaveLength(3);
+    const handle = handles()[2];
+    act(() => handle.focus());
+    fireEvent.keyDown(handle, { key: "ArrowLeft", shiftKey: true });
+    expect(gradientOf(doc()).stops.map((s) => s.offset)).toEqual([0, 0.5, 0.9]);
+    // Delete removes the stop, not the shape; never below two stops.
+    fireEvent.keyDown(handles()[2], { key: "Delete" });
+    fireEvent.keyDown(handles()[1], { key: "Delete" });
+    expect(gradientOf(doc()).stops).toHaveLength(2);
+    expect(doc().nodes.a).toBeDefined();
+    expect(screen.getByRole("button", { name: "Remove stop" }).hasAttribute("disabled")).toBe(true);
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(stores.documents.getState().inGesture()).toBe(false);
+  });
+
+  it("sets the angle by number or preset", () => {
+    const { doc } = selected();
+    fireEvent.click(kind("Linear"));
+    typeInto(field("Angle"), "-90");
+    expect(gradientOf(doc())).toMatchObject({ angle: 270 });
+    expect(screen.getByRole("button", { name: "Angle 270°" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Angle 45°" }));
+    expect(gradientOf(doc())).toMatchObject({ angle: 45 });
+  });
+
+  it("asks before a type change removes the fill animation", () => {
+    let start = withShape(emptyDoc(), "a");
+    start = updateNode(start, "a", {
+      animation: {
+        ...start.nodes.a.animation,
+        tracks: [{ prop: "fill", keyframes: [{ id: "k1", offset: 0.5, value: "#ff0000" }] }],
+      },
+    });
+    const { doc, stores } = selected(start);
+    act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "fill", id: "k1" }));
+    const asked: string[] = [];
+    const original = window.confirm;
+    try {
+      window.confirm = (message?: string) => (asked.push(message ?? ""), false);
+      fireEvent.click(kind("Linear"));
+      expect(fillOf(doc())).toBe("#6366f1");
+      window.confirm = (message?: string) => (asked.push(message ?? ""), true);
+      fireEvent.click(kind("Linear"));
+    } finally {
+      window.confirm = original;
+    }
+    expect(asked).toEqual([
+      "Changing the fill type removes the fill animation (1 keyframe). Continue?",
+      "Changing the fill type removes the fill animation (1 keyframe). Continue?",
+    ]);
+    expect(gradientOf(doc()).kind).toBe("linear");
+    expect(doc().nodes.a.animation.tracks).toEqual([]);
+    expect(stores.ui.getState().keyframe).toBeNull();
+  });
+
+  it("a gradient fill keyframe is edited stop by stop", () => {
+    const { doc, stores } = selected();
+    fireEvent.click(kind("Linear"));
+    act(() =>
+      stores.documents.getState().apply((d) =>
+        updateNode(d, "a", {
+          animation: {
+            ...d.nodes.a.animation,
+            tracks: [
+              {
+                prop: "fill",
+                keyframes: [
+                  {
+                    id: "k1",
+                    offset: 1,
+                    value: [
+                      { color: "#000000", opacity: 1 },
+                      { color: "#ffffff", opacity: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "fill", id: "k1" }));
+    typeInto(field("Stop 2"), "#123456");
+    fireEvent.change(field("Stop 1 opacity"), { target: { value: "0.2" } });
+    expect(doc().nodes.a.animation.tracks[0].keyframes[0].value).toEqual([
+      { color: "#000000", opacity: 0.2 },
+      { color: "#123456", opacity: 1 },
+    ]);
+    // Adding a stop gives the keyframe a value for it too.
+    fireEvent.click(screen.getByRole("button", { name: "Add stop" }));
+    expect(doc().nodes.a.animation.tracks[0].keyframes[0].value).toHaveLength(3);
+    expect(screen.getByLabelText("Stop 3")).toBeDefined();
+  });
+});
+
 describe("keyboard shortcuts on focused controls", () => {
   it("arrows and Backspace on the opacity slider don't move or delete the shape", () => {
     const { stores, doc } = setup(withShape(emptyDoc(), "a"));
