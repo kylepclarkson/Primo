@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fromPoints } from "../geometry/bbox";
+import { ClosedSubpathBuilder, KAPPA, type Outline } from "../geometry/path-data";
 import type { Vec2 } from "../geometry/vec";
 
 /** A finite, non-negative length. */
@@ -37,4 +38,31 @@ export function unitCirclePoints(count: number, radiusAt: (i: number) => number 
     const r = radiusAt(i);
     return { x: r * Math.cos(a), y: r * Math.sin(a) };
   });
+}
+
+/** An outline made of one closed subpath, or no outline if the subpath encloses nothing. */
+const single = (b: ClosedSubpathBuilder): Outline | null => {
+  const subpath = b.close();
+  return subpath ? { subpaths: [subpath], fillRule: "nonzero" } : null;
+};
+
+/** The outline of a polygon through `points`. */
+export function pointsOutline(points: readonly Vec2[]): Outline | null {
+  if (points.length === 0) return null;
+  const b = new ClosedSubpathBuilder(points[0]);
+  for (const p of points.slice(1)) b.lineTo(p);
+  return single(b);
+}
+
+/** The outline of an ellipse centered on (0,0): four quarter curves, clockwise from the right. */
+export function ellipseOutline(rx: number, ry: number): Outline | null {
+  const kx = rx * KAPPA;
+  const ky = ry * KAPPA;
+  return single(
+    new ClosedSubpathBuilder({ x: rx, y: 0 })
+      .curveTo({ x: rx, y: ky }, { x: kx, y: ry }, { x: 0, y: ry })
+      .curveTo({ x: -kx, y: ry }, { x: -rx, y: ky }, { x: -rx, y: 0 })
+      .curveTo({ x: -rx, y: -ky }, { x: -kx, y: -ry }, { x: 0, y: -ry })
+      .curveTo({ x: kx, y: -ry }, { x: rx, y: -ky }, { x: rx, y: 0 }),
+  );
 }

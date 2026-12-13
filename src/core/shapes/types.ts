@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { Rect } from "../geometry/bbox";
-import type { Subpath } from "../geometry/path-data";
+import type { Outline, Subpath } from "../geometry/path-data";
 import type { Vec2 } from "../geometry/vec";
 import type { Style } from "../model/types";
 
@@ -124,6 +124,14 @@ export interface ShapeDefinition<G> {
   /** Geometry with the given local size, keeping strokes crisp (no scaling). */
   resize(g: G, width: number, height: number): G;
   toElement(g: G): SvgElement;
+  /**
+   * The area as closed subpaths, in the same local frame as `toElement`, for
+   * combining shapes (union, subtract…). `filled` says whether the shape has
+   * a fill, for shapes whose area depends on it (a browser fills an open
+   * piece of a path as if it were closed). Omitted, or null, for shapes with
+   * no area (a line, a path with no closed piece and no fill).
+   */
+  outline?(g: G, filled: boolean): Outline | null;
   /** Whether the draw-on animation applies. */
   supportsDraw: boolean;
   /** Style overrides for newly created shapes (e.g. no fill for a line or an open path). */

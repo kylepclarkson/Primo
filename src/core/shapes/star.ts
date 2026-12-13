@@ -2,7 +2,7 @@ import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
 import { formatPoints } from "../geometry/num";
 import type { Vec2 } from "../geometry/vec";
-import { dragSize, fitToBox, length, unitCirclePoints } from "./common";
+import { dragSize, fitToBox, length, pointsOutline, unitCirclePoints } from "./common";
 import { defineShape } from "./types";
 
 /** A star stretched to fill its `width × height` box. */
@@ -42,6 +42,7 @@ export const star = defineShape<StarGeometry>({
   bounds: (g) => centeredRect(g.width, g.height),
   resize: (g, width, height) => ({ ...g, width, height }),
   toElement: (g) => ({ tag: "polygon", attrs: { points: formatPoints(starPoints(g)) } }),
+  outline: (g) => pointsOutline(starPoints(g)),
   supportsDraw: true,
   params: [
     { key: "points", label: "Points", min: MIN_POINTS, max: MAX_POINTS, step: 1, integer: true },

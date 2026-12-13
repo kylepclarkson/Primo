@@ -38,16 +38,17 @@ Collaboration, SVG import, JS/SMIL animation, auth/cloud, geometry morphing, E2E
 
 ## 2. Stack and dependencies
 
-| Package                                                                                                                        | Purpose                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `next@16`, `react@19`, `react-dom@19`, `typescript`, `tailwindcss@4`                                                           | Fixed stack. App Router, `src/` dir, `output: 'export'`.                                |
-| `zustand`                                                                                                                      | App state; selector subscriptions keep pointer-move re-renders narrow.                  |
-| `zundo`                                                                                                                        | Undo/redo middleware for zustand (tracks only the document; gestures coalesced).        |
-| `immer`                                                                                                                        | Ergonomic nested document updates, structural sharing.                                  |
-| `nanoid`                                                                                                                       | IDs from a CSS-safe alphabet (`a-z0-9`), so they are valid in class and keyframe names. |
-| `zod`                                                                                                                          | Validates imported/stored project JSON; shape geometry schemas live with each shape.    |
-| dev: `vitest`, `@vitejs/plugin-react`, `vite-tsconfig-paths`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` | Tests. Default env `node`; component tests opt into jsdom per file.                     |
-| dev: `eslint` (`eslint-config-next`), `prettier`                                                                               | Hygiene; an ESLint `no-restricted-imports` rule keeps `src/core` free of React/DOM.     |
+| Package                                                                                                                        | Purpose                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next@16`, `react@19`, `react-dom@19`, `typescript`, `tailwindcss@4`                                                           | Fixed stack. App Router, `src/` dir, `output: 'export'`.                                                                                        |
+| `zustand`                                                                                                                      | App state; selector subscriptions keep pointer-move re-renders narrow.                                                                          |
+| `zundo`                                                                                                                        | Undo/redo middleware for zustand (tracks only the document; gestures coalesced).                                                                |
+| `immer`                                                                                                                        | Ergonomic nested document updates, structural sharing.                                                                                          |
+| `nanoid`                                                                                                                       | IDs from a CSS-safe alphabet (`a-z0-9`), so they are valid in class and keyframe names.                                                         |
+| `zod`                                                                                                                          | Validates imported/stored project JSON; shape geometry schemas live with each shape.                                                            |
+| `@velipso/polybool`                                                                                                            | Polygon clipping for Combine (issue #5), on straight lines only (its curve mode is unreliable); `core/geometry/boolean.ts` restores the curves. |
+| dev: `vitest`, `@vitejs/plugin-react`, `vite-tsconfig-paths`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` | Tests. Default env `node`; component tests opt into jsdom per file.                                                                             |
+| dev: `eslint` (`eslint-config-next`), `prettier`                                                                               | Hygiene; an ESLint `no-restricted-imports` rule keeps `src/core` free of React/DOM.                                                             |
 
 Not used: Radix/UI kits (native inputs for P0), canvas/SVG libraries, animation libraries, hotkey or DnD libraries.
 
@@ -732,8 +733,8 @@ switching between edit and preview mode.
 **Scope:** the pen tool and vertex editing for `path` shapes.
 
 Design the `path` geometry to support cubic Bézier segments, several subpaths (separate pieces and holes) and a fill
-rule from the start, even if the pen tool draws one straight-edged subpath at first. Combining shapes (issue #5, after
-M9) needs all three, and settling the format here means it changes once.
+rule from the start, even if the pen tool draws one straight-edged subpath at first. Combining shapes (issue #5, built
+after M9) needs all three, and settling the format here means it changes once.
 
 **Completion criteria**
 
@@ -1012,6 +1013,30 @@ M9) needs all three, and settling the format here means it changes once.
       `actions/checkout@v7` reads the repository's object format and runs `git init --object-format=sha256`, so the
       SHA-256 repository needs no workaround (first run green on the push of `ba19e58`); Node comes from `.nvmrc` and pnpm from `packageManager`.
     - **Issue #3** (serve the examples from the app instead of `pnpm examples`) is left for after M9.
+
+16. **Combining shapes (issue #5, after M9):**
+    - **Destructive.** Union, subtract, intersect and exclude replace the shapes with one `path` (fill rule `evenodd`),
+      so no format change was needed. The shapes' parameters and animations are dropped; the command asks first when
+      an animation (or an animated group left empty) would be lost, like ungroup, and when a piece would move into or
+      out of an animated group (shapes from different groups). Non-destructive compound shapes are left for later.
+    - **Placement and style.** The result goes in the topmost shape's place (its group, at its slot), centered with
+      `centeredPath`, and takes the bottom shape's style for every operation (for subtract it is the shape that
+      remains). Subtract is the bottom shape minus all the others. A selected group adds its visible, unlocked shapes
+      (a shape selected directly always counts); groups left empty are removed, except the one receiving the result.
+    - **Only areas.** Shapes give their area through an optional `outline(geometry, filled)` in the shape definition
+      (closed subpaths, curves allowed). Lines have none. A path's closed pieces count, and with a fill so do its
+      open ones, closed by a straight line as the browser fills them. Stroke width is ignored. An empty result (e.g.
+      intersecting shapes that don't overlap), or an error from the clipping library, changes nothing and shows a
+      notice.
+    - **Engine (`core/geometry/boolean.ts`).** `@velipso/polybool` clips straight lines only: its curve mode got about
+      3% of random overlaps silently wrong in testing. Curves are flattened (0.01 unit tolerance), every flat edge
+      remembers its source curve and parameter, and runs of result edges along one curve become one cubic again, cut
+      exactly from the source. Only crossing points are approximate. A `nonzero` outline's rings are kept or dropped
+      by winding, judged at a point of each ring that isn't on another ring, which is exact unless rings cross each
+      other or themselves.
+    - **Space.** Outlines are mapped into the receiving group's space with each shape's world matrix, which keeps
+      Bézier curves exact under any affine transform. A receiving group scaled to 0 can't be mapped back, so the
+      command shows an error notice instead.
 
 ### Open
 

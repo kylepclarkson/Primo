@@ -235,6 +235,100 @@ describe("runAction", () => {
     expect(stores.ui.getState().selection).toEqual(["x", "y"]);
   });
 
+  it("combines the selection into one shape as one undo step, selecting it", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a", "b"]);
+    const never = () => {
+      throw new Error("should not ask");
+    };
+    expect(runAction({ type: "combine", op: "union" }, stores, { confirm: never })).toBe(true);
+    const doc = stores.documents.getState().doc;
+    const [id] = stores.ui.getState().selection;
+    expect(doc.nodes[id]).toMatchObject({ kind: "shape", shape: "path", name: "Union" });
+    expect(doc.root).toEqual([id, "c"]);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+    runAction({ type: "undo" }, stores);
+    expect(stores.documents.getState().doc.root).toEqual(["a", "b", "c"]);
+  });
+
+  it("combine does nothing with fewer than two shapes with an area", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a"]);
+    expect(runAction({ type: "combine", op: "union" }, stores)).toBe(false);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  it("combine asks before dropping animations, and changes nothing if declined", () => {
+    let doc = withShape(withShape(emptyDoc(), "a"), "b", { transform: { x: 10 } });
+    doc = updateNode(doc, "b", {
+      name: "Spinner",
+      animation: {
+        ...doc.nodes.b.animation,
+        tracks: [{ prop: "opacity", keyframes: [{ id: "k0", offset: 0, value: 1 }] }],
+      },
+    });
+    const stores = createEditorStores(doc);
+    stores.ui.getState().select(["a", "b"]);
+    const asked: string[] = [];
+    runAction({ type: "combine", op: "union" }, stores, { confirm: (m) => (asked.push(m), false) });
+    expect(asked).toEqual(['Combining drops the animation on "Spinner". Combine anyway?']);
+    expect(stores.documents.getState().doc).toBe(doc);
+    runAction({ type: "combine", op: "union" }, stores, { confirm: () => true });
+    expect(stores.documents.getState().doc.root).toHaveLength(1);
+  });
+
+  it("combine asks before moving a piece into or out of an animated group", () => {
+    let doc = withShape(emptyDoc(), "a");
+    doc = withGroup(doc, "g");
+    doc = withShape(doc, "b", { parent: "g", transform: { x: 10 } });
+    doc = withShape(doc, "other", { parent: "g", transform: { x: 50 } });
+    doc = updateNode(doc, "g", {
+      name: "Spinner",
+      animation: {
+        ...doc.nodes.g.animation,
+        tracks: [{ prop: "opacity", keyframes: [{ id: "k0", offset: 0, value: 1 }] }],
+      },
+    });
+    const stores = createEditorStores(doc);
+    stores.ui.getState().select(["a", "b"]);
+    const asked: string[] = [];
+    runAction({ type: "combine", op: "union" }, stores, { confirm: (m) => (asked.push(m), false) });
+    expect(asked).toEqual([
+      'The result goes into the topmost shape\'s group, so the animation on "Spinner" will move ' +
+        "different parts of it than before. Combine anyway?",
+    ]);
+    expect(stores.documents.getState().doc).toBe(doc);
+  });
+
+  it("combine leaves the shapes alone and says so when nothing would be left", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a", "c"]);
+    stores.documents
+      .getState()
+      .apply((d) => updateNode(d, "c", { transform: { ...d.nodes.c.transform, x: 500, y: 500 } }));
+    const before = stores.documents.getState().doc;
+    expect(runAction({ type: "combine", op: "intersect" }, stores)).toBe(true);
+    expect(stores.documents.getState().doc).toBe(before);
+    expect(stores.ui.getState().notice?.message).toBe(
+      "Intersect would leave nothing, so the shapes are unchanged.",
+    );
+    expect(stores.ui.getState().selection).toEqual(["a", "c"]);
+  });
+
+  it("combine says why when the shapes are in a group scaled to 0", () => {
+    let doc = withGroup(emptyDoc(), "g", { transform: { scaleX: 0 } });
+    doc = withShape(doc, "a", { parent: "g" });
+    doc = withShape(doc, "b", { parent: "g", transform: { x: 10 } });
+    const stores = createEditorStores(doc);
+    stores.ui.getState().select(["a", "b"]);
+    expect(runAction({ type: "combine", op: "union" }, stores)).toBe(true);
+    expect(stores.documents.getState().doc).toBe(doc);
+    expect(stores.ui.getState().notice).toMatchObject({
+      kind: "error",
+      message: "These shapes are in a group scaled to 0, so they can't be combined.",
+    });
+  });
+
   it("ungroup does nothing without a selected group", () => {
     const stores = setup();
     stores.ui.getState().select(["a"]);

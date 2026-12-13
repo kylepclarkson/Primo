@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
 import { formatPoints } from "../geometry/num";
-import { dragSize, length } from "./common";
+import type { Vec2 } from "../geometry/vec";
+import { dragSize, length, pointsOutline } from "./common";
 import { defineShape } from "./types";
 
 /** An isosceles triangle pointing up, filling its `width × height` box. */
@@ -9,6 +10,12 @@ export interface TriangleGeometry {
   width: number;
   height: number;
 }
+
+const trianglePoints = (g: TriangleGeometry): Vec2[] => [
+  { x: 0, y: -g.height / 2 },
+  { x: g.width / 2, y: g.height / 2 },
+  { x: -g.width / 2, y: g.height / 2 },
+];
 
 export const triangle = defineShape<TriangleGeometry>({
   type: "triangle",
@@ -21,16 +28,8 @@ export const triangle = defineShape<TriangleGeometry>({
   fromDrag: (dx, dy, { shift }) => dragSize(dx, dy, shift),
   bounds: (g) => centeredRect(g.width, g.height),
   resize: (_g, width, height) => ({ width, height }),
-  toElement: (g) => ({
-    tag: "polygon",
-    attrs: {
-      points: formatPoints([
-        { x: 0, y: -g.height / 2 },
-        { x: g.width / 2, y: g.height / 2 },
-        { x: -g.width / 2, y: g.height / 2 },
-      ]),
-    },
-  }),
+  toElement: (g) => ({ tag: "polygon", attrs: { points: formatPoints(trianglePoints(g)) } }),
+  outline: (g) => pointsOutline(trianglePoints(g)),
   supportsDraw: true,
   params: [],
 });

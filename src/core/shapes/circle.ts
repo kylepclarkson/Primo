@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
-import { length } from "./common";
+import { ellipseOutline, length } from "./common";
 import { defineShape } from "./types";
 
 export interface CircleGeometry {
@@ -20,6 +20,7 @@ export const circle = defineShape<CircleGeometry>({
   bounds: (g) => centeredRect(g.r * 2, g.r * 2),
   resize: (_g, width, height) => ({ r: Math.min(width, height) / 2 }),
   toElement: (g) => ({ tag: "circle", attrs: { cx: 0, cy: 0, r: g.r } }),
+  outline: (g) => ellipseOutline(g.r, g.r),
   supportsDraw: true,
   params: [],
 });

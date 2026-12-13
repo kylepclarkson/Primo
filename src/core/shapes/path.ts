@@ -7,13 +7,14 @@ import {
   minNodes,
   segmentAt,
   subpathsBounds,
+  type FillRule,
   type PathNode,
   type Subpath,
 } from "../geometry/path-data";
 import { add, sub, type Vec2 } from "../geometry/vec";
 import { defineShape, type VertexEdit, type VertexRef } from "./types";
 
-export type FillRule = "nonzero" | "evenodd";
+export type { FillRule } from "../geometry/path-data";
 
 /**
  * A custom shape made with the pen tool: one or more subpaths (separate
@@ -170,6 +171,18 @@ export const path = defineShape<PathGeometry>({
       ...(g.fillRule === "evenodd" ? { "fill-rule": "evenodd" } : {}),
     },
   }),
+  // Closed pieces enclose an area. With a fill, so do open ones: a browser
+  // fills them as if a straight line closed them.
+  outline: (g, filled) => {
+    const pieces = g.subpaths.flatMap((s) => {
+      if (s.closed) return [s];
+      if (!filled) return [];
+      const closed = { ...openSubpath(s.nodes), closed: true };
+      const curved = closed.nodes.some((n) => n.in || n.out);
+      return closed.nodes.length >= 3 || curved ? [closed] : [];
+    });
+    return pieces.length > 0 ? { subpaths: pieces, fillRule: g.fillRule } : null;
+  },
   supportsDraw: true,
   // A path with no closed piece is a line, so it has no fill.
   defaultStyle: (g) => (g.subpaths.some((s) => s.closed) ? {} : { fill: "none" }),

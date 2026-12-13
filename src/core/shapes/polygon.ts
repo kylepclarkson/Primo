@@ -2,7 +2,7 @@ import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
 import { formatPoints } from "../geometry/num";
 import type { Vec2 } from "../geometry/vec";
-import { dragSize, fitToBox, length, unitCirclePoints } from "./common";
+import { dragSize, fitToBox, length, pointsOutline, unitCirclePoints } from "./common";
 import { defineShape } from "./types";
 
 /** A regular polygon stretched to fill its `width × height` box. */
@@ -34,6 +34,7 @@ export const polygon = defineShape<PolygonGeometry>({
   bounds: (g) => centeredRect(g.width, g.height),
   resize: (g, width, height) => ({ ...g, width, height }),
   toElement: (g) => ({ tag: "polygon", attrs: { points: formatPoints(polygonPoints(g)) } }),
+  outline: (g) => pointsOutline(polygonPoints(g)),
   supportsDraw: true,
   params: [
     { key: "sides", label: "Sides", min: MIN_SIDES, max: MAX_SIDES, step: 1, integer: true },
