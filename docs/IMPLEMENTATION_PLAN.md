@@ -70,6 +70,7 @@ matters for correctness (model, geometry, export, persistence, presets) is unit-
 src/
   app/
     layout.tsx  page.tsx  globals.css         # page renders <BrowserOnlyEditor/> in <Suspense> (client-only)
+    examples/   page.tsx  no-css/page.tsx      # the export fixture pages, each in an iframe (issue #3)
   core/
     model/
       types.ts        # Document, Node, ShapeNode, GroupNode, Style, Transform
@@ -96,6 +97,8 @@ src/
       build-ir.ts     # Document -> ExportIR (the single lowering step)
       css.ts          # ExportIR -> CSS string
       serialize-svg.ts# ExportIR -> SVG string
+      fixtures.ts     # named example documents (snapshots, examples)
+      fixture-pages.ts# the examples pages, for export:fixtures and /examples
       names.ts        # primo-<projectId>-<nodeId>[-<prop>]
       format.ts       # number rounding (3 dp), escaping, indentation
       emitters/
@@ -126,7 +129,7 @@ src/
     timeline/ Timeline.tsx TrackRow.tsx KeyframeMarker.tsx TimingForm.tsx EasingEditor.tsx PresetMenu.tsx Transport.tsx
     preview/  useAnimationClock.ts
 scripts/
-  export-fixtures.ts  # writes examples/*.svg|.css|.html from test fixtures (manual browser check + repo examples)
+  export-fixtures.ts  # writes examples/*.svg|.css|.html from test fixtures (repo samples; /examples shows the same pages)
 docs/
   IMPLEMENTATION_PLAN.md  ADDING_A_SHAPE.md (M9)
 ```
@@ -473,7 +476,7 @@ interface Emitter {
 | components (jsdom, a few) | SvgNodeView markup equals the serializer, LayersPanel reorder, ExportDialog lists emitters and toggles reduced motion.                                                                                                                                                                         |
 
 `pnpm export:fixtures` writes `examples/*.svg|css|html` from the fixtures for **manual cross-browser checks** in Chrome, Firefox
-and Safari. These are the main remaining risks (see §10), and the examples also serve as samples in the repo.
+and Safari; the app shows the same pages at `/examples`. These are the main remaining risks (see §10), and the examples also serve as samples in the repo.
 
 Scripts: `dev`, `build`, `test`, `test:watch`, `typecheck` (runs `next typegen` first), `lint`, `export:fixtures`.
 
@@ -584,8 +587,7 @@ that inlines each SVG and links its CSS).
 
 **Manual testing (the gate for the rendering strategy)**
 
-Open `examples/index.html` (or, with `pnpm dev` running, http://localhost:3000/examples/index.html after
-`pnpm export:fixtures`) in current Chrome, Firefox and Safari (or WebKit through GNOME Web or Playwright's WebKit if
+Open `examples/index.html` (or, with `pnpm dev` running, http://localhost:3000/examples) in current Chrome, Firefox and Safari (or WebKit through GNOME Web or Playwright's WebKit if
 no Mac is available). Record the results as a browser matrix in the pull request. Check:
 
 - Every example animates.
@@ -1012,7 +1014,7 @@ after M9) needs all three, and settling the format here means it changes once.
     - **CI** (`.github/workflows/ci.yml`) also runs `pnpm format:check`, since the definition of done includes it.
       `actions/checkout@v7` reads the repository's object format and runs `git init --object-format=sha256`, so the
       SHA-256 repository needs no workaround (first run green on the push of `ba19e58`); Node comes from `.nvmrc` and pnpm from `packageManager`.
-    - **Issue #3** (serve the examples from the app instead of `pnpm examples`) is left for after M9.
+    - **Issue #3** (serve the examples from the app instead of `pnpm examples`) is left for after M9; see decision 17.
 
 16. **Combining shapes (issue #5, after M9):**
     - **Destructive.** Union, subtract, intersect and exclude replace the shapes with one `path` (fill rule `evenodd`),
@@ -1037,6 +1039,18 @@ after M9) needs all three, and settling the format here means it changes once.
     - **Space.** Outlines are mapped into the receiving group's space with each shape's world matrix, which keeps
       Bézier curves exact under any affine transform. A receiving group scaled to 0 can't be mapped back, so the
       command shows an error notice instead.
+
+17. **Examples in the app (issue #3, after M9):**
+    - **One server.** `/examples` and `/examples/no-css` show the export fixture pages, so `pnpm dev` serves them and
+      `pnpm examples` with its own server on port 4000 is gone. Nothing is copied into `public/`.
+    - **One page builder.** `core/export/fixture-pages.ts` builds both pages through `exportProject`. The route inlines
+      each stylesheet in a `<style>`; `pnpm export:fixtures` links the `.css` files instead and writes them to
+      `examples/`, which stays committed as the plain-file samples. A test fails when `examples/` is out of date.
+    - **No editor CSS.** Each page is shown in a full-window `iframe` (`srcdoc`), so the app's Tailwind styles can't
+      reach the exported SVG and CSS. Separate root layouts would also do it, but need the experimental
+      `global-not-found` for a 404 page. The iframe's links use `target="_top"`.
+    - **Shipped.** The routes are prerendered into the static build as a public gallery of what Primo exports. They
+      are about 190 KB of HTML and add nothing to the editor's bundle.
 
 ### Open
 

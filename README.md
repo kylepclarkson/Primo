@@ -172,7 +172,7 @@ copies without their gradient.
 
 ```
 src/
-  app/          Next.js shell (a single static page)
+  app/          Next.js shell: the editor page and /examples (the export fixtures)
   components/   React UI
   core/         Pure TypeScript: model, shapes, geometry, export, persistence
 ```
@@ -245,8 +245,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Reloading the page brings the project back. _Export project_, then _New project_, then _Import_ restores it.
 - [ ] `pnpm build`, then serving `out/` with any static file server, runs the same app.
 
-The export fixtures in [`examples/`](examples/) are a quicker cross-browser check of the exported CSS alone: run
-`pnpm examples` and open http://localhost:4000.
+The export fixtures are a quicker cross-browser check of the exported CSS alone: with `pnpm dev` running, open
+http://localhost:3000/examples (also part of the built site). [`examples/`](examples/) holds the same pages as plain
+files.
 
 ## Docs
 
