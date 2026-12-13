@@ -17,6 +17,8 @@ import {
 import { sequentialIds } from "../model/ids";
 import type { Gradient, GradientStop } from "../model/paint";
 import { addNode, group, updateNode } from "../model/tree";
+import type { BooleanOp } from "../geometry/boolean";
+import { combineShapes } from "../model/combine";
 import type { NodeId, PrimoDocument, Style, Transform } from "../model/types";
 import { shapes } from "../shapes";
 
@@ -85,6 +87,14 @@ class Scene {
     };
     const animation = applyPreset(node.animation, getPreset(presetId), target, this.nextKf);
     this.animate(id, { ...animation, timing: { ...animation.timing, ...timing } });
+  }
+
+  /** Replace shapes with one combined outline (see `combineShapes`). */
+  combine(ids: NodeId[], op: BooleanOp): NodeId {
+    const result = combineShapes(this.doc, ids, op, { id: this.nextId() });
+    if (!result) throw new Error(`Combining ${ids.join(", ")} left nothing`);
+    this.doc = result.doc;
+    return result.id;
   }
 
   animate(id: NodeId, animation: Animation): void {
@@ -696,6 +706,52 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
         },
       );
       s.preset(spin, "spin", { duration: 4000 });
+      return s.doc;
+    },
+  },
+  {
+    name: "combined-shapes",
+    title: "Combined shapes: union, subtract, intersect and exclude",
+    checks: [
+      "Left: a keyhole (a circle merged into the top of a tilted rectangle), one shape with one outline: no line where the circle meets the rectangle.",
+      "Second: a ring. The hole in the middle shows the page background, and the ring's inner and outer edges are both outlined. It spins.",
+      "Third: a lens (where two circles overlapped), smooth on both sides and tilted with its group. Its outline draws itself on once, starting from one point; the fill shows from the start.",
+      "Right: two squares overlapping at a corner, with the overlap cut out as a hole.",
+      "Every edge is smooth where it should be curved (no visible corners on the circles).",
+    ],
+    doc: () => {
+      const s = new Scene("combined", "Combined shapes", 560, 200);
+      const style: Partial<Style> = { fill: "#6366f1", stroke: "#1e1b4b", strokeWidth: 2 };
+      const body = s.shape(
+        "rect",
+        { x: 70, y: 120, rotation: -10 },
+        { geometry: { width: 40, height: 80, rx: 0 }, style },
+      );
+      const head = s.shape("circle", { x: 76, y: 70 }, { geometry: { r: 32 }, style });
+      s.combine([body, head], "union");
+
+      const outer = s.shape(
+        "circle",
+        { x: 200, y: 100 },
+        { geometry: { r: 60 }, style: { ...style, fill: "#f59e0b" } },
+      );
+      const inner = s.shape("ellipse", { x: 200, y: 100 }, { geometry: { rx: 30, ry: 20 } });
+      const ring = s.combine([outer, inner], "subtract");
+      s.preset(ring, "spin", { duration: 4000 });
+
+      const a = s.shape("circle", { x: -20, y: 0 }, { geometry: { r: 45 }, style });
+      const b = s.shape("circle", { x: 20, y: 0 }, { geometry: { r: 45 }, style });
+      s.group([a, b], { x: 340, y: 100, rotation: 30 });
+      const lens = s.combine([a, b], "intersect");
+      s.preset(lens, "draw-on");
+
+      const c = s.shape(
+        "rect",
+        { x: 460, y: 85 },
+        { geometry: { width: 70, height: 70, rx: 0 }, style: { ...style, fill: "#14b8a6" } },
+      );
+      const d = s.shape("rect", { x: 490, y: 115 }, { geometry: { width: 70, height: 70, rx: 0 } });
+      s.combine([c, d], "exclude");
       return s.doc;
     },
   },

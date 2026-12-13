@@ -62,6 +62,18 @@ export function splitCubic([p0, p1, p2, p3]: Cubic, t: number): [Cubic, Cubic] {
   ];
 }
 
+/** The part of `c` from parameter `a` to `b` (reversed if `b` < `a`). */
+export function subCubic(c: Cubic, a: number, b: number): Cubic {
+  if (b < a) {
+    const [p0, p1, p2, p3] = subCubic(c, b, a);
+    return [p3, p2, p1, p0];
+  }
+  const tail = a > 0 ? splitCubic(c, a)[1] : c;
+  if (b >= 1) return tail;
+  const t = (b - a) / (1 - a);
+  return splitCubic(tail, t)[0];
+}
+
 const dist2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
 /** The parameter of the point on segment `a`→`b` closest to `p`. */

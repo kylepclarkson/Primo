@@ -1,0 +1,51 @@
+/* Primo export: primo-combined */
+
+.primo-combined-n5 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: primo-combined-n5-rotate;
+  animation-duration: 4000ms;
+  animation-delay: 0ms;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+}
+
+@keyframes primo-combined-n5-rotate {
+  0% {
+    rotate: 0deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+.primo-combined-n9 {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  stroke-dasharray: 1 2;
+  animation-name: primo-combined-n9-draw;
+  animation-duration: 1500ms;
+  animation-delay: 0ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 1;
+  animation-direction: normal;
+  animation-fill-mode: both;
+}
+
+@keyframes primo-combined-n9-draw {
+  0% {
+    stroke-dashoffset: 1.001;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primo-combined-n5,
+  .primo-combined-n9 {
+    animation: none;
+  }
+}

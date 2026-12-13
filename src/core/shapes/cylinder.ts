@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
 import { round3 } from "../geometry/num";
+import { ClosedSubpathBuilder, KAPPA, type Outline } from "../geometry/path-data";
 import { dragSize, length } from "./common";
 import { defineShape } from "./types";
 
@@ -37,6 +38,28 @@ export function cylinderPath(g: CylinderGeometry): string {
   ].join(" ");
 }
 
+/**
+ * The filled silhouette: the top half of the top ellipse, down the right side,
+ * along the front of the bottom ellipse and up the left side. (The back of the
+ * top ellipse lies inside it.)
+ */
+export function cylinderOutline(g: CylinderGeometry): Outline | null {
+  const rx = g.width / 2;
+  const ry = Math.min(g.capHeight, g.height) / 2;
+  const top = -g.height / 2 + ry;
+  const bottom = g.height / 2 - ry;
+  const kx = rx * KAPPA;
+  const ky = ry * KAPPA;
+  const subpath = new ClosedSubpathBuilder({ x: -rx, y: top })
+    .curveTo({ x: -rx, y: top - ky }, { x: -kx, y: top - ry }, { x: 0, y: top - ry })
+    .curveTo({ x: kx, y: top - ry }, { x: rx, y: top - ky }, { x: rx, y: top })
+    .lineTo({ x: rx, y: bottom })
+    .curveTo({ x: rx, y: bottom + ky }, { x: kx, y: bottom + ry }, { x: 0, y: bottom + ry })
+    .curveTo({ x: -kx, y: bottom + ry }, { x: -rx, y: bottom + ky }, { x: -rx, y: bottom })
+    .close();
+  return subpath ? { subpaths: [subpath], fillRule: "nonzero" } : null;
+}
+
 export const cylinder = defineShape<CylinderGeometry>({
   type: "cylinder",
   label: "Cylinder",
@@ -65,6 +88,7 @@ export const cylinder = defineShape<CylinderGeometry>({
         : defaultCap(width, height),
   }),
   toElement: (g) => ({ tag: "path", attrs: { d: cylinderPath(g) } }),
+  outline: cylinderOutline,
   supportsDraw: true,
   params: [{ key: "capHeight", label: "Cap height", min: 0, step: 1 }],
 });

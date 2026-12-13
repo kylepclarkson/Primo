@@ -1,4 +1,11 @@
-import { duplicate, group, removeNodes, shiftZMany, ungroup } from "@/core/model/tree";
+import {
+  animatedGroupsChangedByCombine,
+  animationsLostByCombine,
+  BOOLEAN_LABELS,
+  combinableShapes,
+  combineShapes,
+} from "@/core/model/combine";
+import { duplicate, group, removeNodes, shiftZMany, TreeError, ungroup } from "@/core/model/tree";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { EditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
@@ -21,6 +28,26 @@ export function animatedGroups(doc: PrimoDocument, ids: readonly NodeId[]): Node
     const node = doc.nodes[id];
     return node?.kind === "group" && node.animation.tracks.length > 0;
   });
+}
+
+/**
+ * What to ask before combining, if anything: animations it would drop, and
+ * animated groups whose animation would start or stop applying to a piece.
+ */
+export function combineQuestion(doc: PrimoDocument, ids: readonly NodeId[]): string | null {
+  const names = (list: NodeId[]) => list.map((id) => `"${doc.nodes[id].name}"`).join(", ");
+  const lost = animationsLostByCombine(doc, ids);
+  const changed = animatedGroupsChangedByCombine(doc, ids);
+  if (lost.length === 0 && changed.length === 0) return null;
+  const parts: string[] = [];
+  if (lost.length > 0) parts.push(`Combining drops the animation on ${names(lost)}.`);
+  if (changed.length > 0) {
+    parts.push(
+      `The result goes into the topmost shape's group, so the animation on ${names(changed)} ` +
+        "will move different parts of it than before.",
+    );
+  }
+  return `${parts.join(" ")} Combine anyway?`;
 }
 
 /**
@@ -110,6 +137,35 @@ export function runAction(
       view.select(
         [...selection.filter((id) => !groups.includes(id)), ...freed].filter((id) => id in nodes),
       );
+      return true;
+    }
+    case "combine": {
+      if (combinableShapes(docs.doc, selection).length < 2) return false;
+      const question = combineQuestion(docs.doc, selection);
+      if (question && !(env.confirm ?? defaultConfirm)(question)) return true;
+      let result: ReturnType<typeof combineShapes>;
+      try {
+        result = combineShapes(docs.doc, selection, action.op);
+      } catch (e) {
+        // A group scaled to 0 (a TreeError, with its own message), or the
+        // clipping library failing on unusual geometry.
+        const message =
+          e instanceof TreeError
+            ? e.message
+            : "These shapes couldn't be combined. Try moving or resizing them slightly.";
+        if (!(e instanceof TreeError)) console.error(e);
+        view.setNotice({ kind: "error", message });
+        return true;
+      }
+      if (!result) {
+        view.setNotice({
+          kind: "info",
+          message: `${BOOLEAN_LABELS[action.op]} would leave nothing, so the shapes are unchanged.`,
+        });
+        return true;
+      }
+      docs.apply(() => result.doc);
+      view.select([result.id]);
       return true;
     }
     case "duplicate": {

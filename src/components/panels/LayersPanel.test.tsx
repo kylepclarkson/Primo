@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { updateNode } from "@/core/model/tree";
 import type { PrimoDocument } from "@/core/model/types";
@@ -192,6 +192,63 @@ describe("<LayersPanel />", () => {
     fireEvent.click(button("Ungroup"));
     expect(h.doc().nodes[group]).toBeUndefined();
     expect(h.selection()).toEqual(["a", "b"]);
+  });
+
+  it("the Combine menu replaces the selected shapes with one shape, as one undo step", () => {
+    const { stores, doc, selection, undoSteps } = setup();
+    const combine = screen.getByRole("button", { name: "Combine" });
+    // One shape is not enough.
+    stores.ui.getState().select(["a"]);
+    expect(screen.getByRole("button", { name: "Combine" })).toHaveProperty("disabled", true);
+
+    act(() => stores.ui.getState().select(["a", "b"]));
+    expect(combine).toHaveProperty("disabled", false);
+    fireEvent.click(combine);
+    expect(combine.getAttribute("aria-expanded")).toBe("true");
+    const menu = screen.getByRole("menu", { name: "Combine" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "UnionMerge into one outline",
+      "SubtractCut the others out of the bottom shape",
+      "IntersectKeep only where they all overlap",
+      "ExcludeKeep where an odd number overlap",
+    ]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /^Union/ }));
+
+    expect(screen.queryByRole("menu", { name: "Combine" })).toBeNull();
+    const [id] = selection();
+    expect(doc().nodes[id]).toMatchObject({ shape: "path", name: "Union" });
+    expect(doc().root).toEqual(["g", id]);
+    expect(screen.getByRole("treeitem", { name: "Union" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(undoSteps()).toBe(1);
+  });
+
+  it("the Combine menu closes for good when the selection stops allowing it", () => {
+    const { stores } = setup();
+    act(() => stores.ui.getState().select(["a", "b"]));
+    fireEvent.click(screen.getByRole("button", { name: "Combine" }));
+    expect(screen.getByRole("menu", { name: "Combine" })).toBeTruthy();
+    act(() => stores.ui.getState().select(["a"]));
+    expect(screen.queryByRole("menu", { name: "Combine" })).toBeNull();
+    act(() => stores.ui.getState().select(["a", "b"]));
+    expect(screen.queryByRole("menu", { name: "Combine" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Combine" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("the Combine menu uses the shapes inside a selected group", () => {
+    const { stores, doc } = setup();
+    act(() => stores.ui.getState().select(["g"]));
+    fireEvent.click(screen.getByRole("button", { name: "Combine" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Union/ }));
+    expect(doc().nodes.g).toMatchObject({ children: [expect.any(String)] });
+    expect(doc().nodes.x).toBeUndefined();
   });
 
   it("collapsing a group commits a rename in progress inside it", () => {

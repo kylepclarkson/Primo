@@ -87,21 +87,22 @@ export const arrow = defineShape<ArrowGeometry>({
 
 What each field does:
 
-| Field              | Purpose                                                                                                                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`             | Stored in project files and used in exported markup. Lowercase, unique, and never renamed once released (old project files would stop loading).                                                    |
-| `label`, `icon`    | Shown in the toolbar and the Inspector.                                                                                                                                                            |
-| `schema`           | Validates geometry read from storage and imported files. Use `z.strictObject` so unknown keys are rejected, and `length()` from `common.ts` for sizes.                                             |
-| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `p`, `r`, `o` and `l` are taken) and `defaults` that are merged over `fromDrag`'s result. |
-| `fixedAspect`      | `true` if width and height can't differ (like the circle). The Inspector then shows one Size field.                                                                                                |
-| `example()`        | A typical, valid geometry. The contract tests and the Inspector tests use it.                                                                                                                      |
-| `fromDrag`         | Geometry from a drag of `dx × dy` (signed). With `shift`, constrain it (`dragSize` squares it up).                                                                                                 |
-| `bounds`, `resize` | Local bounding box, and geometry with a given size.                                                                                                                                                |
-| `toElement`        | One SVG element: `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline` or `path`. The helpers in `src/core/geometry/` format numbers (3 decimals) so exports diff cleanly.                    |
-| `supportsDraw`     | Whether the draw-on animation applies. It works on any element with a stroke; set `false` only if it would look wrong.                                                                             |
-| `defaultStyle`     | Optional style for new shapes. The line uses it to start with no fill.                                                                                                                             |
-| `params`           | Extra number fields for the Inspector, each naming a numeric geometry key. Keep `min`, `max` and `step` in line with the schema.                                                                   |
-| `vertices`         | Point-level editing. Only the pen's custom shape has it; leave it out.                                                                                                                             |
+| Field              | Purpose                                                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`             | Stored in project files and used in exported markup. Lowercase, unique, and never renamed once released (old project files would stop loading).                                                                                         |
+| `label`, `icon`    | Shown in the toolbar and the Inspector.                                                                                                                                                                                                 |
+| `schema`           | Validates geometry read from storage and imported files. Use `z.strictObject` so unknown keys are rejected, and `length()` from `common.ts` for sizes.                                                                                  |
+| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `p`, `r`, `o` and `l` are taken) and `defaults` that are merged over `fromDrag`'s result.                                      |
+| `fixedAspect`      | `true` if width and height can't differ (like the circle). The Inspector then shows one Size field.                                                                                                                                     |
+| `example()`        | A typical, valid geometry. The contract tests and the Inspector tests use it.                                                                                                                                                           |
+| `fromDrag`         | Geometry from a drag of `dx × dy` (signed). With `shift`, constrain it (`dragSize` squares it up).                                                                                                                                      |
+| `bounds`, `resize` | Local bounding box, and geometry with a given size.                                                                                                                                                                                     |
+| `toElement`        | One SVG element: `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline` or `path`. The helpers in `src/core/geometry/` format numbers (3 decimals) so exports diff cleanly.                                                         |
+| `outline`          | Optional. The area as closed subpaths (curves allowed) in the same frame as `toElement`, for **Combine**; `filled` says whether the shape has a fill. Leave it out for shapes with no area. The contract tests check it fills `bounds`. |
+| `supportsDraw`     | Whether the draw-on animation applies. It works on any element with a stroke; set `false` only if it would look wrong.                                                                                                                  |
+| `defaultStyle`     | Optional style for new shapes. The line uses it to start with no fill.                                                                                                                                                                  |
+| `params`           | Extra number fields for the Inspector, each naming a numeric geometry key. Keep `min`, `max` and `step` in line with the schema.                                                                                                        |
+| `vertices`         | Point-level editing. Only the pen's custom shape has it; leave it out.                                                                                                                                                                  |
 
 ## 2. Register it
 

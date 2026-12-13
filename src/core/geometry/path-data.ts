@@ -92,3 +92,65 @@ export function segmentPathData(s: Subpath, i: number): string {
     ? `M${xy(from)} C${xy(curve[1])} ${xy(curve[2])} ${xy(to)}`
     : `M${xy(from)} L${xy(to)}`;
 }
+
+export type FillRule = "nonzero" | "evenodd";
+
+/**
+ * The filled area of a shape: closed subpaths and the rule that decides which
+ * overlapping parts are holes. Shapes give theirs in their own local frame.
+ */
+export interface Outline {
+  subpaths: Subpath[];
+  fillRule: FillRule;
+}
+
+/** Control-point ratio for a quarter of a circle as one cubic Bézier curve. */
+export const KAPPA = 0.5522847498307936;
+
+const samePoint = (a: Vec2, b: Vec2) => a.x === b.x && a.y === b.y;
+
+/**
+ * Builds one closed subpath from straight and curved segments. A segment that
+ * ends where it starts (no length, no bulge) is skipped, so callers needn't
+ * special-case sizes of zero.
+ */
+export class ClosedSubpathBuilder {
+  private nodes: PathNode[];
+
+  constructor(start: Vec2) {
+    this.nodes = [{ x: start.x, y: start.y }];
+  }
+
+  private get last(): PathNode {
+    return this.nodes[this.nodes.length - 1];
+  }
+
+  lineTo(p: Vec2): this {
+    if (!samePoint(this.last, p)) this.nodes.push({ x: p.x, y: p.y });
+    return this;
+  }
+
+  curveTo(c1: Vec2, c2: Vec2, p: Vec2): this {
+    const from = this.last;
+    if (samePoint(from, c1) && samePoint(from, c2) && samePoint(from, p)) return this;
+    from.out = { x: c1.x, y: c1.y };
+    this.nodes.push({ x: p.x, y: p.y, in: { x: c2.x, y: c2.y } });
+    return this;
+  }
+
+  /**
+   * The closed subpath, or null if it has too few points to enclose anything.
+   * A last point on top of the first merges into it.
+   */
+  close(): Subpath | null {
+    const nodes = this.nodes.map((n) => ({ ...n }));
+    if (nodes.length > 1 && samePoint(nodes[0], nodes[nodes.length - 1])) {
+      const last = nodes.pop()!;
+      if (last.in) nodes[0].in = last.in;
+    }
+    const curved = nodes.some((n) => n.in || n.out);
+    // Two anchors can still enclose an area if a curve joins them.
+    if (nodes.length < 2 || (nodes.length < minNodes(true) && !curved)) return null;
+    return { nodes, closed: true };
+  }
+}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
+import { ClosedSubpathBuilder, KAPPA, type Outline } from "../geometry/path-data";
 import { dragSize, length } from "./common";
 import { defineShape } from "./types";
 
@@ -8,6 +9,28 @@ export interface RectGeometry {
   height: number;
   /** Corner radius. 0 is a plain rectangle. Clamped to half the shorter side when drawn. */
   rx: number;
+}
+
+/** The corner radius as drawn: at most half the shorter side. */
+const cornerRadius = (g: RectGeometry) => Math.min(g.rx, g.width / 2, g.height / 2);
+
+/** Clockwise from the end of the top-left corner, with a quarter curve at each rounded corner. */
+function rectOutline(g: RectGeometry): Outline | null {
+  const w = g.width / 2;
+  const h = g.height / 2;
+  const r = cornerRadius(g);
+  const k = r * (1 - KAPPA);
+  const subpath = new ClosedSubpathBuilder({ x: -w + r, y: -h })
+    .lineTo({ x: w - r, y: -h })
+    .curveTo({ x: w - k, y: -h }, { x: w, y: -h + k }, { x: w, y: -h + r })
+    .lineTo({ x: w, y: h - r })
+    .curveTo({ x: w, y: h - k }, { x: w - k, y: h }, { x: w - r, y: h })
+    .lineTo({ x: -w + r, y: h })
+    .curveTo({ x: -w + k, y: h }, { x: -w, y: h - k }, { x: -w, y: h - r })
+    .lineTo({ x: -w, y: -h + r })
+    .curveTo({ x: -w, y: -h + k }, { x: -w + k, y: -h }, { x: -w + r, y: -h })
+    .close();
+  return subpath ? { subpaths: [subpath], fillRule: "nonzero" } : null;
 }
 
 export const rect = defineShape<RectGeometry>({
@@ -30,7 +53,7 @@ export const rect = defineShape<RectGeometry>({
   bounds: (g) => centeredRect(g.width, g.height),
   resize: (g, width, height) => ({ ...g, width, height }),
   toElement: (g) => {
-    const rx = Math.min(g.rx, g.width / 2, g.height / 2);
+    const rx = cornerRadius(g);
     return {
       tag: "rect",
       attrs: {
@@ -42,6 +65,7 @@ export const rect = defineShape<RectGeometry>({
       },
     };
   },
+  outline: rectOutline,
   supportsDraw: true,
   params: [{ key: "rx", label: "Corner radius", min: 0, step: 1 }],
 });

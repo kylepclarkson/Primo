@@ -69,6 +69,29 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - Gradients turn and scale with the shape, and with its animation.
 - Each change is one undo step. Stroke gradients aren't supported yet.
 
+## Combining shapes
+
+- Select two or more shapes (or a group: its visible, unlocked shapes count) and open **Combine** in the Layers
+  header:
+  - **Union** merges them into one outline.
+  - **Subtract** cuts all the others out of the bottom one.
+  - **Intersect** keeps only where they all overlap.
+  - **Exclude** keeps where an odd number of them overlap, so overlaps become holes.
+- The result is one custom shape, with holes and separate pieces where needed, in the topmost shape's place and with
+  the bottom shape's style. It can be moved, resized, restyled, animated (including draw-on) and point-edited like any
+  custom shape. Curves stay curves: a circle's edge is still a few smooth segments.
+- Combining is destructive: the shapes' own settings (corner radius, star points…) and their animations are gone,
+  though **Undo** brings them back in one step. If any of them, or a group left empty, was animated, Primo asks first.
+  It also asks when the shapes are in different groups and one is animated: the result goes into the topmost shape's
+  group, so a piece can start or stop following that animation.
+- Only areas count, and stroke width is ignored. Lines are left out, and so are unfilled custom shapes with no closed
+  piece; a filled custom shape's open pieces count as the browser fills them, closed by a straight line. If nothing
+  would be left (shapes that don't overlap, intersected), or the shapes can't be combined, they are left as they were
+  and a notice says why.
+- A custom shape that crosses itself, or whose pieces cross each other (a star drawn in one stroke, say), may combine
+  slightly differently from how the browser fills it; plain shapes with holes are exact. A scaled shape's stroke keeps its width as a number, so it can look thinner or thicker
+  afterwards.
+
 ## Animating
 
 - Select a layer. The **timeline** shows a row per property it can animate (move, rotate, scale, opacity, and for
@@ -176,6 +199,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] The Inspector switches a fill between solid, linear and radial. Stops can be added (click the bar), dragged,
       recolored, faded and removed. A linear gradient follows its angle on a wide shape and on a rotated one; a radial
       one follows its center, radius and focus, and _Reflect_ and _Repeat_ show rings. Each change undoes in one step.
+- [ ] **Combine** in the Layers header: Union, Subtract, Intersect and Exclude on overlapping shapes (including rotated
+      ones and ones in groups) give one shape exactly where the originals were, with holes where expected. It undoes
+      in one step, asks first if an animation would be lost, and says so if nothing would be left.
 - [ ] The pen draws a closed shape and an open line; double-clicking a custom shape edits its points (see
       [Drawing custom shapes](#drawing-custom-shapes)).
 - [ ] Ctrl/⌘+G groups and Ctrl/⌘+Shift+G ungroups. A group moves, scales and rotates as one, and its shapes keep their

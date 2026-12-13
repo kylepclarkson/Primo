@@ -1,3 +1,4 @@
+import type { BooleanOp } from "@/core/geometry/boolean";
 import type { ToolInfo } from "./tools";
 
 /** Something a shortcut can do. */
@@ -15,6 +16,8 @@ export type EditorAction =
   | { type: "group" }
   | { type: "ungroup" }
   | { type: "duplicate" }
+  /** Replace the selected shapes with one outline (see `combineShapes`). */
+  | { type: "combine"; op: BooleanOp }
   /** Move the selection one layer up (+1, paints over more) or down (−1). */
   | { type: "layer"; delta: 1 | -1 }
   | { type: "togglePlay" }

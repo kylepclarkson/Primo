@@ -17,6 +17,7 @@
     "examples": "tsx scripts/export-fixtures.ts && tsx scripts/serve-examples.ts"
   },
   "dependencies": {
+    "@velipso/polybool": "2.0.11",
     "immer": "^11.2.14",
     "nanoid": "^6.0.2",
     "next": "16.5.1",

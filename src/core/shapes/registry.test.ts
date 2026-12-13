@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { shapes } from ".";
 import { createShapeRegistry } from "./registry";
+import { subpathsBounds } from "../geometry/path-data";
+import { path } from "./path";
 import { rect } from "./rect";
 import type { AnyShapeDefinition } from "./types";
 
@@ -123,6 +125,27 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
       }
     });
 
+    it.runIf(def.outline)("outline is closed, valid as a path and fills the shape's bounds", () => {
+      const geometries = [def.example(), def.resize(def.example(), 120, 40)];
+      // Every tool's own defaults too (e.g. the rounded rectangle's corners).
+      if (def.fromDrag) {
+        for (const tool of def.tools) {
+          geometries.push({ ...def.fromDrag(60, 40, { shift: false }), ...tool.defaults });
+        }
+      }
+      for (const g of geometries) {
+        const outline = def.outline!(g, true)!;
+        expect(outline).not.toBeNull();
+        expect(outline.subpaths.every((sp) => sp.closed)).toBe(true);
+        expectValid(path, { subpaths: outline.subpaths, fillRule: outline.fillRule });
+        const want = def.bounds(g);
+        const got = subpathsBounds(outline.subpaths);
+        for (const key of ["x", "y", "width", "height"] as const) {
+          expect(got[key], key).toBeCloseTo(want[key], 9);
+        }
+      }
+    });
+
     it("params refer to numeric geometry fields", () => {
       const example = def.example() as Record<string, unknown>;
       for (const param of def.params) expect(typeof example[param.key], param.key).toBe("number");
@@ -171,5 +194,66 @@ describe("shape registry", () => {
       fromDrag: undefined,
     };
     expect(() => createShapeRegistry([broken as AnyShapeDefinition])).toThrow(/no fromDrag/);
+  });
+});
+
+describe("shape outlines", () => {
+  it("gives shapes with no area no outline: a line, and an unfilled path with no closed piece", () => {
+    expect(shapes.get("line").outline).toBeUndefined();
+    const open = {
+      subpaths: [
+        {
+          nodes: [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+            { x: 20, y: 0 },
+          ],
+          closed: false,
+        },
+      ],
+      fillRule: "nonzero" as const,
+    };
+    expect(path.outline!(open, false)).toBeNull();
+  });
+
+  it("closes a filled path's open pieces with a straight line, as a browser fills them", () => {
+    const open = {
+      nodes: [
+        { x: 0, y: 0, out: { x: 5, y: -5 } },
+        { x: 10, y: 10, in: { x: 8, y: 12 } },
+        { x: 20, y: 0 },
+      ],
+      closed: false,
+    };
+    const outline = path.outline!({ subpaths: [open], fillRule: "nonzero" }, true)!;
+    expect(outline.subpaths).toEqual([{ ...open, closed: true }]);
+    // Two straight points enclose nothing, even filled.
+    const stub = {
+      nodes: [
+        { x: 0, y: 0 },
+        { x: 9, y: 9 },
+      ],
+      closed: false,
+    };
+    expect(path.outline!({ subpaths: [stub], fillRule: "nonzero" }, true)).toBeNull();
+  });
+
+  it("keeps only an unfilled path's closed pieces, with its fill rule", () => {
+    const g = path.example();
+    const open = { nodes: g.subpaths[0].nodes, closed: false };
+    const outline = path.outline!(
+      { ...g, subpaths: [open, ...g.subpaths], fillRule: "evenodd" },
+      false,
+    )!;
+    expect(outline.subpaths).toEqual(g.subpaths);
+    expect(outline.fillRule).toBe("evenodd");
+  });
+
+  it("gives a rectangle with no size no outline, and a fully rounded one curved ends", () => {
+    expect(rect.outline!({ width: 0, height: 0, rx: 0 }, true)).toBeNull();
+    const pill = rect.outline!({ width: 100, height: 20, rx: 50 }, true)!;
+    // The corner radius is capped at 10, so each end is two quarter curves.
+    expect(pill.subpaths[0].nodes.filter((n) => n.out)).toHaveLength(4);
+    expect(subpathsBounds(pill.subpaths)).toEqual({ x: -50, y: -10, width: 100, height: 20 });
   });
 });

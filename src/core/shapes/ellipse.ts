@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { centeredRect } from "../geometry/bbox";
-import { dragSize, length } from "./common";
+import { dragSize, ellipseOutline, length } from "./common";
 import { defineShape } from "./types";
 
 export interface EllipseGeometry {
@@ -23,6 +23,7 @@ export const ellipse = defineShape<EllipseGeometry>({
   bounds: (g) => centeredRect(g.rx * 2, g.ry * 2),
   resize: (_g, width, height) => ({ rx: width / 2, ry: height / 2 }),
   toElement: (g) => ({ tag: "ellipse", attrs: { cx: 0, cy: 0, rx: g.rx, ry: g.ry } }),
+  outline: (g) => ellipseOutline(g.rx, g.ry),
   supportsDraw: true,
   params: [],
 });

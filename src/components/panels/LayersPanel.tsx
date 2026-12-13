@@ -1,6 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+  type RefObject,
+} from "react";
+import { BOOLEAN_OPS, type BooleanOp } from "@/core/geometry/boolean";
+import { BOOLEAN_LABELS, canCombine } from "@/core/model/combine";
 import { isAncestorOf, placementOf } from "@/core/model/selectors";
 import { moveNode, updateNode } from "@/core/model/tree";
 import type { NodeId, SceneNode } from "@/core/model/types";
@@ -8,6 +18,7 @@ import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
 import { dropPlacement, dropZone, layerRows, type DropZone, type LayerRow } from "@/editor/layers";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { menuItemClass, menuPopupClass, useDismiss } from "../ui/menu";
 import { PanelToggle } from "../ui/PanelResizer";
 
 /** Longest layer name accepted when renaming. */
@@ -25,6 +36,7 @@ const ICONS = {
   down: "M12 5v14M6 13l6 6 6-6",
   group: "M4 4h6v6H4zM14 14h6v6h-6zM3 3h18v18H3z",
   ungroup: "M4 4h6v6H4zM14 14h6v6h-6z",
+  combine: "M4 4h10v6h6v10H10v-6H4z",
   duplicate: "M8 8h12v12H8zM4 16V4h12",
   delete: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
 };
@@ -71,6 +83,7 @@ export function LayersPanel() {
   const apply = stores.documents.getState().apply;
   const hasSelection = selection.length > 0;
   const hasGroup = selection.some((id) => doc.nodes[id]?.kind === "group");
+  const combinable = useMemo(() => canCombine(doc, selection), [doc, selection]);
 
   const select = (e: MouseEvent, id: NodeId) => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -178,6 +191,7 @@ export function LayersPanel() {
           disabled={!hasGroup}
           onClick={() => run({ type: "ungroup" })}
         />
+        <CombineMenu disabled={!combinable} onPick={(op) => run({ type: "combine", op })} />
         <HeaderButton
           label="Duplicate"
           icon={ICONS.duplicate}
@@ -246,6 +260,61 @@ function HeaderButton(props: {
     >
       <Icon d={props.icon} />
     </button>
+  );
+}
+
+/** What each operation does, shown under its name in the Combine menu. */
+const COMBINE_HINTS: Record<BooleanOp, string> = {
+  union: "Merge into one outline",
+  subtract: "Cut the others out of the bottom shape",
+  intersect: "Keep only where they all overlap",
+  exclude: "Keep where an odd number overlap",
+};
+
+/** The Combine menu: replaces the selected shapes with one outline. */
+function CombineMenu({ disabled, onPick }: { disabled: boolean; onPick: (op: BooleanOp) => void }) {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  // Close for good once disabled, so it can't pop back when it's enabled again.
+  if (disabled && open) setOpen(false);
+  useDismiss(open, container, close);
+  return (
+    <div ref={container} className="relative">
+      <button
+        type="button"
+        className={iconButton}
+        aria-label="Combine"
+        title="Combine shapes"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onMouseDown={keepFocus}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon d={ICONS.combine} />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Combine" className={`${menuPopupClass} top-full left-0 mt-1`}>
+          {BOOLEAN_OPS.map((op) => (
+            <button
+              key={op}
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onMouseDown={keepFocus}
+              onClick={() => {
+                setOpen(false);
+                onPick(op);
+              }}
+            >
+              {BOOLEAN_LABELS[op]}
+              <span className="block text-xs text-muted">{COMBINE_HINTS[op]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
