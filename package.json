@@ -13,8 +13,7 @@
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "test:coverage": "vitest run --coverage",
-    "export:fixtures": "tsx scripts/export-fixtures.ts",
-    "examples": "tsx scripts/export-fixtures.ts && tsx scripts/serve-examples.ts"
+    "export:fixtures": "tsx scripts/export-fixtures.ts"
   },
   "dependencies": {
     "@velipso/polybool": "2.0.11",

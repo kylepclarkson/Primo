@@ -30,7 +30,6 @@ GUIs don't support SHA-256 repositories yet.
 | `pnpm format` / `format:check`  | Format with Prettier, or only check the formatting.                                            |
 | `pnpm check`                    | Typecheck, lint and test.                                                                      |
 | `pnpm export:fixtures`          | Write the export fixtures to `examples/` for checking in real browsers.                        |
-| `pnpm examples`                 | Write the fixtures and serve `examples/` at http://localhost:4000.                             |
 
 ## How the code is organized
 
@@ -85,8 +84,8 @@ and shape path data (`src/core/shapes/__snapshots__/`). Any change to them chang
   check the reason against the diff.
 - An unexpected snapshot change is a bug until shown otherwise. Fix the code, not the snapshot.
 - When export output changes, run `pnpm export:fixtures` and commit the updated `examples/` too, so the plain-file
-  samples match. If the change could look different between browsers, check `examples/index.html` in Chrome, Firefox
-  and Safari.
+  samples match (a test fails until they do). If the change could look different between browsers, open
+  http://localhost:3000/examples with `pnpm dev` running (or `examples/index.html`) in Chrome, Firefox and Safari.
 - A new shape or fixture adds new snapshots. Read them before committing, as you would a change.
 
 ## Pull requests
