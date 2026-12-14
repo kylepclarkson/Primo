@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import type { SVGProps } from "react";
 import { apply } from "@/core/geometry/matrix";
 import {
   formatPathData,
@@ -28,7 +28,42 @@ const line = {
 
 const noPointer = { pointerEvents: "none" } as const;
 
-/** The pen tool's path so far: its points, and a dashed segment following the pointer. */
+/** A curve handle: a thin line from its anchor, and a dot at its end. */
+function HandleMark({
+  from,
+  at,
+  zoom,
+  ...dot
+}: { from: Vec2; at: Vec2; zoom: number } & Omit<SVGProps<SVGCircleElement>, "from">) {
+  return (
+    <>
+      <line
+        x1={from.x}
+        y1={from.y}
+        x2={at.x}
+        y2={at.y}
+        {...line}
+        strokeWidth={1}
+        style={noPointer}
+      />
+      <circle
+        cx={at.x}
+        cy={at.y}
+        r={HANDLE_RADIUS / zoom}
+        fill="white"
+        stroke="var(--accent)"
+        strokeWidth={1}
+        vectorEffect="non-scaling-stroke"
+        {...dot}
+      />
+    </>
+  );
+}
+
+/**
+ * The pen tool's path so far: its points, the handles of the newest one, and
+ * a dashed segment (curved, if the newest point has a handle) following the pointer.
+ */
 export function PenOverlay() {
   const pen = useUi((s) => s.pen);
   const zoom = useUi((s) => s.zoom);
@@ -36,14 +71,23 @@ export function PenOverlay() {
   const { points, cursor, closing } = pen;
   const last = points[points.length - 1];
   const size = POINT_SIZE / zoom;
+  // Closing, the segment ends on the first point, and arrives along its handle.
+  const end = closing && points[0] ? points[0] : cursor && { x: cursor.x, y: cursor.y };
   return (
     <g style={noPointer} data-overlay="pen">
       {points.length > 1 && (
-        <polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} {...line} />
+        <path d={formatPathData([{ nodes: points, closed: false }])} {...line} />
       )}
-      {last && cursor && (
-        <line x1={last.x} y1={last.y} x2={cursor.x} y2={cursor.y} {...line} strokeDasharray="4 3" />
+      {last && end && (
+        <path
+          data-pen-next=""
+          d={segmentPathData({ nodes: [last, end], closed: false }, 0)}
+          {...line}
+          strokeDasharray="4 3"
+        />
       )}
+      {last?.in && <HandleMark from={last} at={last.in} zoom={zoom} />}
+      {last?.out && <HandleMark from={last} at={last.out} zoom={zoom} />}
       {points.map((p, i) => (
         <rect
           key={i}
@@ -92,29 +136,15 @@ export function PathEditOverlay() {
   const isSelected = (s: number, i: number) =>
     edit.vertex?.subpath === s && edit.vertex.index === i;
   const handle = (s: number, i: number, part: "in" | "out", at: Vec2, from: Vec2) => (
-    <Fragment key={part}>
-      <line
-        x1={from.x}
-        y1={from.y}
-        x2={at.x}
-        y2={at.y}
-        {...line}
-        strokeWidth={1}
-        style={noPointer}
-      />
-      <circle
-        data-vertex={`${s}:${i}:${part}`}
-        aria-label={`Curve handle (${part === "in" ? "incoming" : "outgoing"})`}
-        cx={at.x}
-        cy={at.y}
-        r={HANDLE_RADIUS / zoom}
-        fill="white"
-        stroke="var(--accent)"
-        strokeWidth={1}
-        vectorEffect="non-scaling-stroke"
-        style={{ cursor: "move" }}
-      />
-    </Fragment>
+    <HandleMark
+      key={part}
+      from={from}
+      at={at}
+      zoom={zoom}
+      data-vertex={`${s}:${i}:${part}`}
+      aria-label={`Curve handle (${part === "in" ? "incoming" : "outgoing"})`}
+      style={{ cursor: "move" }}
+    />
   );
 
   return (

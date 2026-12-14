@@ -1002,8 +1002,12 @@ after M9) needs all three, and settling the format here means it changes once.
       it ends when the selection changes, the path goes away, or another tool is picked. Tools can take hover moves
       (`onHover`) and plain keys (`onKey`, before the editor's shortcuts), so Delete removes a point while editing,
       never the whole shape. A drag only moves a point once it leaves the click slop, so a click never snaps it.
-    - **The pen draws straight segments for now.** Dragging out curve handles while drawing is a follow-up; existing
-      handles can already be dragged.
+    - **Curves (#29).** Pressing and dragging with the pen pulls handles out of the new point (out follows the
+      pointer, in mirrors it; Alt leaves `in` alone). The pen draft holds `PathNode`s, so handles ride along to
+      `pathFromPoints`, which drops an open path's end handles. In point editing, double-click or Alt+click toggles a
+      point (`VertexAccess.setSmooth`); a handle of a smooth point (`isSmooth`: handles opposite to within about 1°,
+      checked when the drag starts) drags its partner round with it (`move(..., linked)`) unless Alt is held; Alt-drag
+      on a segment calls `bend`, which moves both handles so the grabbed spot follows the pointer. Handles never snap.
 
 15. **Export UI, docs and CI (M9):**
     - **The Export dialog is a plain modal, not `<dialog>`.** jsdom has no `showModal`, and the dialog only needs a

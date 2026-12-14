@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Rect } from "@/core/geometry/bbox";
 import type { Vec2 } from "@/core/geometry/vec";
+import type { PathNode } from "@/core/geometry/path-data";
 import type { AnimProp } from "@/core/animation/types";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { editablePath } from "@/core/model/selectors";
@@ -78,7 +79,8 @@ export interface Draft {
 
 /** The pen tool's path so far, in artboard space. Not in the document until finished. */
 export interface PenDraft {
-  points: Vec2[];
+  /** The points so far, with any curve handles pulled out of them. */
+  points: PathNode[];
   /** The pointer, for the segment that follows it; null before it has moved. */
   cursor: Vec2 | null;
   /** True when a click now would close the path (the pointer is on its first point). */

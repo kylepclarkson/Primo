@@ -80,9 +80,9 @@ function focusedElsewhere(target: EventTarget | null, canvas: Element | null): b
 /** How to use the tools whose clicks aren't obvious, shown over the canvas. */
 const TOOL_HINTS: Record<string, string> = {
   [PEN_TOOL]:
-    "Click to add points. Click the first point or press Enter to close; double-click to end an open line. Esc cancels.",
+    "Click to add a corner, or drag to pull out curve handles (Alt: bend one side only). Click the first point or press Enter to close; double-click to end an open line. Esc cancels.",
   [PATH_EDIT_TOOL]:
-    "Drag a point to move it. Click an edge to add a point; Delete removes the selected one, X cuts the shape there. Drag one end of a line onto the other to close it. Esc or Enter when done.",
+    "Drag a point to move it; double-click it to make it smooth or a corner. Alt-drag a handle to move it alone, or an edge to bend it. Click an edge (without Alt) to add a point; Delete removes the selected one, X cuts the shape there. Drag one end of a line onto the other to close it. Esc or Enter when done.",
 };
 
 /** Classes for a short note over the top of the canvas. */
@@ -155,6 +155,8 @@ export function Canvas() {
   const gesture = useRef<Tool | null>(null);
   /** The node under the last pointer down: a double-click's own target is the captured canvas. */
   const lastHit = useRef<string | null>(null);
+  /** The path point or handle under the last pointer down, for a double-click on it. */
+  const lastVertex = useRef<ToolPointerEvent["vertex"]>(null);
 
   /** The viewport's visible size, which sets the pasteboard around the artboard. */
   const [size, setSize] = useState<ViewportSize>({ width: 0, height: 0 });
@@ -404,6 +406,7 @@ export function Canvas() {
     stores.ui.getState().setMode("edit");
     e.currentTarget.setPointerCapture(e.pointerId);
     lastHit.current = event.hit;
+    lastVertex.current = event.vertex;
     // The active tool may hand the press on (path editing → select).
     gesture.current = pointerDown(tools, event, ctx);
   };
@@ -425,7 +428,14 @@ export function Canvas() {
     const point = svg.current && eventToArtboard(svg.current, e);
     if (!point || gesture.current) return;
     activeTool.onDoubleClick?.(
-      { point, shift: e.shiftKey, alt: e.altKey, hit: lastHit.current, handle: null },
+      {
+        point,
+        shift: e.shiftKey,
+        alt: e.altKey,
+        hit: lastHit.current,
+        handle: null,
+        vertex: lastVertex.current,
+      },
       ctx,
     );
   };

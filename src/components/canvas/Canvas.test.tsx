@@ -348,7 +348,7 @@ describe("<Canvas />", () => {
     pointer("pointerMove", artboard, [150, 250]);
     const pen = artboard.querySelector('[data-overlay="pen"]')!;
     expect(pen.querySelectorAll("rect")).toHaveLength(3);
-    expect(pen.querySelector("line")?.getAttribute("x2")).toBe("150");
+    expect(pen.querySelector("[data-pen-next]")?.getAttribute("d")).toBe("M200 200 L150 250");
     expect(pen.querySelector("[data-closing]")).toBeNull();
     pointer("pointerMove", artboard, [101, 102]);
     expect(artboard.querySelector('[data-overlay="pen"] [data-closing]')).not.toBeNull();
@@ -420,6 +420,19 @@ describe("<Canvas />", () => {
     fireEvent.keyDown(window, { key: "Delete" });
     expect(overlay().querySelectorAll("[data-vertex]")).toHaveLength(3);
     expect("p" in doc().nodes).toBe(true);
+
+    // Double-click the top point: it turns smooth (two handles), then back into a corner.
+    const doubleClickTop = () => {
+      const top = overlay().querySelector('[data-vertex="0:0:anchor"]')!;
+      drag(top, [210, 115], [210, 115]);
+      drag(top, [210, 115], [210, 115]);
+      fireEvent.doubleClick(artboard, at(210, 115));
+    };
+    doubleClickTop();
+    expect(overlay().querySelectorAll('[data-vertex^="0:0:"]')).toHaveLength(3);
+    doubleClickTop();
+    expect(overlay().querySelectorAll('[data-vertex^="0:0:"]')).toHaveLength(1);
+
     fireEvent.keyDown(window, { key: "Escape" });
     expect(stores.ui.getState().tool).toBe(SELECT_TOOL);
     expect(artboard.querySelector('[data-overlay="path-edit"]')).toBeNull();

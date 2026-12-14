@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { apply, fromTransform, shiftOrigin } from "../geometry/matrix";
-import { formatPathData, segmentAt, type Subpath } from "../geometry/path-data";
+import { formatPathData, isSmooth, segmentAt, type Subpath } from "../geometry/path-data";
 import { cubicAt } from "../geometry/bezier";
 import { circle } from "./circle";
 import { cylinder, cylinderPath } from "./cylinder";
@@ -430,6 +430,133 @@ describe("path", () => {
     worldAfter.forEach((p, i) => {
       expect(p.x).toBeCloseTo(worldBefore[i].x, 9);
       expect(p.y).toBeCloseTo(worldBefore[i].y, 9);
+    });
+  });
+
+  describe("curves: smooth points, linked handles and bending", () => {
+    const v = path.vertices!;
+    /** A diamond around (0,0), all corners. */
+    const diamond: PathGeometry = {
+      subpaths: [
+        straight(
+          [
+            [0, -10],
+            [10, 0],
+            [0, 10],
+            [-10, 0],
+          ],
+          true,
+        ),
+      ],
+      fillRule: "nonzero",
+    };
+    const right = { subpath: 0, index: 1 };
+    const third = Math.sqrt(200) / 3;
+
+    it("pathFromPoints keeps handles, dropping those at an open path's ends", () => {
+      const nodes = [
+        { x: 0, y: 0, in: { x: -5, y: 0 }, out: { x: 5, y: 0 } },
+        { x: 20, y: 0, in: { x: 15, y: 5 }, out: { x: 25, y: -5 } },
+      ];
+      const opened = pathFromPoints(nodes, false).geometry.subpaths[0].nodes;
+      expect(opened[0].in).toBeUndefined();
+      expect(opened[1].out).toBeUndefined();
+      expect([opened[0].out!.x - opened[0].x, opened[0].out!.y - opened[0].y]).toEqual([5, 0]);
+      expect([opened[1].in!.x - opened[1].x, opened[1].in!.y - opened[1].y]).toEqual([-5, 5]);
+      const closed = pathFromPoints([...nodes, { x: 10, y: 20 }], true).geometry.subpaths[0];
+      expect(closed.nodes[0].in).toBeDefined();
+      expect(closed.nodes[1].out).toBeDefined();
+    });
+
+    it("a smooth point gets handles across its corner, a third of the way to each neighbour", () => {
+      const smooth = v.setSmooth(diamond, right, true);
+      expect(smooth.shift).toEqual({ x: 0, y: 0 });
+      const n = smooth.geometry.subpaths[0].nodes[1];
+      expect(n.in!.x).toBeCloseTo(10, 9);
+      expect(n.in!.y).toBeCloseTo(-third, 9);
+      expect(n.out!.x).toBeCloseTo(10, 9);
+      expect(n.out!.y).toBeCloseTo(third, 9);
+      expect(isSmooth(n)).toBe(true);
+      expect(path.toElement(smooth.geometry).attrs.d).toContain("C");
+      // Already smooth: unchanged.
+      expect(v.setSmooth(smooth.geometry, right, true).geometry).toBe(smooth.geometry);
+    });
+
+    it("making a smooth point a corner again restores the straight segments", () => {
+      const smooth = v.setSmooth(diamond, right, true).geometry;
+      const corner = v.setSmooth(smooth, right, false);
+      expect(corner.geometry).toEqual(diamond);
+      expect(path.toElement(corner.geometry).attrs.d).toBe(path.toElement(diamond).attrs.d);
+      expect(v.setSmooth(diamond, right, false).geometry).toBe(diamond);
+      expect(v.setSmooth(diamond, { subpath: 0, index: 9 }, true).geometry).toBe(diamond);
+    });
+
+    it("smooths open ends along their one segment, and points with both neighbours the same way", () => {
+      const end = v.setSmooth(open, first, true).geometry.subpaths[0].nodes[0];
+      expect(end.in).toBeUndefined();
+      expect(end.out!.x - end.x).toBeCloseTo(10 / 3, 9);
+      expect(end.out!.y - end.y).toBeCloseTo(0, 9);
+      const back: PathGeometry = {
+        subpaths: [
+          straight(
+            [
+              [0, 0],
+              [10, 0],
+              [0, 0],
+            ],
+            false,
+          ),
+        ],
+        fillRule: "nonzero",
+      };
+      const tip = v.setSmooth(back, right, true).geometry.subpaths[0].nodes[1];
+      expect(isSmooth(tip)).toBe(true);
+    });
+
+    it("a linked handle turns its partner to stay opposite, keeping the partner's length", () => {
+      const smooth = v.setSmooth(diamond, right, true).geometry;
+      const turned = v.move(smooth, right, "out", { x: 15, y: 5 }, true).geometry;
+      const n = turned.subpaths[0].nodes[1];
+      expect(isSmooth(n)).toBe(true);
+      expect(Math.hypot(n.in!.x - n.x, n.in!.y - n.y)).toBeCloseTo(third, 9);
+      expect(n.in!.x - n.x).toBeCloseTo(-third / Math.SQRT2, 9);
+      // Not linked: the other handle stays put.
+      const alone = v.move(smooth, right, "out", { x: 15, y: 5 }).geometry.subpaths[0].nodes[1];
+      expect(alone.in!.x - alone.x).toBeCloseTo(0, 9);
+      expect(isSmooth(alone)).toBe(false);
+    });
+
+    it("bending a segment moves the grabbed spot by the pointer's offset", () => {
+      const wide: PathGeometry = {
+        subpaths: [
+          straight(
+            [
+              [0, 0],
+              [30, 0],
+            ],
+            false,
+          ),
+        ],
+        fillRule: "nonzero",
+      };
+      const bent = v.bend(wide, first, 0.5, { x: 0, y: -6 });
+      const s = bent.geometry.subpaths[0];
+      const mid = cubicAt(segmentAt(s, 0).curve!, 0.5);
+      expect(mid.x + bent.shift.x).toBeCloseTo(15, 9);
+      expect(mid.y + bent.shift.y).toBeCloseTo(-6, 9);
+      expect(s.nodes[0].out!.y - s.nodes[0].y).toBeCloseTo(-8, 9);
+      expect(s.nodes[1].in!.y - s.nodes[1].y).toBeCloseTo(-8, 9);
+      // Grabbed near an end, it bends as if grabbed a fifth of the way along.
+      const near = v.bend(wide, first, 0.01, { x: 0, y: -6 }).geometry.subpaths[0];
+      expect(near.nodes[0].out!.y - near.nodes[0].y).toBeCloseTo(-6 / 0.48, 9);
+      // A smooth end point stays smooth.
+      const smooth = v.setSmooth(diamond, right, true).geometry;
+      for (const index of [0, 1]) {
+        const bentSmooth = v.bend(smooth, { subpath: 0, index }, 0.5, { x: 3, y: 4 }).geometry;
+        expect(isSmooth(bentSmooth.subpaths[0].nodes[1]), `segment ${index}`).toBe(true);
+      }
+      // No segment after an open path's last point.
+      expect(v.bend(wide, { subpath: 0, index: 1 }, 0.5, { x: 0, y: 1 }).geometry).toBe(wide);
     });
   });
 

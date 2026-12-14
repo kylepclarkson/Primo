@@ -3,6 +3,8 @@ import { center } from "../geometry/bbox";
 import { nearestOnCubic, nearestOnLine, splitCubic } from "../geometry/bezier";
 import {
   formatPathData,
+  hasHandles,
+  isSmooth,
   mapSubpaths,
   minNodes,
   segmentAt,
@@ -11,7 +13,7 @@ import {
   type PathNode,
   type Subpath,
 } from "../geometry/path-data";
-import { add, sub, type Vec2 } from "../geometry/vec";
+import { add, distance, length, scale, sub, type Vec2 } from "../geometry/vec";
 import { defineShape, type VertexEdit, type VertexRef } from "./types";
 
 export type { FillRule } from "../geometry/path-data";
@@ -55,9 +57,12 @@ export function centeredPath(
   return { geometry: { subpaths: mapSubpaths(subpaths, (p) => sub(p, c)), fillRule }, center: c };
 }
 
-/** A path through `points` (straight segments), centered on (0,0). */
-export const pathFromPoints = (points: readonly Vec2[], closed: boolean) =>
-  centeredPath([{ nodes: points.map((p) => ({ x: p.x, y: p.y })), closed }]);
+/**
+ * A path through `points` (with their curve handles, if any), centered on
+ * (0,0). An open path drops the handles at its ends that belong to no segment.
+ */
+export const pathFromPoints = (points: readonly PathNode[], closed: boolean) =>
+  centeredPath([closed ? { nodes: [...points], closed } : openSubpath(points)]);
 
 /** Re-center edited subpaths; `shift` is how far the center moved. */
 function recentered(g: PathGeometry, subpaths: readonly Subpath[]): VertexEdit<PathGeometry> {
@@ -100,6 +105,48 @@ function openSubpath(nodes: readonly PathNode[]): Subpath {
   out[out.length - 1] = withoutHandle(out[out.length - 1], "out");
   return { nodes: out, closed: false };
 }
+
+/** `v` scaled to length 1, or null if it has no length. */
+function unit(v: Vec2): Vec2 | null {
+  const l = length(v);
+  return l === 0 ? null : scale(v, 1 / l);
+}
+
+/**
+ * `n` with handle `part` at `p`. With `linked`, its other handle (if any)
+ * turns to stay opposite, keeping its length.
+ */
+function withHandle(n: PathNode, part: "in" | "out", p: Vec2, linked: boolean): PathNode {
+  const moved: PathNode = { ...n, [part]: { x: p.x, y: p.y } };
+  const other = part === "in" ? "out" : "in";
+  const away = unit(sub(n, p));
+  const held = n[other];
+  if (linked && held && away) moved[other] = add(n, scale(away, distance(held, n)));
+  return moved;
+}
+
+/** See `VertexAccess.setSmooth`: anchor `i` of `s` with smooth handles, or null if it has no neighbour to point along. */
+function smoothNode(s: Subpath, i: number): PathNode | null {
+  const n = s.nodes[i];
+  const count = s.nodes.length;
+  const prev = s.closed || i > 0 ? s.nodes[(i - 1 + count) % count] : null;
+  const next = s.closed || i < count - 1 ? s.nodes[(i + 1) % count] : null;
+  const toPrev = prev && unit(sub(prev, n));
+  const toNext = next && unit(sub(next, n));
+  // Across the corner: square to the line that halves the angle at the anchor.
+  // With both neighbours the same way, that line has no direction, so take the normal.
+  let dir: Vec2 | null;
+  if (toPrev && toNext) dir = unit(sub(toNext, toPrev)) ?? { x: -toNext.y, y: toNext.x };
+  else dir = toNext ?? (toPrev && scale(toPrev, -1));
+  if (!dir) return null;
+  const out: PathNode = { x: n.x, y: n.y };
+  if (next && toNext) out.out = add(n, scale(dir, distance(next, n) / 3));
+  if (prev && toPrev) out.in = sub(n, scale(dir, distance(prev, n) / 3));
+  return out;
+}
+
+/** Where along a segment a bend acts from, at most: nearer an end, its handles would shoot off. */
+const BEND_RANGE = [0.2, 0.8] as const;
 
 /** True if two points are (to rounding) the same. */
 const sameSpot = (a: Vec2, b: Vec2) => Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9;
@@ -190,7 +237,7 @@ export const path = defineShape<PathGeometry>({
   vertices: {
     subpaths: (g) => g.subpaths,
 
-    move(g, ref, part, p) {
+    move(g, ref, part, p, linked = false) {
       if (!exists(g, ref)) return unchanged(g);
       return recentered(
         g,
@@ -198,7 +245,7 @@ export const path = defineShape<PathGeometry>({
           ...s,
           nodes: s.nodes.map((n, j) => {
             if (j !== ref.index) return n;
-            if (part !== "anchor") return { ...n, [part]: { x: p.x, y: p.y } };
+            if (part !== "anchor") return withHandle(n, part, p, linked);
             // The handles travel with their anchor.
             const d = sub(p, n);
             const moved: PathNode = { x: p.x, y: p.y };
@@ -239,6 +286,41 @@ export const path = defineShape<PathGeometry>({
         added = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
       }
       nodes.splice(ref.index + 1, 0, added);
+      return recentered(
+        g,
+        withSubpath(g, ref.subpath, () => ({ ...s, nodes })),
+      );
+    },
+
+    setSmooth(g, ref, smooth) {
+      if (!exists(g, ref)) return unchanged(g);
+      const s = g.subpaths[ref.subpath];
+      const n = s.nodes[ref.index];
+      if (hasHandles(n) === smooth) return unchanged(g);
+      const changed = smooth ? smoothNode(s, ref.index) : { x: n.x, y: n.y };
+      if (!changed) return unchanged(g);
+      return recentered(
+        g,
+        withSubpath(g, ref.subpath, () => ({
+          ...s,
+          nodes: s.nodes.map((m, j) => (j === ref.index ? changed : m)),
+        })),
+      );
+    },
+
+    bend(g, ref, t, d) {
+      if (!exists(g, ref)) return unchanged(g);
+      const s = g.subpaths[ref.subpath];
+      if (!s.closed && ref.index === s.nodes.length - 1) return unchanged(g);
+      // Moving both handles by `m` moves the point at `t` by 3t(1-t)·m.
+      const at = Math.min(Math.max(t, BEND_RANGE[0]), BEND_RANGE[1]);
+      const m = scale(d, 1 / (3 * at * (1 - at)));
+      const next = (ref.index + 1) % s.nodes.length;
+      const { from, to } = segmentAt(s, ref.index);
+      const nodes = [...s.nodes];
+      // A smooth end stays smooth: its other handle turns with the moved one.
+      nodes[ref.index] = withHandle(from, "out", add(from.out ?? from, m), isSmooth(from));
+      nodes[next] = withHandle(to, "in", add(to.in ?? to, m), isSmooth(to));
       return recentered(
         g,
         withSubpath(g, ref.subpath, () => ({ ...s, nodes })),

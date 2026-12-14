@@ -1,7 +1,7 @@
 import { fromPoints, union, type Rect } from "./bbox";
 import { cubicBounds, type Cubic } from "./bezier";
 import { round3 } from "./num";
-import type { Vec2 } from "./vec";
+import { length, sub, type Vec2 } from "./vec";
 
 /**
  * One anchor of a path, with optional curve handles (absolute positions, in
@@ -19,6 +19,26 @@ export interface PathNode extends Vec2 {
 export interface Subpath {
   nodes: PathNode[];
   closed: boolean;
+}
+
+/** True if the anchor has a curve handle on either side. */
+export const hasHandles = (n: PathNode): boolean => n.in !== undefined || n.out !== undefined;
+
+/** Cosine of the widest angle (about 1°) at which two handles still count as opposite. */
+const OPPOSITE_COS = -0.9998;
+
+/**
+ * True if the anchor's two handles point in opposite directions (to within
+ * about a degree), so the outline runs smoothly through it.
+ */
+export function isSmooth(n: PathNode): boolean {
+  if (!n.in || !n.out) return false;
+  const a = sub(n.in, n);
+  const b = sub(n.out, n);
+  const la = length(a);
+  const lb = length(b);
+  if (la === 0 || lb === 0) return false;
+  return (a.x * b.x + a.y * b.y) / (la * lb) <= OPPOSITE_COS;
 }
 
 /** Fewest anchors a subpath may have. */

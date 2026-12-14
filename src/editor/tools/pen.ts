@@ -1,4 +1,5 @@
-import { distance, type Vec2 } from "@/core/geometry/vec";
+import type { PathNode } from "@/core/geometry/path-data";
+import { add, distance, sub, type Vec2 } from "@/core/geometry/vec";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode } from "@/core/model/tree";
 import { pathFromPoints } from "@/core/shapes/path";
@@ -25,8 +26,30 @@ export function constrain45(from: Vec2, p: Vec2): Vec2 {
 }
 
 /**
+ * Anchor `n` with its outgoing handle at `handle` (pulled out by a drag). The
+ * incoming handle mirrors it, unless `alone` (Alt), which leaves it where it
+ * was, for a cusp. A handle dragged back onto its anchor is dropped.
+ */
+export function pullHandles(n: PathNode, handle: Vec2, alone: boolean, zoom: number): PathNode {
+  const out: PathNode = { x: n.x, y: n.y };
+  const onAnchor = withinClickSlop(n, handle, zoom);
+  if (!onAnchor) out.out = { x: handle.x, y: handle.y };
+  if (alone) {
+    if (n.in) out.in = n.in;
+  } else if (!onAnchor) {
+    const back = sub(n, sub(handle, n));
+    out.in = { x: back.x, y: back.y };
+  }
+  return out;
+}
+
+/**
  * Pen tool: each click adds a point (snapped to the grid; Shift keeps the
- * new segment at a multiple of 45°). Clicking the first point again, or
+ * new segment at a multiple of 45°). Pressing and dragging pulls out curve
+ * handles from the new point: the outgoing one follows the pointer (Shift
+ * keeps it at a multiple of 45°, and it doesn't snap) and the incoming one
+ * mirrors it, so the curve runs smoothly through the point; holding Alt
+ * moves the outgoing one alone, for a sharp turn. Clicking the first point again, or
  * pressing Enter, closes the shape; double-clicking finishes an open line.
  * Backspace removes the last point (and never deletes shapes while the pen
  * is active); Esc discards the path. Nothing is
@@ -35,8 +58,10 @@ export function constrain45(from: Vec2, p: Vec2): Vec2 {
  * comes back, as after drawing any shape.
  */
 export function createPenTool(): Tool {
-  let points: Vec2[] = [];
+  let points: PathNode[] = [];
   let cursor: Vec2 | null = null;
+  /** The point whose handles the pointer is pulling out, and where the press was. */
+  let pull: { index: number; start: Vec2; moved: boolean } | null = null;
   /** True if the last pointer down added a point. */
   let lastDownAdded = false;
   /** Where the last two pointer downs were, before snapping (most recent last). */
@@ -65,6 +90,7 @@ export function createPenTool(): Tool {
   const reset = (ctx: ToolContext) => {
     points = [];
     cursor = null;
+    pull = null;
     lastDownAdded = false;
     downs = [];
     ctx.setPen(null);
@@ -111,14 +137,33 @@ export function createPenTool(): Tool {
       // The second click of a double-click usually lands on the point just
       // added (if not, the double-click takes its point back).
       if (last && withinClickSlop(last, p, ctx.zoom())) return;
-      points.push(p);
+      points.push({ x: p.x, y: p.y });
       lastDownAdded = true;
       cursor = p;
+      pull = { index: points.length - 1, start: event.point, moved: false };
       show(ctx);
     },
 
-    onPointerMove: follow,
-    onPointerUp() {},
+    onPointerMove(event, ctx) {
+      if (!pull) return follow(event, ctx);
+      if (!pull.moved && withinClickSlop(pull.start, event.point, ctx.zoom())) return;
+      pull.moved = true;
+      const anchor = points[pull.index];
+      // Measured from the press, not the pointer: the anchor may have snapped
+      // away from where it was pressed, and the handle goes the way of the drag.
+      const pulled = add(anchor, sub(event.point, pull.start));
+      const handle = event.shift ? constrain45(anchor, pulled) : pulled;
+      points[pull.index] = pullHandles(anchor, handle, event.alt, ctx.zoom());
+      // No segment follows the pointer while it is shaping this point's curve.
+      cursor = null;
+      show(ctx);
+    },
+
+    onPointerUp(event, ctx) {
+      const pulled = pull?.moved;
+      pull = null;
+      if (pulled) follow(event, ctx);
+    },
     onHover: follow,
 
     onDoubleClick(_event, ctx) {
@@ -137,6 +182,7 @@ export function createPenTool(): Tool {
       // too often never deletes the selected shapes.
       if (key === "Backspace" || key === "Delete") {
         points.pop();
+        pull = null;
         lastDownAdded = false;
         show(ctx);
         return true;
