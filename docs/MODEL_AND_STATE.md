@@ -173,7 +173,7 @@ flowchart LR
     IR["export: buildIR and css"]
   end
 
-  Auto["autosave"] --> LS[("localStorage")]
+  Auto["autosave (project library)"] --> IDB[("IndexedDB")]
 
   Canvas -->|"pointer events in artboard coords"| Tool
   Scene -->|"data-node-id hit"| Tool
@@ -229,4 +229,4 @@ stateDiagram-v2
 | **ui-store `mode` → SceneView**                             | In **Edit** mode an app-only CSS rule switches animations off, so you edit the static pose and the handles line up with the shapes. In **Preview** mode animations run and the handles are hidden. Without this, a fade preset (opacity 0 at time 0) would make the shape invisible while you edit it.                                                                                                                             |
 | **ui-store → Overlays**                                     | Selection boxes, handles, grid and pen guides come from UI state and are drawn as a separate layer. They never enter the document, so they can't leak into an export.                                                                                                                                                                                                                                                              |
 | **Timeline ↔ playback-store ↔ SceneView via WAAPI**         | Scrubbing sets `currentTime` on the browser's real CSS animations. The frame you see is computed by the same engine that will run your exported CSS, including delay, iterations, direction and fill-mode.                                                                                                                                                                                                                         |
-| **Document → autosave → localStorage, debounced**           | Saves continuously without writing on every pointermove. It subscribes to the document only, so selecting or scrubbing never triggers a save.                                                                                                                                                                                                                                                                                      |
+| **Document → autosave → IndexedDB, debounced**              | Saves continuously without writing on every pointermove. It subscribes to the document only, so selecting or scrubbing never triggers a save.                                                                                                                                                                                                                                                                                      |

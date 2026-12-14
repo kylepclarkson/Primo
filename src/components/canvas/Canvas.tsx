@@ -215,7 +215,9 @@ export function Canvas() {
   // and resizing. Fit (and the first layout) centers the artboard.
   useLayoutEffect(() => {
     const el = viewport.current;
-    if (!el) return;
+    // Not measured yet (the first layout): no scroll would be right, and
+    // reading one back would lose the center.
+    if (!el || size.width === 0 || size.height === 0) return;
     if (!center.current || centeredFor.current !== fitRequests) {
       center.current = { x: width / 2, y: height / 2 };
       centeredFor.current = fitRequests;

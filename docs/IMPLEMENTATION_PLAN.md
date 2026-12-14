@@ -116,8 +116,10 @@ src/
     playback-store.ts # time, playing, loop
     editor-stores.ts  # createEditorStores(): one set of stores per editor (tests make their own)
     react.tsx         # EditorStoresProvider + useDocument / useUi / usePlayback hooks
-    storage.ts        # StorageAdapter + localStorage impl
-    autosave.ts       # subscribe -> debounce 500 ms -> storage
+    storage.ts        # localStorage adapter, read once to move the old single project in
+    project-db.ts     # ProjectBackend: IndexedDB (projects + index + meta stores) and in-memory
+    project-library.ts # startLibrary (migrate, reopen last), open/new/duplicate/rename/delete, thumbnails
+    autosave.ts       # subscribe -> debounce 500 ms -> save
   editor/
     tools/ types.ts context.ts select.ts draw.ts pen.ts index.ts
     pointer.ts        # client -> artboard coordinates
@@ -457,10 +459,15 @@ interface Emitter {
 - `parseProject(text)` runs JSON.parse, then `migrate` (a chain of pure `vN -> vN+1` functions), then zod validation, and returns
   `Result<Document, ProjectError>`. A newer version is rejected with "made with a newer version". Every id is checked with `isCssSafeId`, so imported ids
   cannot inject CSS or markup.
-- Autosave goes to `localStorage['primo:project']`, debounced 500 ms, and is flushed on `visibilitychange`. Quota and private-mode errors are caught,
-  and a non-blocking warning is shown. Unparseable data is moved to `primo:project:backup` and a fresh document is started.
-- Import offers to replace the current project. "Import as copy" gives it a new `projectId`. Export downloads `<name>.primo.json`.
-- Hydration: `BrowserOnlyEditor` calls `use(browser())` (React 19.3) inside the page's `<Suspense>`, so the editor never prerenders and can read localStorage on its first render. (`next/dynamic` with `ssr: false` is only needed for modules that touch `window` at import time.)
+- Projects live in IndexedDB (database `primo`): one record per project (its project file text) and a summary (name, modified, thumbnail) in an
+  index store, written in one transaction, keyed by a record id that is not the `projectId` (an import may share one). A `meta` store names the last
+  project. Autosave is debounced 500 ms and flushed on `visibilitychange` and `pagehide` (with a synchronous `localStorage['primo:unsaved']` copy)
+  and before switching projects, which waits for the save and doesn't switch if it fails. Quota and private-mode errors are caught, and a
+  non-blocking warning is shown; without IndexedDB, projects are kept in memory for the visit (only if opening the database fails: a failure
+  reading it starts a new project in it, with the warning). A project that can't be parsed is never opened,
+  so it is never overwritten. The single project of earlier versions (`localStorage['primo:project']`) is moved in on first start (decision 19).
+- New and Import add a project; nothing replaces another. "Import as copy" and Duplicate give a new `projectId`. Export downloads `<name>.primo.json`.
+- Hydration: `BrowserOnlyEditor` calls `use(browser())` (React 19.3) inside the page's `<Suspense>`, so the editor never prerenders, then waits for the project library before its first render. (`next/dynamic` with `ssr: false` is only needed for modules that touch `window` at import time.)
 - Undo history is not persisted.
 
 ---
@@ -677,7 +684,7 @@ Export JSON).
 **Completion criteria**
 
 - [x] Autosave debounces at 500 ms and flushes on `visibilitychange`. A reload restores the project.
-- [x] Unreadable stored data is moved to `primo:project:backup`, a fresh project starts, and the user is told.
+- [x] Unreadable stored data is kept as it is, a fresh project starts, and the user is told (since #28: per project, in IndexedDB).
 - [x] A full storage quota shows a warning without blocking editing.
 - [x] Imports from a newer version, imports with ids that aren't CSS-safe, and invalid geometry are rejected with a readable message.
 - [x] New and Import ask before replacing the current project. Import as copy assigns a new `projectId`.
@@ -1069,6 +1076,27 @@ after M9) needs all three, and settling the format here means it changes once.
     - **Editor only.** The keyframe editor's **Same X and Y** box is an editing aid, never saved or exported; it starts
       ticked when the axes match. The **Squash** preset scales Y to 0.3 and back.
     - **Later:** a movable scale center (e.g. eyes closing towards the lower lid) would need `transform-origin` per node.
+19. **Several projects in IndexedDB (issue #28):**
+    - **IndexedDB, not localStorage.** localStorage holds a few MB per site and is synchronous; a handful of projects
+      with thumbnails would outgrow it. `ProjectBackend` hides the database, so tests use an in-memory backend, and the
+      IndexedDB one is tested with `fake-indexeddb`.
+    - **Record ids, not project ids.** Import keeps the file's `projectId` (so exported class names stay put), so two
+      saved projects may share one. Records use their own random key instead.
+    - **Nothing replaces anything.** New and Import switch to another project after saving the open one, so the old
+      "Replace this project?" dialog is gone. Switching waits for that save; if it fails, the open project stays and a
+      notice says why. A new project is saved only once it changes, so blank ones don't pile up.
+    - **Closing the page.** An IndexedDB write started on `pagehide` may not commit before the page goes, so the
+      open project is also copied, synchronously, to `localStorage['primo:unsaved']` (by record id, with the time).
+      A save that started after the copy drops it; a copy left over is put into the database on the next start.
+    - **Unreadable records are left alone** rather than backed up: a project that can't be parsed is never opened, so
+      autosave never writes over it. The dialog and the start-up notice offer its data as a download.
+    - **Migration** copies the old `primo:project` text as it is (parsed and upgraded when opened), under
+      `legacy-<projectId>` (unreadable text: `legacy-unreadable-<hash>`). If that record exists, it was moved before
+      and may have been edited since: it is left alone, the last project isn't changed, and the key is just removed.
+      The old key is removed only after the write worked, and never when storage is in memory only. If the write
+      fails, the old project opens under that record id with the warning, and is moved in by its first save.
+    - **Thumbnails** are the export IR's static SVG (no animation CSS), skipped above 32 KB.
+    - **Two tabs:** last write wins; no cross-tab warning yet.
 
 ### Open
 

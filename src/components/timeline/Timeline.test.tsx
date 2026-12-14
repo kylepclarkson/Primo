@@ -360,7 +360,7 @@ describe("playhead and modes", () => {
     expect(pastStates()).toBe(steps);
   });
 
-  it("a new project starts with the playhead at 0, automatic length and nothing playing", () => {
+  it("a new project starts with the playhead at 0, automatic length and nothing playing", async () => {
     const { stores } = setup();
     act(() => {
       stores.playback.getState().setLengthOverride(500);
@@ -369,7 +369,8 @@ describe("playhead and modes", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Project ▾" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "New project" }));
-    fireEvent.click(screen.getByRole("button", { name: "Replace without saving" }));
+    // Switching waits for the open project to be saved.
+    await act(async () => {});
     expect(stores.playback.getState()).toMatchObject({
       time: 0,
       playing: false,

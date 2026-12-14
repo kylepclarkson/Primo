@@ -16,7 +16,7 @@ pnpm install
 pnpm dev          # http://localhost:3000
 ```
 
-Primo runs entirely in your browser. Projects are autosaved to `localStorage`, and there is no backend.
+Primo runs entirely in your browser. Projects are autosaved in the browser (IndexedDB), and there is no backend.
 
 ## Moving around the canvas
 
@@ -181,17 +181,30 @@ copies without their gradient.
 
 ## Saving and project files
 
-- **Autosave:** the current project is saved in this browser half a second after each change, and when you leave
-  the page. Reloading brings it back. Undo history isn't saved.
-- **One project per browser.** If Primo is open in two tabs, each saves over the other: the last change made in either
-  tab wins, and the other tab's unsaved work is lost on reload. Use one tab at a time.
-- **Project files:** _Project → Export project_ downloads `<name>.primo.json`. _Import_ replaces the current project
-  with a file (keeping its project id, so exported class names stay the same); _Import as copy_ gives it a new
-  project id, so its exported CSS can sit next to the original's on one page.
-- **If saved data can't be read** (for example after editing it by hand), Primo starts a new project and keeps the old
-  data in `localStorage` under `primo:project:backup` (`:2`, `:3`, … if that's taken). If there's no room for the backup,
-  Primo stops saving until you close the message, and offers the old data as a download.
+- **Autosave:** the open project is saved in this browser half a second after each change, and when you leave the
+  page. A copy of the last changes also goes to `localStorage` (`primo:unsaved`) as the page closes, in case the page
+  goes before the save finishes; the next start puts it back. Reloading reopens the last project you worked on. Undo
+  history isn't saved.
+- **Several projects.** _Project → Projects…_ lists the projects saved in this browser, newest first, with a thumbnail:
+  open, duplicate, rename or delete them, or start a new one. Deleting asks first, and can be undone until the dialog
+  closes; the open project can't be deleted. If there's no last project to reopen, the dialog opens on start.
+- **New and Import never replace anything.** _New project_ starts another project (saved once you change it), once
+  the open one is saved; if it can't be saved (storage full), it stays open and a message says so. _Import_ adds a file as a new project, keeping its project id, so exported class names
+  stay the same; _Import as copy_ (and _Duplicate_) gives it a new project id, so its exported CSS can sit next to the
+  original's on one page.
+- **Project files:** _Project → Export project_ downloads `<name>.primo.json`. Browser storage can be cleared, so
+  export anything you want to keep.
+- **Two tabs:** each tab saves the project it has open. If both have the same project open, the last change made in
+  either tab wins. Reloading opens the project the last tab saved.
+- **Projects from earlier versions** (kept in `localStorage` under `primo:project`) are moved into the database on
+  first start, as they are, and the old key is removed once that worked. If an old-version tab saves it again later,
+  the copy already moved in is kept as it is (it may have been edited since) and the key is just removed. If there's
+  no room to move it in, it is opened anyway and moved in once it can be saved. Old `primo:project:backup` keys are
+  left in place.
+- **If a saved project can't be read** (for example, it was saved by a newer version), it is left as it is: opening
+  it says why and offers its data as a download.
 - **If storage is full or disabled,** Primo shows a warning and keeps working; export the project to keep a copy.
+  Without any storage, projects are kept only until the page closes.
 
 ## Scripts
 
@@ -292,7 +305,10 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Gradients (linear, radial, animated) look the same in Chrome, Firefox and Safari: the `gradient-*` examples
       below, with and without CSS. An exported SVG with gradients also looks right in an `<img>`.
 - [ ] The same files work in a fresh React app.
-- [ ] Reloading the page brings the project back. _Export project_, then _New project_, then _Import_ restores it.
+- [ ] Reloading the page brings the project back. _Export project_, then _New project_, then _Import_ restores it
+      as a second project; the first is still in _Projects…_, with a thumbnail.
+- [ ] With a project from the previous version in `localStorage['primo:project']`, the first start opens it, and
+      the key is gone afterwards.
 - [ ] `pnpm build`, then serving `out/` with any static file server, runs the same app.
 
 The export fixtures are a quicker cross-browser check of the exported CSS alone: with `pnpm dev` running, open

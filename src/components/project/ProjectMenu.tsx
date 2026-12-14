@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
-import { createDocument, isBlankDocument } from "@/core/model/defaults";
+import { createDocument } from "@/core/model/defaults";
 import { PROJECT_NAME_MAX, setName } from "@/core/model/settings";
-import type { PrimoDocument } from "@/core/model/types";
 import {
   describeProjectError,
   parseProject,
@@ -12,70 +11,49 @@ import {
   withNewProjectId,
 } from "@/core/persistence/project-file";
 import { PROJECT_FILE_EXTENSION } from "@/core/brand";
-import { useDocument, useEditorStores } from "@/store/react";
+import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { menuItemClass as menuItem, menuPopupClass, useDismiss } from "../ui/menu";
 import { downloadFile } from "./download";
-import { ReplaceProjectDialog } from "./ReplaceProjectDialog";
+import { ProjectsDialog } from "./ProjectsDialog";
 
 /** Things the menu needs from the browser. Tests pass their own. */
 export interface ProjectMenuEnv {
   download?: (fileName: string, content: string, type: string) => void;
 }
 
-/** A project waiting to replace the current one, and what to do once it has. */
-interface PendingReplace {
-  doc: PrimoDocument;
-  then?: () => void;
-}
-
 /**
- * The project's name, and a menu to start a new project, import a project
- * file (replacing this one, or as a copy with a new project id) and export
- * this one as `<name>.primo.json`.
+ * The project's name, and a menu to start a new project, open the Projects
+ * dialog, import a project file (keeping its project id, or as a copy with a
+ * new one) and export this one as `<name>.primo.json`. New and Import start
+ * another project in the library once the open one is saved; if it can't be
+ * saved, it stays open and a notice says why.
  */
 export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
-  const { documents, ui, playback } = useEditorStores();
+  const { documents, ui, library } = useEditorStores();
   const name = useDocument((s) => s.doc.name);
+  const projectsOpen = useUi((s) => s.projectsOpen);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importAsCopy = useRef(false);
-  const [pending, setPending] = useState<PendingReplace | null>(null);
 
   const download = env.download ?? downloadFile;
 
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, menu, close);
 
-  /** Swap in another project now. */
-  const replace = ({ doc, then }: PendingReplace) => {
-    documents.getState().reset(doc);
-    // Playback belongs to the old project too (its length override, the playhead).
-    playback.getState().reset();
-    const view = ui.getState();
-    view.setMode("edit");
-    // Messages about the old project no longer apply.
-    view.dismissNotice();
-    view.select([]);
-    view.setTool("select");
-    view.zoomFit();
-    then?.();
-  };
+  /** Show why the open project was kept (it couldn't be saved). */
+  const refused = (error: string) => ui.getState().setNotice({ kind: "error", message: error });
 
-  /** Swap in another project: ask first (in a dialog) unless the current one is still blank. */
-  const replaceWith = (request: PendingReplace) => {
-    if (isBlankDocument(documents.getState().doc)) replace(request);
-    else setPending(request);
-  };
-
-  const exportCurrent = () => {
-    const doc = documents.getState().doc;
-    download(projectFileName(doc), serializeProject(doc), "application/json");
-  };
-
-  const newProject = () => {
+  const newProject = async () => {
     setOpen(false);
-    replaceWith({ doc: createDocument() });
+    const result = await library.create(createDocument(), { save: false });
+    if (!result.ok) refused(result.error);
+  };
+
+  const showProjects = () => {
+    setOpen(false);
+    ui.getState().setProjectsOpen(true);
   };
 
   const chooseFile = (asCopy: boolean) => {
@@ -105,21 +83,23 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
     }
     const asCopy = importAsCopy.current;
     const doc = asCopy ? withNewProjectId(result.value) : result.value;
-    replaceWith({
-      doc,
-      then: () =>
-        ui.getState().setNotice({
-          kind: "info",
-          message: asCopy
-            ? `Imported a copy of "${doc.name}" with a new project id.`
-            : `Imported "${doc.name}".`,
-        }),
+    const created = await library.create(doc, { save: true });
+    if (!created.ok) {
+      refused(created.error);
+      return;
+    }
+    ui.getState().setNotice({
+      kind: "info",
+      message: asCopy
+        ? `Imported a copy of "${doc.name}" with a new project id.`
+        : `Imported "${doc.name}".`,
     });
   };
 
   const exportJson = () => {
     setOpen(false);
-    exportCurrent();
+    const doc = documents.getState().doc;
+    download(projectFileName(doc), serializeProject(doc), "application/json");
   };
 
   return (
@@ -154,6 +134,9 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
           <button type="button" role="menuitem" className={menuItem} onClick={newProject}>
             New project
           </button>
+          <button type="button" role="menuitem" className={menuItem} onClick={showProjects}>
+            Projects…
+          </button>
           <button
             type="button"
             role="menuitem"
@@ -183,17 +166,8 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
         aria-label="Project file"
         onChange={onFile}
       />
-      {pending && (
-        <ReplaceProjectDialog
-          projectName={name}
-          fileName={projectFileName(documents.getState().doc)}
-          onExport={exportCurrent}
-          onCancel={() => setPending(null)}
-          onReplace={() => {
-            setPending(null);
-            replace(pending);
-          }}
-        />
+      {projectsOpen && (
+        <ProjectsDialog download={download} onClose={() => ui.getState().setProjectsOpen(false)} />
       )}
     </div>
   );
