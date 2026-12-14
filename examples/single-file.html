@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primo export fixtures — single file</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #18181b; }
+  section { border-top: 1px solid #e4e4e7; padding: 1rem 0 1.5rem; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-bottom: .25rem; }
+  code { background: #f4f4f5; padding: 0 .25rem; border-radius: 3px; }
+  svg, img { display: block; max-width: 100%; height: auto; border: 1px solid #e4e4e7; }
+  ul { margin: .5rem 0 1rem; } button { font: inherit; padding: .35rem .8rem; }
+</style>
+
+</head>
+<body>
+<h1>Primo export fixtures — single file</h1>
+<p>Each fixture's single-file export (Animated SVG), loaded with <code>&lt;img&gt;</code>: each should animate as it does on <a href="index.html" target="_top">the main page</a>, and stop at its resting pose with "reduce motion" on.</p>
+<p><button type="button" onclick="location.reload()">Restart all animations</button></p>
+<section id="static-shapes">
+<h2>Every shape at rest</h2>
+<p><code>static-shapes.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/static-shapes.svg" alt="Every shape at rest">
+</section>
+<section id="preset-spin">
+<h2>Preset: Spin</h2>
+<p><code>preset-spin.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-spin.svg" alt="Preset: Spin">
+</section>
+<section id="preset-pulse">
+<h2>Preset: Pulse</h2>
+<p><code>preset-pulse.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-pulse.svg" alt="Preset: Pulse">
+</section>
+<section id="preset-squash">
+<h2>Preset: Squash</h2>
+<p><code>preset-squash.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-squash.svg" alt="Preset: Squash">
+</section>
+<section id="preset-bounce">
+<h2>Preset: Bounce</h2>
+<p><code>preset-bounce.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-bounce.svg" alt="Preset: Bounce">
+</section>
+<section id="preset-fade-in">
+<h2>Preset: Fade in</h2>
+<p><code>preset-fade-in.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-fade-in.svg" alt="Preset: Fade in">
+</section>
+<section id="preset-slide-in">
+<h2>Preset: Slide in</h2>
+<p><code>preset-slide-in.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-slide-in.svg" alt="Preset: Slide in">
+</section>
+<section id="preset-shake">
+<h2>Preset: Shake</h2>
+<p><code>preset-shake.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-shake.svg" alt="Preset: Shake">
+</section>
+<section id="preset-draw-on">
+<h2>Preset: Draw on</h2>
+<p><code>preset-draw-on.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/preset-draw-on.svg" alt="Preset: Draw on">
+</section>
+<section id="static-pose-plus-animation">
+<h2>Animation on top of a rotated or scaled shape (rendering gate)</h2>
+<p><code>static-pose-plus-animation.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/static-pose-plus-animation.svg" alt="Animation on top of a rotated or scaled shape (rendering gate)">
+</section>
+<section id="scale-per-axis">
+<h2>Scale per axis: squash, a squash on a rotated shape, and a flip</h2>
+<p><code>scale-per-axis.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/scale-per-axis.svg" alt="Scale per axis: squash, a squash on a rotated shape, and a flip">
+</section>
+<section id="multi-track">
+<h2>Several tracks with their own easings</h2>
+<p><code>multi-track.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/multi-track.svg" alt="Several tracks with their own easings">
+</section>
+<section id="group-animation">
+<h2>A group animates as a unit while a child animates too</h2>
+<p><code>group-animation.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/group-animation.svg" alt="A group animates as a unit while a child animates too">
+</section>
+<section id="nested-groups">
+<h2>Three nested animated groups</h2>
+<p><code>nested-groups.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/nested-groups.svg" alt="Three nested animated groups">
+</section>
+<section id="draw-every-shape">
+<h2>Draw-on on every shape kind</h2>
+<p><code>draw-every-shape.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/draw-every-shape.svg" alt="Draw-on on every shape kind">
+</section>
+<section id="hidden-and-z-order">
+<h2>Hidden nodes are left out; later nodes paint on top</h2>
+<p><code>hidden-and-z-order.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/hidden-and-z-order.svg" alt="Hidden nodes are left out; later nodes paint on top">
+</section>
+<section id="edited-timeline">
+<h2>A preset, then edited on the timeline</h2>
+<p><code>edited-timeline.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/edited-timeline.svg" alt="A preset, then edited on the timeline">
+</section>
+<section id="custom-paths">
+<h2>Custom shapes: curves, holes and draw-on</h2>
+<p><code>custom-paths.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/custom-paths.svg" alt="Custom shapes: curves, holes and draw-on">
+</section>
+<section id="gradient-linear">
+<h2>Linear gradients at true angles</h2>
+<p><code>gradient-linear.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/gradient-linear.svg" alt="Linear gradients at true angles">
+</section>
+<section id="gradient-radial">
+<h2>Radial gradients: center, focus and spread</h2>
+<p><code>gradient-radial.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/gradient-radial.svg" alt="Radial gradients: center, focus and spread">
+</section>
+<section id="gradient-animated">
+<h2>Animated gradient colors</h2>
+<p><code>gradient-animated.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/gradient-animated.svg" alt="Animated gradient colors">
+</section>
+<section id="combined-shapes">
+<h2>Combined shapes: union, subtract, intersect and exclude</h2>
+<p><code>combined-shapes.svg</code> in <code>&lt;img&gt;</code></p>
+<img src="single-file/combined-shapes.svg" alt="Combined shapes: union, subtract, intersect and exclude">
+</section>
+</body>
+</html>

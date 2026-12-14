@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" class="primo-group" role="img">
+  <title>Group animation</title>
+  <style>
+    /* Primo export: primo-group */
+
+    .primo-group-n2 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-group-n2-rotate;
+      animation-duration: 6000ms;
+      animation-delay: 0ms;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      animation-direction: normal;
+      animation-fill-mode: none;
+    }
+
+    @keyframes primo-group-n2-rotate {
+      0% {
+        rotate: 0deg;
+      }
+      100% {
+        rotate: 360deg;
+      }
+    }
+
+    .primo-group-n1 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-group-n1-scale;
+      animation-duration: 1200ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: normal;
+      animation-fill-mode: none;
+    }
+
+    @keyframes primo-group-n1-scale {
+      0% {
+        scale: 1;
+      }
+      50% {
+        scale: 1.15;
+      }
+      100% {
+        scale: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .primo-group-n2,
+      .primo-group-n1 {
+        animation: none;
+      }
+    }
+  </style>
+  <rect width="300" height="220" fill="#f8fafc"/>
+  <g transform="translate(153.5 110)">
+    <g class="primo-group-n2">
+      <g transform="translate(-33.5 0)">
+        <rect x="-25" y="-25" width="50" height="50" fill="#6366f1" stroke="#1e1b4b" stroke-width="2"/>
+      </g>
+      <g transform="translate(36.5 0)">
+        <circle class="primo-group-n1" cx="0" cy="0" r="22" fill="#10b981" stroke="#1e1b4b" stroke-width="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

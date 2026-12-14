@@ -104,9 +104,10 @@ export function ExportDialog({
     });
   };
 
-  // How-to for a format that writes an SVG and a stylesheet (the P0 one).
+  // How-to for the built-in formats: one self-contained SVG, or an SVG and a stylesheet.
   const svgName = files.find((f) => f.name.endsWith(".svg"))?.name;
   const cssName = files.find((f) => f.name.endsWith(".css"))?.name;
+  const singleFile = formatId === "svg-inline" && svgName !== undefined;
 
   return (
     <div
@@ -223,7 +224,27 @@ export function ExportDialog({
           ))
         )}
 
-        {svgName && cssName && (
+        {singleFile && (
+          <section aria-labelledby={`${titleId}-usage`} className="flex flex-col gap-1.5">
+            <h3 id={`${titleId}-usage`} className="font-semibold">
+              Using the file
+            </h3>
+            <p className="text-muted">
+              <code className="font-mono">{svgName}</code> carries its own animation. Open it in a
+              browser, or use it wherever an image goes:
+            </p>
+            <pre className={codeClass}>
+              <code>{`<img src="${svgName}" alt="…">`}</code>
+            </pre>
+            <p className="text-muted">
+              It animates the same in <code className="font-mono">&lt;object&gt;</code> or pasted
+              inline into HTML. To keep the animation in your own stylesheet instead, export SVG +
+              CSS.
+            </p>
+          </section>
+        )}
+
+        {!singleFile && svgName && cssName && (
           <section aria-labelledby={`${titleId}-usage`} className="flex flex-col gap-1.5">
             <h3 id={`${titleId}-usage`} className="font-semibold">
               Using the files
@@ -240,7 +261,8 @@ export function ExportDialog({
               The SVG must be inline. A stylesheet can&apos;t reach an SVG loaded with{" "}
               <code className="font-mono">&lt;img src&gt;</code> or CSS{" "}
               <code className="font-mono">background-image</code>, so it would show its resting pose
-              without animating.
+              without animating. For an <code className="font-mono">&lt;img&gt;</code>, export an
+              Animated SVG (single file).
             </p>
           </section>
         )}
@@ -263,7 +285,11 @@ export function ExportDialog({
             aria-describedby={files.length > 1 ? `${titleId}-several` : undefined}
             onClick={downloadAll}
           >
-            {files.length === 2 ? "Download both files" : "Download files"}
+            {files.length === 1
+              ? "Download file"
+              : files.length === 2
+                ? "Download both files"
+                : "Download files"}
           </button>
         </div>
       </div>

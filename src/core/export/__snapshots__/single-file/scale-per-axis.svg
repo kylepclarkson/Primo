@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" width="480" height="200" class="primo-axes" role="img">
+  <title>Scale per axis</title>
+  <style>
+    /* Primo export: primo-axes */
+
+    .primo-axes-n2 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-axes-n2-scale;
+      animation-duration: 1200ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: normal;
+      animation-fill-mode: none;
+    }
+
+    @keyframes primo-axes-n2-scale {
+      0% {
+        scale: 1;
+      }
+      50% {
+        scale: 1 0.3;
+      }
+      100% {
+        scale: 1;
+      }
+    }
+
+    .primo-axes-n3 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-axes-n3-scale;
+      animation-duration: 1200ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: normal;
+      animation-fill-mode: none;
+    }
+
+    @keyframes primo-axes-n3-scale {
+      0% {
+        scale: 1;
+      }
+      50% {
+        scale: 1 0.3;
+      }
+      100% {
+        scale: 1;
+      }
+    }
+
+    .primo-axes-n4 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-axes-n4-scale;
+      animation-duration: 1500ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-axes-n4-scale {
+      0% {
+        scale: 1;
+      }
+      100% {
+        scale: -1 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .primo-axes-n2,
+      .primo-axes-n3,
+      .primo-axes-n4 {
+        animation: none;
+      }
+    }
+  </style>
+  <rect width="480" height="200" fill="#f8fafc"/>
+  <g transform="translate(90 100)">
+    <g class="primo-axes-n2">
+      <g transform="translate(-30 0)">
+        <ellipse cx="0" cy="0" rx="20" ry="14" fill="#1e293b" stroke="#1e1b4b" stroke-width="2"/>
+      </g>
+      <g transform="translate(30 0)">
+        <ellipse cx="0" cy="0" rx="20" ry="14" fill="#1e293b" stroke="#1e1b4b" stroke-width="2"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(240 100)">
+    <rect class="primo-axes-n3" transform="rotate(30)" x="-30" y="-30" width="60" height="60" fill="#6366f1" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+  <g transform="translate(390 100)">
+    <polygon class="primo-axes-n4" points="0,-30 35,30 -35,30" fill="#f59e0b" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+</svg>

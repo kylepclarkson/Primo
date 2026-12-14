@@ -70,7 +70,7 @@ matters for correctness (model, geometry, export, persistence, presets) is unit-
 src/
   app/
     layout.tsx  page.tsx  globals.css         # page renders <BrowserOnlyEditor/> in <Suspense> (client-only)
-    examples/   page.tsx  no-css/page.tsx      # the export fixture pages, each in an iframe (issue #3)
+    examples/   page.tsx  no-css/page.tsx  single-file/page.tsx  # the export fixture pages, each in an iframe (issues #3, #24)
   core/
     model/
       types.ts        # Document, Node, ShapeNode, GroupNode, Style, Transform
@@ -129,7 +129,7 @@ src/
     timeline/ Timeline.tsx TrackRow.tsx KeyframeMarker.tsx TimingForm.tsx EasingEditor.tsx PresetMenu.tsx Transport.tsx
     preview/  useAnimationClock.ts
 scripts/
-  export-fixtures.ts  # writes examples/*.svg|.css|.html from test fixtures (repo samples; /examples shows the same pages)
+  export-fixtures.ts  # writes examples/*.svg|.css|.html and examples/single-file/*.svg from test fixtures (repo samples; /examples shows the same pages)
 docs/
   IMPLEMENTATION_PLAN.md  ADDING_A_SHAPE.md (M9)
 ```
@@ -797,7 +797,7 @@ after M9) needs all three, and settling the format here means it changes once.
 | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `transform-box: fill-box` or the individual transform properties behave differently on SVG across browsers (Safari historically). | Gate on M3's manual browser check before any UI work. Fallback: a single composed `transform` animation per node, with tracks sampled in JS.               |
 | Draw-on round-cap dot at full offset.                                                                                             | Epsilon offset; covered by an example fixture.                                                                                                             |
-| An external `.css` doesn't apply to an SVG loaded via `<img src>` or `background-image`.                                          | Intended usage is inline SVG; the Export dialog and README say so. A single-file embedded-`<style>` emitter can be added later via the registry if needed. |
+| An external `.css` doesn't apply to an SVG loaded via `<img src>` or `background-image`.                                          | The default format, Animated SVG (single file, issue #24), puts the CSS in a `<style>` inside the SVG. The dialog and README say SVG + CSS must be inline. |
 | Ungroup when the group has non-uniform scale and rotation.                                                                        | Approximate it and document it; a dialog warns when group animations would be dropped.                                                                     |
 | Changing the CSS restarts animations mid-preview.                                                                                 | Re-sync the clock from `playback-store` after each change.                                                                                                 |
 | Scope: the pen tool and bezier editor are the largest UI pieces.                                                                  | Scheduled late (M7 and M8), so a usable build exists without them.                                                                                         |

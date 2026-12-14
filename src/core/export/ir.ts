@@ -11,7 +11,7 @@ export interface SvgNode {
   tag: string;
   attrs: Record<string, string | number>;
   children: SvgNode[];
-  /** Text content (only used for `<title>`). */
+  /** Text content (`<title>`, and the single-file export's `<style>`). */
   text?: string;
   /** Source node, for the editor's hit testing. Never serialized. */
   nodeId?: string;

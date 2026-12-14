@@ -54,6 +54,45 @@ describe.each(EXPORT_FIXTURES.map((f) => [f.name, f] as const))("fixture %s", (n
   });
 });
 
+describe.each(EXPORT_FIXTURES.map((f) => [f.name, f] as const))(
+  "single-file fixture %s",
+  (name, fixture) => {
+    const doc = fixture.doc();
+    const [file, ...rest] = exportProject(doc, "svg-inline", { fileBase: "out" });
+    const { svg, css } = exportFiles(doc);
+
+    it("matches the reviewed single-file snapshot", async () => {
+      expect(rest).toEqual([]);
+      expect([file.name, file.mime]).toEqual(["out.svg", "image/svg+xml"]);
+      await expect(file.content).toMatchFileSnapshot(`./__snapshots__/single-file/${name}.svg`);
+    });
+
+    const animated = buildIR(doc).animations.length > 0;
+
+    it.runIf(!animated)("is the SVG + CSS export's SVG when nothing is animated", () => {
+      expect(file.content).toBe(svg);
+    });
+
+    it.runIf(animated)(
+      "is the SVG + CSS export with the CSS in a <style> after the <title>",
+      () => {
+        const style = /^ {2}<style>\n([\s\S]*?)\n {2}<\/style>\n/m.exec(file.content);
+        expect(style).not.toBeNull();
+        const unindented = style![1].replace(/^ {4}/gm, "");
+        expect(`${unindented}\n`).toBe(css);
+        expect(file.content.replace(style![0], "")).toBe(svg);
+        expect(file.content).toMatch(/<\/title>\n {2}<style>\n/);
+      },
+    );
+
+    it.runIf(animated)("leaves out the reduced-motion block when asked", () => {
+      const [without] = exportProject(doc, "svg-inline", { reducedMotion: false });
+      expect(file.content).toContain("prefers-reduced-motion");
+      expect(without.content).not.toContain("prefers-reduced-motion");
+    });
+  },
+);
+
 describe("export invariants across fixtures", () => {
   it("no two fixtures share a class or keyframes name", () => {
     const seen = new Map<string, string>();
@@ -429,7 +468,7 @@ describe("emitters and file names", () => {
   });
 
   it("lists emitters and rejects unknown formats", () => {
-    expect(EMITTERS.map((e) => e.id)).toEqual(["svg-css"]);
+    expect(EMITTERS.map((e) => e.id)).toEqual(["svg-inline", "svg-css"]);
     expect(() => getEmitter("pdf")).toThrow(/Unknown export format/);
   });
 
