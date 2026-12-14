@@ -15,14 +15,18 @@ import { PROJECT_FILE_EXTENSION } from "@/core/brand";
 import { useDocument, useEditorStores } from "@/store/react";
 import { menuItemClass as menuItem, menuPopupClass, useDismiss } from "../ui/menu";
 import { downloadFile } from "./download";
+import { ReplaceProjectDialog } from "./ReplaceProjectDialog";
 
 /** Things the menu needs from the browser. Tests pass their own. */
 export interface ProjectMenuEnv {
-  confirm?: (message: string) => boolean;
   download?: (fileName: string, content: string, type: string) => void;
 }
 
-const REPLACE_MESSAGE = "Replace the current project? It is only saved in this browser.";
+/** A project waiting to replace the current one, and what to do once it has. */
+interface PendingReplace {
+  doc: PrimoDocument;
+  then?: () => void;
+}
 
 /**
  * The project's name, and a menu to start a new project, import a project
@@ -36,16 +40,15 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const menu = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importAsCopy = useRef(false);
+  const [pending, setPending] = useState<PendingReplace | null>(null);
 
-  const confirm = env.confirm ?? ((message: string) => window.confirm(message));
   const download = env.download ?? downloadFile;
 
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, menu, close);
 
-  /** Swap in another project: ask first unless the current one is still blank. */
-  const replaceWith = (doc: PrimoDocument): boolean => {
-    if (!isBlankDocument(documents.getState().doc) && !confirm(REPLACE_MESSAGE)) return false;
+  /** Swap in another project now. */
+  const replace = ({ doc, then }: PendingReplace) => {
     documents.getState().reset(doc);
     // Playback belongs to the old project too (its length override, the playhead).
     playback.getState().reset();
@@ -56,12 +59,23 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
     view.select([]);
     view.setTool("select");
     view.zoomFit();
-    return true;
+    then?.();
+  };
+
+  /** Swap in another project: ask first (in a dialog) unless the current one is still blank. */
+  const replaceWith = (request: PendingReplace) => {
+    if (isBlankDocument(documents.getState().doc)) replace(request);
+    else setPending(request);
+  };
+
+  const exportCurrent = () => {
+    const doc = documents.getState().doc;
+    download(projectFileName(doc), serializeProject(doc), "application/json");
   };
 
   const newProject = () => {
     setOpen(false);
-    replaceWith(createDocument());
+    replaceWith({ doc: createDocument() });
   };
 
   const chooseFile = (asCopy: boolean) => {
@@ -89,21 +103,23 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
       });
       return;
     }
-    const doc = importAsCopy.current ? withNewProjectId(result.value) : result.value;
-    if (replaceWith(doc)) {
-      ui.getState().setNotice({
-        kind: "info",
-        message: importAsCopy.current
-          ? `Imported a copy of "${doc.name}" with a new project id.`
-          : `Imported "${doc.name}".`,
-      });
-    }
+    const asCopy = importAsCopy.current;
+    const doc = asCopy ? withNewProjectId(result.value) : result.value;
+    replaceWith({
+      doc,
+      then: () =>
+        ui.getState().setNotice({
+          kind: "info",
+          message: asCopy
+            ? `Imported a copy of "${doc.name}" with a new project id.`
+            : `Imported "${doc.name}".`,
+        }),
+    });
   };
 
   const exportJson = () => {
     setOpen(false);
-    const doc = documents.getState().doc;
-    download(projectFileName(doc), serializeProject(doc), "application/json");
+    exportCurrent();
   };
 
   return (
@@ -167,6 +183,18 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
         aria-label="Project file"
         onChange={onFile}
       />
+      {pending && (
+        <ReplaceProjectDialog
+          projectName={name}
+          fileName={projectFileName(documents.getState().doc)}
+          onExport={exportCurrent}
+          onCancel={() => setPending(null)}
+          onReplace={() => {
+            setPending(null);
+            replace(pending);
+          }}
+        />
+      )}
     </div>
   );
 }

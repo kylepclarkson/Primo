@@ -3,7 +3,7 @@
  * single undo step.
  */
 import { applyPreset, getPreset, type PresetTarget } from "@/core/animation/presets";
-import { effectiveLength, nodeValueAt, offsetAtTime } from "@/core/animation/sample";
+import { authoringOffsetAtTime, effectiveLength, nodeValueAtOffset } from "@/core/animation/sample";
 import { keyframeAt, removeKeyframe, setValueAt } from "@/core/animation/tracks";
 import type { AnimProp } from "@/core/animation/types";
 import { newNodeId, type IdGenerator } from "@/core/model/ids";
@@ -20,8 +20,12 @@ export const presetTarget = (node: SceneNode): PresetTarget => ({
 });
 
 /**
- * Add a keyframe for `prop` at the playhead, holding the value the property
- * has there now (so adding one never changes what you see). If a keyframe is
+ * Add a keyframe for `prop` at the playhead's offset, holding the value the
+ * animation already has at that offset, so adding one never changes the
+ * animation. Near a cycle boundary the key snaps to it, and the end of a loop
+ * gives a 100% key rather than a 0% one (see `authoringOffsetAtTime`). Right
+ * at a loop boundary the canvas shows the next cycle's first frame, so the
+ * new 100% key's value can differ from the frame on screen. If a keyframe is
  * already at that spot, it is selected instead. Returns its id.
  */
 export function addKeyframeAtPlayhead(
@@ -33,14 +37,14 @@ export function addKeyframeAtPlayhead(
   const node = documents.getState().doc.nodes[nodeId];
   if (!node) return null;
   const time = playback.getState().time;
-  const offset = offsetAtTime(node.animation.timing, time);
+  const offset = authoringOffsetAtTime(node.animation.timing, time);
   const existing = keyframeAt(node.animation, prop, offset);
   if (existing) {
     // Leave it as it is (it may be half of an instant jump): just select it.
     ui.getState().selectKeyframe({ nodeId, prop, id: existing.id });
     return existing.id;
   }
-  const value = nodeValueAt(node, prop, time);
+  const value = nodeValueAtOffset(node, prop, offset);
   const result = setValueAt(node.animation, prop, offset, value, newId());
   documents.getState().apply((doc) => updateNode(doc, nodeId, { animation: result.animation }));
   ui.getState().selectKeyframe({ nodeId, prop, id: result.id });

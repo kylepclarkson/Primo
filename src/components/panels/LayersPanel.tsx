@@ -18,6 +18,7 @@ import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
 import { dropPlacement, dropZone, layerRows, type DropZone, type LayerRow } from "@/editor/layers";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { keepFocus } from "../ui/focus";
 import { menuItemClass, menuPopupClass, useDismiss } from "../ui/menu";
 import { PanelToggle } from "../ui/PanelResizer";
 
@@ -59,9 +60,6 @@ function Icon({ d, className = "h-4 w-4" }: { d: string; className?: string }) {
 const iconButton =
   "grid h-6 w-6 shrink-0 place-items-center rounded text-muted hover:bg-background hover:text-foreground " +
   "disabled:opacity-40 disabled:hover:bg-transparent";
-
-/** Keep focus where it is: a focused button would take Delete and the arrow keys away from the editor. */
-const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 /**
  * The scene tree, top layer first. Click selects (Shift, Ctrl or Cmd adds or

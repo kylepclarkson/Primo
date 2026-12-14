@@ -190,6 +190,36 @@ describe("keyframes", () => {
     // The layer itself wasn't deleted.
     expect(stores.documents.getState().doc.nodes.a).toBeDefined();
   });
+
+  it("clicking a timeline button doesn't take focus, so Space still plays", () => {
+    const { timeline, stores } = setup();
+    const buttons = [
+      timeline.getByRole("button", { name: "Go to start (0 s)" }),
+      timeline.getByRole("button", { name: "Play" }),
+      timeline.getByRole("button", { name: "Loop" }),
+      timeline.getByRole("button", { name: "Add Rotate keyframe at playhead" }),
+      timeline.getByRole("button", { name: "Presets ▾" }),
+    ];
+    for (const button of buttons) {
+      // fireEvent returns false when the default (focusing the button) was prevented.
+      expect(fireEvent.mouseDown(button), button.getAttribute("aria-label") ?? "").toBe(false);
+    }
+    fireEvent.click(timeline.getByRole("button", { name: "Presets ▾" }));
+    expect(fireEvent.mouseDown(screen.getByRole("menuitem", { name: "Spin" }))).toBe(false);
+
+    fireEvent.keyDown(window, { key: " " });
+    expect(stores.playback.getState().playing).toBe(true);
+  });
+
+  it("clicking a timeline button still commits a field being edited", () => {
+    const { timeline, stores } = setup();
+    const length = timeline.getByRole("textbox", { name: "Timeline length in seconds" });
+    act(() => length.focus());
+    fireEvent.change(length, { target: { value: "5" } });
+    fireEvent.mouseDown(timeline.getByRole("button", { name: "Play" }));
+    expect(document.activeElement).not.toBe(length);
+    expect(stores.playback.getState().lengthOverride).toBe(5000);
+  });
 });
 
 describe("presets", () => {
@@ -330,9 +360,9 @@ describe("playhead and modes", () => {
       stores.playback.getState().setTime(300);
       stores.playback.getState().setPlaying(true);
     });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Project ▾" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "New project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Replace without saving" }));
     expect(stores.playback.getState()).toMatchObject({
       time: 0,
       playing: false,

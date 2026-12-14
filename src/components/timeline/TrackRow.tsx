@@ -12,6 +12,7 @@ import { updateNode } from "@/core/model/tree";
 import type { SceneNode } from "@/core/model/types";
 import { addKeyframeAtPlayhead, deleteKeyframe, scrubTo, togglePlay } from "@/editor/animation";
 import { useEditorStores, useUi } from "@/store/react";
+import { keepFocus } from "../ui/focus";
 import { PROP_LABELS } from "./labels";
 import { offsetForTime, timeAtPointer, timeForOffset, timeToPercent } from "./lane";
 import { LABEL_COLUMN, Playhead } from "./Playhead";
@@ -54,6 +55,7 @@ export function TrackRow({
           type="button"
           className="grid h-5 w-5 place-items-center rounded text-muted hover:bg-background hover:text-foreground"
           aria-label={`Add ${label} keyframe at playhead`}
+          onMouseDown={keepFocus}
           title={`Add ${label} keyframe at playhead`}
           onClick={() => {
             stores.ui.getState().setMode("preview");

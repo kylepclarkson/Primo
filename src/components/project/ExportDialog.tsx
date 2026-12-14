@@ -3,6 +3,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { EMITTERS, exportProject, fileBaseFor, type Emitter, type ExportFile } from "@/core/export";
 import { useDocument } from "@/store/react";
+import {
+  dialogBackdropClass,
+  dialogButtonClass,
+  dialogPanelClass,
+  dialogPrimaryButtonClass,
+  useModalDialog,
+} from "../ui/dialog";
 import { downloadFile } from "./download";
 
 /** Things the dialog needs from the browser. Tests pass their own. */
@@ -19,17 +26,10 @@ export const DOWNLOAD_GAP_MS = 300;
 /** How long a status message ("Copied …") stays. */
 export const STATUS_MS = 3000;
 
-const button =
-  "rounded border border-border px-2.5 py-1 text-foreground hover:bg-background " +
-  "focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
-const primaryButton =
-  "rounded bg-accent px-3 py-1 font-medium text-white hover:opacity-90 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+const button = dialogButtonClass;
+const primaryButton = dialogPrimaryButtonClass;
 const codeClass =
   "max-h-48 overflow-auto rounded border border-border bg-background p-2 font-mono text-xs leading-relaxed whitespace-pre";
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const browserCopy = (text: string) => navigator.clipboard.writeText(text);
 
@@ -78,14 +78,7 @@ export function ExportDialog({
   }, [doc, formatId, reducedMotion, fileBase, emitters]);
   const files = "files" in result ? result.files : [];
 
-  // Focus the dialog when it opens, and give focus back to whatever had it on close.
-  useEffect(() => {
-    const opener = document.activeElement;
-    dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
+  useModalDialog(dialog, onClose);
 
   // A status message ("Copied …") clears itself after a while.
   useEffect(() => {
@@ -93,43 +86,6 @@ export function ExportDialog({
     const timer = setTimeout(() => setStatus(null), STATUS_MS);
     return () => clearTimeout(timer);
   }, [status]);
-
-  // Esc closes the dialog and Tab stays inside it. No key reaches the editor
-  // behind it, wherever focus is.
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const panel = dialog.current;
-      if (!panel) return;
-      e.stopPropagation();
-      if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
-      } else if (e.key === "Tab") {
-        const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (!first || !last) return;
-        const focus = document.activeElement;
-        const inside = focus !== panel && panel.contains(focus);
-        if (e.shiftKey && (!inside || focus === first)) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && (!inside || focus === last)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    // In the capture phase, so it runs before the editor's own key listeners on
-    // the window. Stopping the event doesn't stop typing, Space or Enter in the
-    // dialog's fields and buttons: those are the browser's default actions.
-    window.addEventListener("keydown", onKey, { capture: true });
-    return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, []);
 
   const copyFile = async (file: ExportFile) => {
     try {
@@ -154,7 +110,7 @@ export function ExportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+      className={dialogBackdropClass}
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -166,7 +122,7 @@ export function ExportDialog({
         aria-labelledby={titleId}
         // Focusable, so a click on its text keeps focus in the dialog.
         tabIndex={-1}
-        className="flex max-h-full w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-panel p-5 text-sm shadow-xl"
+        className={`${dialogPanelClass} max-w-2xl`}
       >
         <div className="flex items-center justify-between">
           <h2 id={titleId} className="text-base font-semibold">

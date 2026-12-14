@@ -9,6 +9,7 @@ import {
 } from "@/core/animation/sample";
 import { goToStart, togglePlay } from "@/editor/animation";
 import { useDocument, useEditorStores, usePlayback } from "@/store/react";
+import { keepFocus } from "../ui/focus";
 import { formatSeconds } from "./labels";
 
 const button =
@@ -26,9 +27,10 @@ export function Transport() {
       <button
         type="button"
         className={button}
+        onMouseDown={keepFocus}
         aria-label="Go to start (0 s)"
         aria-keyshortcuts="Home"
-        // aria-disabled, not disabled, so focus stays on it after a click.
+        // aria-disabled, not disabled, so keyboard focus stays on it once it reaches the start.
         aria-disabled={atStart}
         title="Go to start (0 s) (Home)"
         onClick={() => {
@@ -44,6 +46,7 @@ export function Transport() {
       <button
         type="button"
         className={button}
+        onMouseDown={keepFocus}
         aria-label={playing ? "Pause" : "Play"}
         aria-keyshortcuts="Space"
         title={playing ? "Pause (Space)" : "Play (Space)"}
@@ -54,6 +57,7 @@ export function Transport() {
       <button
         type="button"
         className={button}
+        onMouseDown={keepFocus}
         aria-label="Loop"
         aria-pressed={loop}
         title="Loop"

@@ -30,6 +30,9 @@ import {
   type ViewportSize,
 } from "@/editor/view";
 import type { Vec2 } from "@/core/geometry/vec";
+import { nodeValueAt, restValue } from "@/core/animation/sample";
+import { ancestors } from "@/core/model/selectors";
+import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { VertexPart } from "@/core/shapes/types";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
@@ -75,6 +78,30 @@ const TOOL_HINTS: Record<string, string> = {
     "Drag a point to move it. Click an edge to add a point; Delete removes the selected one, X cuts the shape there. Drag one end of a line onto the other to close it. Esc or Enter when done.",
 };
 
+/** Classes for a short note over the top of the canvas. */
+const CANVAS_NOTE = "rounded bg-foreground/80 px-2 py-1 text-center text-xs text-background";
+
+/**
+ * Shown when a press leaves the preview of an animation: the canvas now
+ * shows, and edits, the node's resting pose rather than the animated frame.
+ */
+export const POSE_CUE = "Editing the resting pose. To animate, add keyframes in the timeline.";
+
+/**
+ * True if, at `time`, the animation of the node or of a group it is in moves
+ * it away from its resting pose: the preview then looks different from what
+ * edit mode shows.
+ */
+function posedAt(doc: PrimoDocument, id: NodeId, time: number): boolean {
+  return [id, ...ancestors(doc, id)].some((i) => {
+    const node = doc.nodes[i];
+    return node?.animation.tracks.some(
+      (t) =>
+        JSON.stringify(nodeValueAt(node, t.prop, time)) !== JSON.stringify(restValue(node, t.prop)),
+    );
+  });
+}
+
 /** Space kept around the artboard in fit mode (px, total per axis). */
 const FIT_MARGIN = 64;
 
@@ -100,6 +127,10 @@ export function Canvas() {
   const zoomToFit = useUi((s) => s.zoomToFit);
   const fitRequests = useUi((s) => s.fitRequests);
   const mode = useUi((s) => s.mode);
+  /** True after a press left the preview of an animated frame for the node's resting pose. */
+  const [poseCue, setPoseCue] = useState(false);
+  // Playing or scrubbing (back to preview) puts the cue away.
+  if (poseCue && mode === "preview") setPoseCue(false);
 
   const viewport = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -247,6 +278,11 @@ export function Canvas() {
     const event = toToolEvent(e);
     if (!event) return;
     e.preventDefault();
+    setPoseCue(
+      stores.ui.getState().mode === "preview" &&
+        event.hit !== null &&
+        posedAt(stores.documents.getState().doc, event.hit, stores.playback.getState().time),
+    );
     stores.ui.getState().setMode("edit");
     e.currentTarget.setPointerCapture(e.pointerId);
     lastHit.current = event.hit;
@@ -283,15 +319,22 @@ export function Canvas() {
   };
 
   const hint = TOOL_HINTS[tool];
+  const showPoseCue = poseCue && mode === "edit";
   return (
     <div className="relative h-full w-full">
-      {hint && (
-        <p
-          role="status"
-          className="pointer-events-none absolute top-2 left-1/2 z-10 w-max max-w-[90%] -translate-x-1/2 rounded bg-foreground/80 px-2 py-1 text-center text-xs text-background"
-        >
-          {hint}
-        </p>
+      {(hint || showPoseCue) && (
+        <div className="pointer-events-none absolute top-2 left-1/2 z-10 flex w-max max-w-[90%] -translate-x-1/2 flex-col items-center gap-1">
+          {hint && (
+            <p role="status" className={CANVAS_NOTE}>
+              {hint}
+            </p>
+          )}
+          {showPoseCue && (
+            <p role="status" className={CANVAS_NOTE}>
+              {POSE_CUE}
+            </p>
+          )}
+        </div>
       )}
       <div
         ref={viewport}
