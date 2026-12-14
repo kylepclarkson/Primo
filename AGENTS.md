@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Working on Primo
+
+Read CONTRIBUTING.md before changing code.
+
+After fixing review findings, record any lesson likely to recur: in CONTRIBUTING.md if it applies to all contributors,
+otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can catch it.
+
+### Agent pitfalls
