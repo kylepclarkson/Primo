@@ -135,6 +135,8 @@ export function keyframeValueProblem(prop: string, value: unknown, fill?: Paint)
       return typeof value === "object" && value !== null && "x" in value
         ? null
         : "translate needs an {x, y} value";
+    case "scale":
+      return vec.safeParse(value).success ? null : "scale needs an {x, y} value";
     case "fill":
       if (fill !== undefined && isGradient(fill)) {
         const ok = z

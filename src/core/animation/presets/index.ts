@@ -62,9 +62,27 @@ export const PRESETS: readonly AnimationPreset[] = [
     },
     tracks: {
       scale: [
-        [0, 1],
-        [0.5, 1.15],
-        [1, 1],
+        [0, { x: 1, y: 1 }],
+        [0.5, { x: 1.15, y: 1.15 }],
+        [1, { x: 1, y: 1 }],
+      ],
+    },
+  },
+  {
+    id: "squash",
+    label: "Squash",
+    appliesTo: transformOnly,
+    timing: {
+      duration: 1200,
+      easing: named("ease-in-out"),
+      iterations: "infinite",
+      fillMode: "none",
+    },
+    tracks: {
+      scale: [
+        [0, { x: 1, y: 1 }],
+        [0.5, { x: 1, y: 0.3 }],
+        [1, { x: 1, y: 1 }],
       ],
     },
   },

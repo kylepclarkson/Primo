@@ -5,7 +5,7 @@ import type { StopPaint } from "../model/paint";
  * Animatable properties. Values are offsets from the node's static pose:
  * - translate: `{x, y}` in px
  * - rotate: degrees
- * - scale: factor (1 = unchanged)
+ * - scale: `{x, y}` factors (1 = unchanged), so a shape can squash along one axis
  * - opacity: multiplier from 0 to 1 (applied to the static opacity)
  * - fill / stroke: CSS colors; for a gradient fill, one `{color, opacity}`
  *   per stop, in stop order

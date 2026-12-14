@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="200" height="160" class="primo-psquash" role="img">
+  <title>Preset squash</title>
+  <rect width="200" height="160" fill="#f8fafc"/>
+  <g transform="translate(100 80)">
+    <circle class="primo-psquash-n0" cx="0" cy="0" r="30" fill="#6366f1" stroke="#1e1b4b" stroke-width="2"/>
+  </g>
+</svg>

@@ -179,7 +179,7 @@ describe("nodes", () => {
 
   it("rest values are the static pose", () => {
     expect(restValue(node, "translate")).toEqual({ x: 0, y: 0 });
-    expect(restValue(node, "scale")).toBe(1);
+    expect(restValue(node, "scale")).toEqual({ x: 1, y: 1 });
     expect(restValue(node, "fill")).toBe(node.kind === "shape" && node.style.fill);
     expect(restValue(createGroupNode({ id: "g" }), "stroke")).toBe("none");
   });
@@ -192,7 +192,7 @@ describe("nodes", () => {
     );
     const animated = updateNode(shapeDoc, "a", { animation }).nodes.a;
     expect(nodeValueAt(animated, "rotate", 1500)).toBe(45);
-    expect(nodeValueAt(animated, "scale", 1500)).toBe(1);
+    expect(nodeValueAt(animated, "scale", 1500)).toEqual({ x: 1, y: 1 });
   });
 
   it("animatableProps leaves out paint for groups and draw-on where unsupported", () => {
