@@ -290,7 +290,8 @@ shape through the same contract checks.
   Any pointer down on the canvas, or switching tools, returns to edit mode.
 - Shortcuts: V (select), R, O, L, P (pen), Delete or Backspace, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z or Ctrl/Cmd+Y,
   Ctrl/Cmd+A (select all), Esc, Ctrl/Cmd+= / − / 0 (zoom in, out, fit), Ctrl/Cmd+G, Shift+Ctrl/Cmd+G, Ctrl/Cmd+D,
-  arrow keys to nudge (Shift for ×10), `]` and `[` to move a layer up or down, Space to play or pause.
+  arrow keys to nudge (Shift for ×10), `]` and `[` to move a layer up or down, Space to play or pause (on key-up;
+  held, Space pans), Shift+2 to zoom to the selection, Ctrl/Cmd + wheel or pinch to zoom around the pointer.
   Shortcuts are ignored while typing in a text or number field.
 
 ### 5.3 Layers

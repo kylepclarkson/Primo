@@ -17,8 +17,11 @@ import {
   TreeError,
   ungroup,
 } from "@/core/model/tree";
+import { posedBounds } from "@/core/animation/pose";
+import { union } from "@/core/geometry/bbox";
 import {
   ancestors,
+  boundsIn,
   descendants,
   drawOrder,
   isClickable,
@@ -155,6 +158,16 @@ export function runAction(
     case "zoomFit":
       view.zoomFit();
       return true;
+    case "zoomSelection": {
+      // Where the layers are drawn: in preview, the frame at the playhead.
+      const time = view.mode === "preview" ? stores.playback.getState().time : null;
+      const bounds = (id: NodeId) =>
+        time === null ? boundsIn(docs.doc, id) : posedBounds(docs.doc, id, time);
+      const rect = union(selection.flatMap((id) => bounds(id) ?? []));
+      if (!rect) return false;
+      view.frameRect(rect);
+      return true;
+    }
     case "group": {
       if (selection.length === 0) return false;
       let groupId: NodeId | null = null;

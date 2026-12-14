@@ -6,11 +6,19 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
+import { boundsIn } from "@/core/model/selectors";
 import { updateNode } from "@/core/model/tree";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { EditorStoresProvider } from "@/store/react";
-import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import {
+  HAND_TOOL,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  PATH_EDIT_TOOL,
+  PEN_TOOL,
+  SELECT_TOOL,
+} from "@/store/ui-store";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode } from "@/core/model/tree";
 import { Canvas, POSE_CUE } from "./Canvas";
@@ -603,6 +611,172 @@ describe("<Canvas /> panning", () => {
       Reflect.deleteProperty(proto, "clientWidth");
       Reflect.deleteProperty(proto, "clientHeight");
     }
+  });
+});
+
+describe("<Canvas /> zooming and Space", () => {
+  const viewportOf = (artboard: Element) => artboard.parentElement!.parentElement! as HTMLElement;
+
+  /** Run `body` with the viewport sized 800 × 600 (jsdom has no layout). */
+  function sized(body: () => void) {
+    const proto = window.HTMLElement.prototype;
+    const dim = (n: number) =>
+      function (this: HTMLElement) {
+        return this.classList.contains("overflow-auto") ? n : 0;
+      };
+    Object.defineProperty(proto, "clientWidth", { configurable: true, get: dim(800) });
+    Object.defineProperty(proto, "clientHeight", { configurable: true, get: dim(600) });
+    try {
+      body();
+    } finally {
+      Reflect.deleteProperty(proto, "clientWidth");
+      Reflect.deleteProperty(proto, "clientHeight");
+    }
+  }
+
+  it("Ctrl/⌘ + wheel zooms around the pointer, not the page; a plain wheel scrolls", () => {
+    sized(() => {
+      const { stores, artboard } = setup(); // pasteboard 400 × 300 on each side
+      const viewport = viewportOf(artboard);
+      act(() => stores.ui.getState().setZoom(1));
+      viewport.scrollLeft = 100;
+      viewport.scrollTop = 50;
+      fireEvent.scroll(viewport);
+      /** The artboard point under client point (x, y): the viewport's box is at 0, 0 in jsdom. */
+      const under = (x: number, y: number) => {
+        const zoom = stores.ui.getState().zoom;
+        return {
+          x: (viewport.scrollLeft + x - 400) / zoom,
+          y: (viewport.scrollTop + y - 300) / zoom,
+        };
+      };
+      const before = under(500, 420);
+
+      // Not cancelled: the browser scrolls.
+      expect(fireEvent.wheel(viewport, { deltaY: 40, clientX: 500, clientY: 420 })).toBe(true);
+      expect(stores.ui.getState().zoom).toBe(1);
+
+      // Cancelled, so the page doesn't zoom. Pinch arrives the same way.
+      for (const mods of [{ ctrlKey: true }, { metaKey: true }]) {
+        expect(
+          fireEvent.wheel(viewport, { deltaY: -20, clientX: 500, clientY: 420, ...mods }),
+        ).toBe(false);
+      }
+      expect(stores.ui.getState().zoom).toBeGreaterThan(1.4);
+      expect(stores.ui.getState().zoomToFit).toBe(false);
+      const after = under(500, 420);
+      expect(after.x).toBeCloseTo(before.x);
+      expect(after.y).toBeCloseTo(before.y);
+
+      // Clamped to the zoom range.
+      for (let i = 0; i < 100; i++) {
+        fireEvent.wheel(viewport, { deltaY: 100, ctrlKey: true, clientX: 500, clientY: 420 });
+      }
+      expect(stores.ui.getState().zoom).toBe(MIN_ZOOM);
+      expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+    });
+  });
+
+  it("frames a rect: zooms to fit it with a margin and centers it", () => {
+    sized(() => {
+      const { stores, artboard } = setup();
+      const viewport = viewportOf(artboard);
+      act(() => stores.ui.getState().frameRect({ x: 100, y: 50, width: 100, height: 50 }));
+      // min((800 − 64) / 100, (600 − 64) / 50)
+      expect(stores.ui.getState().zoom).toBeCloseTo(7.36);
+      // (150, 75) in the middle: scroll = point × zoom + pad − half the view.
+      expect(viewport.scrollLeft).toBeCloseTo(150 * 7.36);
+      expect(viewport.scrollTop).toBeCloseTo(75 * 7.36);
+
+      // A thin rect zooms as far as it can.
+      act(() => stores.ui.getState().frameRect({ x: 10, y: 10, width: 0, height: 0 }));
+      expect(stores.ui.getState().zoom).toBe(MAX_ZOOM);
+      expect(viewport.scrollLeft).toBeCloseTo(10 * MAX_ZOOM);
+    });
+  });
+
+  it("the scrolling area takes in layers far off the artboard, and frames them", () => {
+    sized(() => {
+      const { stores, artboard } = setup(
+        withShape(emptyDoc(), "far", { transform: { x: -3000, y: 100 } }),
+      );
+      const viewport = viewportOf(artboard);
+      const padLeft = () => parseFloat(artboard.parentElement!.style.paddingLeft);
+      act(() => stores.ui.getState().setZoom(1));
+      // Half the viewport, plus the room the shape needs left of the artboard.
+      const far = boundsIn(stores.documents.getState().doc, "far")!;
+      expect(padLeft()).toBeCloseTo(400 - far.x);
+
+      act(() => stores.ui.getState().frameRect(far));
+      // Its center in the middle of the view, within reach.
+      const zoom = stores.ui.getState().zoom;
+      const centerX = far.x + far.width / 2;
+      expect(viewport.scrollLeft).toBeCloseTo(centerX * zoom + padLeft() - 400);
+      expect(viewport.scrollLeft).toBeGreaterThan(0);
+
+      // Moved onto the artboard: the area shrinks back.
+      const before = padLeft();
+      act(() =>
+        stores.documents
+          .getState()
+          .apply((d) => updateNode(d, "far", { transform: { ...d.nodes.far.transform, x: 100 } })),
+      );
+      act(() => stores.ui.getState().frameRect({ x: 0, y: 0, width: 400, height: 300 }));
+      expect(padLeft()).toBeLessThan(before);
+      expect(padLeft()).toBe(400);
+    });
+  });
+
+  it("wheel zoom at the edge keeps the center of what's really shown", () => {
+    sized(() => {
+      const { stores, artboard } = setup();
+      const viewport = viewportOf(artboard);
+      act(() => stores.ui.getState().setZoom(2));
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      fireEvent.scroll(viewport);
+      // Zooming out around the left edge would scroll past 0.
+      fireEvent.wheel(viewport, { deltaY: 25, ctrlKey: true, clientX: 10, clientY: 10 });
+      expect(viewport.scrollLeft).toBeGreaterThanOrEqual(0);
+      expect(viewport.scrollTop).toBeGreaterThanOrEqual(0);
+      // The +/− buttons then keep the middle of the view where it is.
+      const zoom = stores.ui.getState().zoom;
+      const pad = (z: number) => ({ x: 400, y: 300, z });
+      const middle = (z: number) => ({
+        x: (viewport.scrollLeft + 400 - pad(z).x) / z,
+        y: (viewport.scrollTop + 300 - pad(z).y) / z,
+      });
+      const before = middle(zoom);
+      act(() => stores.ui.getState().zoomIn());
+      const after = middle(stores.ui.getState().zoom);
+      expect(after.x).toBeCloseTo(before.x);
+      expect(after.y).toBeCloseTo(before.y);
+    });
+  });
+
+  it("with Space held, a drag pans from any tool", () => {
+    const { stores, artboard, doc } = setup(
+      withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }),
+    );
+    const viewport = viewportOf(artboard);
+    expect(viewport.getAttribute("data-pan")).toBeNull();
+    act(() => stores.ui.getState().setSpacePan({ used: false }));
+    expect(viewport.getAttribute("data-pan")).toBe("ready");
+    viewport.scrollLeft = 200;
+    viewport.scrollTop = 100;
+    fireEvent.pointerDown(artboard.querySelector('[data-node-id="a"]')!, {
+      button: 0,
+      pointerId: 7,
+      clientX: 300,
+      clientY: 300,
+    });
+    fireEvent.pointerMove(viewport, { pointerId: 7, clientX: 260, clientY: 330 });
+    expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([240, 70]);
+    fireEvent.pointerUp(viewport, { pointerId: 7, clientX: 260, clientY: 330 });
+    expect(stores.ui.getState().selection).toEqual([]);
+    expect(doc().nodes.a.transform).toMatchObject({ x: 50, y: 50 });
+    act(() => stores.ui.getState().setSpacePan(null));
+    expect(viewport.getAttribute("data-pan")).toBeNull();
   });
 });
 

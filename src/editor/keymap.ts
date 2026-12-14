@@ -14,6 +14,8 @@ export type EditorAction =
   | { type: "zoomIn" }
   | { type: "zoomOut" }
   | { type: "zoomFit" }
+  /** Zoom and scroll so the selection fills the view. */
+  | { type: "zoomSelection" }
   | { type: "group" }
   | { type: "ungroup" }
   | { type: "duplicate" }
@@ -39,6 +41,8 @@ export type EditorAction =
 /** The parts of a KeyboardEvent the keymap reads. */
 export interface KeyInput {
   key: string;
+  /** The physical key, for shortcuts whose character depends on the layout (Shift+2). */
+  code?: string;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
@@ -88,7 +92,11 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
   }
   if (key === "Delete" || key === "Backspace") return { type: "delete" };
   if (key === "Escape") return { type: "escape" };
+  // By the physical key: Shift+2 types "@" or '"', depending on the layout.
+  if (e.shiftKey && !e.altKey && e.code === "Digit2") return { type: "zoomSelection" };
   if (e.altKey || e.shiftKey) return null;
+  // Space pans while held over the canvas; the editor toggles play when it
+  // comes back up without having panned (see `Shortcuts`).
   if (key === " ") return { type: "togglePlay" };
   if (key === "Home") return { type: "goToStart" };
   if (key === "]") return { type: "layer", delta: 1 };

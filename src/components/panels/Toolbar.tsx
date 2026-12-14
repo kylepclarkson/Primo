@@ -26,6 +26,8 @@ function Icon({ d }: { d: string }) {
 
 const UNDO_ICON = "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3";
 const REDO_ICON = "M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3";
+/** A box between four frame corners. */
+const FRAME_ICON = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z";
 
 /** App name, every tool from the registry, undo / redo, zoom and Export. */
 export function Toolbar() {
@@ -34,6 +36,7 @@ export function Toolbar() {
   // Editing a path's points is part of selecting, so Select stays highlighted.
   const active = useUi((s) => (s.tool === PATH_EDIT_TOOL ? SELECT_TOOL : s.tool));
   const zoom = useUi((s) => s.zoom);
+  const hasSelection = useUi((s) => s.selection.length > 0);
   const { canUndo, canRedo } = useHistoryAvailability();
   const run = (action: EditorAction) => runAction(action, stores);
   const mod = isMac() ? "⌘" : "Ctrl+";
@@ -115,6 +118,16 @@ export function Toolbar() {
           onClick={() => run({ type: "zoomFit" })}
         >
           Fit
+        </button>
+        <button
+          type="button"
+          className={button}
+          aria-label="Zoom to selection"
+          title="Zoom to selection (Shift+2)"
+          disabled={!hasSelection}
+          onClick={() => run({ type: "zoomSelection" })}
+        >
+          <Icon d={FRAME_ICON} />
         </button>
       </div>
 

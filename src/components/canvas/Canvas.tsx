@@ -21,10 +21,17 @@ import {
 import { controlOwnsKey } from "@/editor/keymap";
 import { eventToArtboard } from "@/editor/pointer";
 import {
+  clampScroll,
+  contentPadding,
+  frameView,
+  layerBounds,
+  maxScroll,
+  overflowOf,
   panScroll,
-  pasteboard,
   scrollToCenter,
   viewCenter,
+  wheelZoom,
+  zoomAround,
   type PanStart,
   type Scroll,
   type ViewportSize,
@@ -35,7 +42,7 @@ import { ancestors } from "@/core/model/selectors";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { VertexPart } from "@/core/shapes/types";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
-import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { clampZoom, HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import {
   DraftOverlay,
   GridOverlay,
@@ -102,8 +109,11 @@ function posedAt(doc: PrimoDocument, id: NodeId, time: number): boolean {
   });
 }
 
-/** Space kept around the artboard in fit mode (px, total per axis). */
+/** Space kept around the artboard in fit mode, and around the selection when zooming to it (px, total per axis). */
 const FIT_MARGIN = 64;
+
+/** Safari's trackpad pinch event, which isn't in the DOM types. */
+type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number };
 
 const setScroll = (el: HTMLElement, { left, top }: Scroll) => {
   el.scrollLeft = left;
@@ -114,10 +124,11 @@ const setScroll = (el: HTMLElement, { left, top }: Scroll) => {
  * The artboard: one `<svg>` with the scene and the editor overlays. Pointer
  * events are converted to artboard coordinates and handed to the active tool.
  *
- * The artboard sits in a scrolling viewport with a pasteboard around it (see
- * `editor/view.ts`). Dragging with the hand tool, or with the middle button
- * from any tool, pans the view; those presses never reach the tools, so a
- * pen path or point edit in progress carries on afterwards.
+ * The artboard sits in a scrolling viewport with a pasteboard around it,
+ * stretched to take in layers outside the artboard (see `editor/view.ts`). Dragging with the hand tool, with Space held, or with
+ * the middle button from any tool, pans the view; those presses never reach
+ * the tools, so a pen path or point edit in progress carries on afterwards.
+ * Ctrl/⌘ + wheel and trackpad pinch zoom around the pointer.
  */
 export function Canvas() {
   const stores = useEditorStores();
@@ -127,6 +138,8 @@ export function Canvas() {
   const zoomToFit = useUi((s) => s.zoomToFit);
   const fitRequests = useUi((s) => s.fitRequests);
   const mode = useUi((s) => s.mode);
+  const frame = useUi((s) => s.frame);
+  const spaceHeld = useUi((s) => s.spacePan !== null);
   /** True after a press left the preview of an animated frame for the node's resting pose. */
   const [poseCue, setPoseCue] = useState(false);
   // Playing or scrubbing (back to preview) puts the cue away.
@@ -145,9 +158,31 @@ export function Canvas() {
 
   /** The viewport's visible size, which sets the pasteboard around the artboard. */
   const [size, setSize] = useState<ViewportSize>({ width: 0, height: 0 });
-  const pad = pasteboard(size);
+  // Where the layers reach, as text: unlike a new rect each time, it only
+  // re-renders the canvas when it really changes.
+  const layersKey = useDocument((s) => {
+    const b = layerBounds(s.doc);
+    return b ? [b.x, b.y, b.width, b.height].join(" ") : "";
+  });
+  /** How far the layers, and the last framed area, reach past the artboard. */
+  const overflow = useMemo(() => {
+    const rects = frame ? [frame.rect] : [];
+    if (layersKey) {
+      const [x, y, w, h] = layersKey.split(" ").map(Number);
+      rects.push({ x, y, width: w, height: h });
+    }
+    return overflowOf(rects, { width, height });
+  }, [layersKey, frame, width, height]);
+  const padding = contentPadding(size, zoom, overflow);
   /** The artboard point the view keeps in its middle as the zoom or window changes. */
   const center = useRef<Vec2 | null>(null);
+  /**
+   * The scroll the view last set to show `center`. The browser rounds it to
+   * whole pixels: the scroll event that follows mustn't read the rounded
+   * position back as the center, or repeated re-scrolls (the area growing
+   * while a shape is dragged past the artboard) would creep.
+   */
+  const placed = useRef<Scroll | null>(null);
   /** The Fit request the view was last centered for. */
   const centeredFor = useRef(-1);
   /** The pan drag in progress, if any. */
@@ -185,12 +220,92 @@ export function Canvas() {
       center.current = { x: width / 2, y: height / 2 };
       centeredFor.current = fitRequests;
     }
-    setScroll(el, scrollToCenter(center.current, size, zoom));
-  }, [zoom, size, width, height, fitRequests]);
+    const want = scrollToCenter(center.current, size, zoom, overflow);
+    setScroll(el, want);
+    placed.current = want;
+    // Out of reach (the layers it was looking at are gone): keep what the
+    // view really shows, so later zooms start from there.
+    const got = { left: el.scrollLeft, top: el.scrollTop };
+    if (Math.abs(got.left - want.left) > 1 || Math.abs(got.top - want.top) > 1) {
+      center.current = viewCenter(got, size, zoom, overflow);
+      placed.current = got;
+    }
+  }, [zoom, size, width, height, fitRequests, overflow]);
+
+  // Zoom to a rect (the selection): fit it in the view, centered.
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!frame || !el) return;
+    const view = frameView(frame.rect, size, FIT_MARGIN);
+    const z = clampZoom(view.zoom);
+    center.current = view.center;
+    // Scrolled here too, in case the zoom doesn't change. The overflow takes
+    // in the rect, so its center can always reach the middle of the view.
+    placed.current = scrollToCenter(view.center, size, z, overflow);
+    setScroll(el, placed.current);
+    stores.ui.getState().setZoom(z);
+    // Only a new request frames; not resizing or the document changing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame]);
+
+  // Ctrl/⌘ + wheel and trackpad pinch (Chrome and Firefox send it as a wheel
+  // event with Ctrl; Safari as gesture events) zoom the canvas, not the page,
+  // around the pointer. A plain wheel scrolls as usual.
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    /** Zoom to `next`, keeping the artboard point under client point (x, y) in place. */
+    const zoomAt = (next: number, x: number, y: number) => {
+      const { zoom: z } = stores.ui.getState();
+      const target = clampZoom(next);
+      if (target === z || !center.current) return;
+      const box = el.getBoundingClientRect();
+      const anchor = { x: x - box.left - el.clientLeft, y: y - box.top - el.clientTop };
+      // From the center the view is heading to, not the scroll, which may lag
+      // behind when events come faster than frames. Near an edge the browser
+      // stops the scroll short: keep the center of what it will really show.
+      const from = scrollToCenter(center.current, size, z, overflow);
+      const to = clampScroll(
+        zoomAround(from, size, z, target, anchor, overflow),
+        maxScroll(size, target, { width, height }, overflow),
+      );
+      center.current = viewCenter(to, size, target, overflow);
+      stores.ui.getState().setZoom(target);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomAt(wheelZoom(stores.ui.getState().zoom, e, size.height), e.clientX, e.clientY);
+    };
+    let gestureStart = 1;
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureStart = stores.ui.getState().zoom;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const g = e as GestureEvent;
+      zoomAt(gestureStart * g.scale, g.clientX, g.clientY);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("gesturestart", onGestureStart);
+    el.addEventListener("gesturechange", onGestureChange);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("gesturestart", onGestureStart);
+      el.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [stores, size, width, height, overflow]);
 
   const onScroll = () => {
     const el = viewport.current;
-    if (el) center.current = viewCenter({ left: el.scrollLeft, top: el.scrollTop }, size, zoom);
+    if (!el) return;
+    const now = { left: el.scrollLeft, top: el.scrollTop };
+    const set = placed.current;
+    // Where the view put it, give or take rounding: the center is already exact.
+    if (set && Math.abs(now.left - set.left) <= 1 && Math.abs(now.top - set.top) <= 1) return;
+    placed.current = null;
+    center.current = viewCenter(now, size, zoom, overflow);
   };
 
   // Switching tools abandons whatever the previous tool was doing.
@@ -249,7 +364,8 @@ export function Canvas() {
   // once a pan has started: pan presses never reach the tools. The event
   // still bubbles, so an open menu closes as for any other press.
   const onViewportPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const panPress = e.button === 1 || (e.button === 0 && tool === HAND_TOOL);
+    const spaceHeld = stores.ui.getState().spacePan !== null;
+    const panPress = e.button === 1 || (e.button === 0 && (tool === HAND_TOOL || spaceHeld));
     if (!panPress) return;
     // Also keeps the middle button from starting the browser's autoscroll.
     e.preventDefault();
@@ -340,7 +456,7 @@ export function Canvas() {
         ref={viewport}
         className="h-full w-full overflow-auto"
         // Read by globals.css: the grab cursors win over every cursor inside.
-        data-pan={panning ? "active" : tool === HAND_TOOL ? "ready" : undefined}
+        data-pan={panning ? "active" : tool === HAND_TOOL || spaceHeld ? "ready" : undefined}
         onScroll={onScroll}
         onPointerDownCapture={onViewportPointerDown}
         onPointerMove={onViewportPointerMove}
@@ -351,7 +467,12 @@ export function Canvas() {
           if (e.button === 1) e.preventDefault();
         }}
       >
-        <div className="w-max" style={{ padding: `${pad.y}px ${pad.x}px` }}>
+        <div
+          className="w-max"
+          style={{
+            padding: `${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px`,
+          }}
+        >
           <svg
             ref={svg}
             viewBox={`0 0 ${width} ${height}`}

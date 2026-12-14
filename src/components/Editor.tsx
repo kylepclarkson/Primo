@@ -5,7 +5,7 @@ import { startAutosave } from "@/store/autosave";
 import type { StorageAdapter } from "@/store/storage";
 import { createClipboardHandler, isClipboardAction } from "@/editor/clipboard";
 import { runAction } from "@/editor/commands";
-import { controlOwnsKey, resolveShortcut } from "@/editor/keymap";
+import { controlOwnsKey, isTypingTarget, resolveShortcut } from "@/editor/keymap";
 import {
   CANVAS_MIN_HEIGHT,
   maxSidePanelWidth,
@@ -188,21 +188,51 @@ function Shortcuts() {
   const tools = useMemo(() => toolList(), []);
   useEffect(() => {
     const clipboard = createClipboardHandler(stores);
+    /** Anything else done while Space is down makes it a hold, not a tap. */
+    const spaceUsed = () => {
+      const { spacePan, setSpacePan } = stores.ui.getState();
+      if (spacePan && !spacePan.used) setSpacePan({ used: true });
+    };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key !== " ") spaceUsed();
       if (e.defaultPrevented || e.isComposing || controlOwnsKey(e.target, e.key)) return;
       const action = resolveShortcut(e, tools);
       if (!action) return;
+      if (action.type === "togglePlay" && e.key === " ") {
+        // Held, Space pans the canvas; play toggles when it comes back up.
+        e.preventDefault();
+        const { spacePan, setSpacePan } = stores.ui.getState();
+        if (!spacePan) setSpacePan({ used: false });
+        return;
+      }
       // Not cancelled: the browser's copy, cut or paste event comes next.
       if (isClipboardAction(action)) clipboard.onShortcut(action);
       else if (runAction(action, stores)) e.preventDefault();
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const { spacePan, setSpacePan } = stores.ui.getState();
+      if (e.key !== " " || !spacePan) return;
+      setSpacePan(null);
+      // A tap toggles play; a hold that panned, or did anything else, doesn't.
+      // Nor does a key-up in a field that took focus meanwhile.
+      if (!spacePan.used && !isTypingTarget(e.target)) runAction({ type: "togglePlay" }, stores);
+    };
+    // Switching windows while Space is down: its key-up never comes.
+    const onBlur = () => stores.ui.getState().setSpacePan(null);
     const clipboardEvents = ["copy", "cut", "paste"] as const;
     const pressEvents = ["pointerdown", "mousedown"] as const;
     window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    // Capture: some presses (the canvas's) stop before reaching the window.
+    window.addEventListener("pointerdown", spaceUsed, true);
+    window.addEventListener("blur", onBlur);
     for (const type of clipboardEvents) window.addEventListener(type, clipboard.onEvent);
     for (const type of pressEvents) window.addEventListener(type, clipboard.onPress);
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("pointerdown", spaceUsed, true);
+      window.removeEventListener("blur", onBlur);
       for (const type of clipboardEvents) window.removeEventListener(type, clipboard.onEvent);
       for (const type of pressEvents) window.removeEventListener(type, clipboard.onPress);
     };

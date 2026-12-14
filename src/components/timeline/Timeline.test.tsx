@@ -183,7 +183,12 @@ describe("keyframes", () => {
     expect(animation().tracks[0].keyframes[0].offset).toBe(0.1);
     fireEvent.keyDown(marker("Rotate keyframe at 10%"), { key: "ArrowLeft" });
     expect(animation().tracks[0].keyframes[0].offset).toBe(0.09);
+    // Once, when Space comes up: holding it (auto-repeat) doesn't flicker.
     fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: " " });
+    fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: " ", repeat: true });
+    fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: " ", repeat: true });
+    expect(stores.playback.getState().playing).toBe(false);
+    fireEvent.keyUp(marker("Rotate keyframe at 9%"), { key: " " });
     expect(stores.playback.getState().playing).toBe(true);
     fireEvent.keyDown(marker("Rotate keyframe at 9%"), { key: "Delete" });
     expect(animation().tracks[0].keyframes.map((k) => k.id)).toEqual(["r1"]);
@@ -207,7 +212,9 @@ describe("keyframes", () => {
     fireEvent.click(timeline.getByRole("button", { name: "Presets ▾" }));
     expect(fireEvent.mouseDown(screen.getByRole("menuitem", { name: "Spin" }))).toBe(false);
 
+    // Play toggles when Space comes back up (held, it pans the canvas).
     fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyUp(window, { key: " " });
     expect(stores.playback.getState().playing).toBe(true);
   });
 

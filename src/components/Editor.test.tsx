@@ -687,6 +687,87 @@ describe("keyboard shortcuts", () => {
     expect(stores.ui.getState().tool).toBe("rect");
   });
 
+  it("Space: a tap toggles play when it comes up; held, it pans instead", () => {
+    const { stores } = setup(withShape(emptyDoc(), "a"));
+    const playing = () => stores.playback.getState().playing;
+    const viewport = screen.getByRole("application", { name: "Artboard" }).parentElement!
+      .parentElement!;
+
+    // Cancelled, so the page doesn't scroll; play waits for the key-up.
+    expect(fireEvent.keyDown(window, { key: " " })).toBe(false);
+    expect(playing()).toBe(false);
+    expect(viewport.getAttribute("data-pan")).toBe("ready");
+    // Auto-repeat while held changes nothing.
+    fireEvent.keyDown(window, { key: " ", repeat: true });
+    fireEvent.keyUp(window, { key: " " });
+    expect(playing()).toBe(true);
+    expect(viewport.getAttribute("data-pan")).toBeNull();
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyUp(window, { key: " " });
+    expect(playing()).toBe(false);
+
+    // Held with a drag on the canvas: it pans, and play doesn't toggle.
+    HTMLElement.prototype.setPointerCapture ??= () => {};
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.pointerDown(viewport, { button: 0, pointerId: 3, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(viewport, { button: 0, pointerId: 3, clientX: 10, clientY: 10 });
+    fireEvent.keyUp(window, { key: " " });
+    expect(playing()).toBe(false);
+    expect(stores.ui.getState().spacePan).toBeNull();
+
+    // Held while clicking a button, or pressing another key: not a tap.
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Zoom in" }), { button: 0 });
+    fireEvent.keyUp(window, { key: " " });
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyDown(window, { key: "v" });
+    fireEvent.keyUp(window, { key: " " });
+    expect(playing()).toBe(false);
+
+    // A press that can't start a pan (one is already going) still counts.
+    fireEvent.pointerDown(viewport, { button: 1, pointerId: 4, clientX: 10, clientY: 10 });
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.pointerDown(viewport, { button: 0, pointerId: 5, clientX: 10, clientY: 10 });
+    fireEvent.keyUp(window, { key: " " });
+    fireEvent.pointerUp(viewport, { button: 1, pointerId: 4, clientX: 10, clientY: 10 });
+    expect(playing()).toBe(false);
+
+    // Let go in a field that took focus meanwhile: nothing plays.
+    act(() => stores.ui.getState().select(["a"]));
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyUp(field("X"), { key: " " });
+    expect(playing()).toBe(false);
+    expect(stores.ui.getState().spacePan).toBeNull();
+
+    // Leaving the window while it's down: no key-up comes, and nothing plays.
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.blur(window);
+    expect(stores.ui.getState().spacePan).toBeNull();
+    fireEvent.keyUp(window, { key: " " });
+    expect(playing()).toBe(false);
+
+    // Typing a space in a field is left alone.
+    const name = field("X");
+    expect(fireEvent.keyDown(name, { key: " " })).toBe(true);
+    fireEvent.keyUp(name, { key: " " });
+    expect(stores.ui.getState().spacePan).toBeNull();
+    expect(playing()).toBe(false);
+  });
+
+  it("Shift+2 and the toolbar button zoom to the selection", () => {
+    const { stores } = setup(withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }));
+    const button = screen.getByRole("button", { name: "Zoom to selection" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.keyDown(window, { key: "@", code: "Digit2", shiftKey: true });
+    expect(stores.ui.getState().frame).toBeNull();
+    act(() => stores.ui.getState().select(["a"]));
+    expect(button.disabled).toBe(false);
+    fireEvent.keyDown(window, { key: "@", code: "Digit2", shiftKey: true });
+    expect(stores.ui.getState().frame?.request).toBe(1);
+    fireEvent.click(button);
+    expect(stores.ui.getState().frame?.request).toBe(2);
+  });
+
   it("copy and paste: the keys wait for the clipboard event, and work without one", () => {
     vi.useFakeTimers();
     try {

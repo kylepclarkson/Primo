@@ -21,10 +21,16 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 ## Moving around the canvas
 
 - **Hand (H):** drag anywhere on the canvas to move the view. It never selects or changes shapes.
-- **Middle mouse button:** drag with it to move the view from any tool, without switching tools. A half-drawn pen path
-  or a point edit carries on afterwards.
-- The artboard has empty space around it, so the view can move even when the artboard fits the window. **Fit**
-  (Ctrl/⌘+0) zooms to fit and re-centers the artboard; zooming in and out keeps the middle of the view where it was.
+- **Space or middle mouse button:** hold Space and drag, or drag with the middle button, to move the view from any
+  tool, without switching tools. A half-drawn pen path or a point edit carries on afterwards. A quick tap of Space
+  still plays and pauses.
+- **Ctrl/⌘ + mouse wheel** or a **trackpad pinch** over the canvas zooms the canvas (not the page) smoothly, keeping
+  the point under the pointer where it is. A plain wheel scrolls, and Shift + wheel scrolls sideways.
+- The artboard has empty space around it, so the view can move even when the artboard fits the window. The space
+  stretches to take in layers placed outside the artboard, so you can always scroll to them. **Fit**
+  (Ctrl/⌘+0) zooms to fit and re-centers the artboard; the zoom buttons (Ctrl/⌘ + and −) step through fixed levels
+  and keep the middle of the view where it was. **Zoom to selection** (Shift+2, or the button beside Fit) fills the
+  view with the selected layers.
   The view isn't part of the project: it isn't saved and isn't undone.
 
 ## Arranging the panels
@@ -127,7 +133,7 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
   it).
 - The Inspector's **Animation timing** section sets duration, delay, iterations, direction, fill mode and easing
   (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
-- **Space** plays and pauses. The preview runs the same CSS that export writes, in your browser. While editing (any
+- **Space** plays and pauses, when it comes back up (held down, it pans the canvas instead). The preview runs the same CSS that export writes, in your browser. While editing (any
   press on the canvas, or picking a tool) shapes show their resting pose, so handles match what you see.
 - **⏮** (or **Home**) goes back to 0 s. While paused it shows the first frame; while playing, the animation restarts
   from the beginning and keeps playing.
@@ -256,6 +262,10 @@ timeline or export. Start from a new project (_Project → New project_).
       Panning in the middle of a pen path leaves the path as it was. The cursor shows a grab hand, the browser's
       autoscroll never starts, and undo history is unchanged. **Fit** re-centers the artboard, and zooming keeps the
       view's center.
+- [ ] Holding Space shows a grab hand over the canvas; dragging then pans from any tool, and letting go doesn't play. A
+      Space tap plays and pauses, and Space in a text field types a space. Ctrl/⌘ + wheel and a trackpad pinch zoom
+      the canvas around the pointer, never the page (also in Safari), within 10%–800%; a plain wheel scrolls.
+      Shift+2 and the toolbar button zoom to the selection.
 
 **Animating**
 

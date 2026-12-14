@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { apply } from "@/core/geometry/matrix";
-import { worldMatrix } from "@/core/model/selectors";
+import { union } from "@/core/geometry/bbox";
+import { boundsIn, worldMatrix } from "@/core/model/selectors";
 import { addNode } from "@/core/model/tree";
 import { createShapeNode } from "@/core/model/defaults";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
@@ -55,6 +56,9 @@ describe("resolveShortcut", () => {
     ["x", { metaKey: true }, { type: "cut" }],
     ["v", { ctrlKey: true }, { type: "paste", inPlace: false }],
     ["V", { metaKey: true, shiftKey: true }, { type: "paste", inPlace: true }],
+    [" ", {}, { type: "togglePlay" }],
+    ["@", { shiftKey: true, code: "Digit2" }, { type: "zoomSelection" }],
+    ['"', { shiftKey: true, code: "Digit2" }, { type: "zoomSelection" }],
     ["]", {}, { type: "layer", delta: 1 }],
     ["[", {}, { type: "layer", delta: -1 }],
   ] as const)("%s %o → %o", (k, mods, expected) => {
@@ -74,6 +78,10 @@ describe("resolveShortcut", () => {
     ["x", { ctrlKey: true, shiftKey: true }],
     ["v", { ctrlKey: true, altKey: true }],
     ["]", { altKey: true }],
+    ["2", { code: "Digit2" }],
+    ["@", { shiftKey: true }],
+    ["@", { shiftKey: true, altKey: true, code: "Digit2" }],
+    [" ", { shiftKey: true }],
   ] as const)("%s %o does nothing", (k, mods) => {
     expect(resolve(k, mods)).toBeNull();
   });
@@ -229,6 +237,49 @@ describe("runAction", () => {
     expect(stores.ui.getState().zoom).toBe(0.75);
     runAction({ type: "zoomFit" }, stores);
     expect(stores.ui.getState().zoomToFit).toBe(true);
+  });
+
+  it("zoom to selection asks the canvas to frame the selection's bounds", () => {
+    const stores = setup();
+    expect(runAction({ type: "zoomSelection" }, stores)).toBe(false);
+    expect(stores.ui.getState().frame).toBeNull();
+    stores.ui.getState().select(["a", "c"]);
+    expect(runAction({ type: "zoomSelection" }, stores)).toBe(true);
+    const doc = stores.documents.getState().doc;
+    const expected = union([boundsIn(doc, "a")!, boundsIn(doc, "c")!]);
+    expect(stores.ui.getState().frame).toEqual({ rect: expected, request: 1 });
+    // Asking again is a new request, even for the same rect.
+    runAction({ type: "zoomSelection" }, stores);
+    expect(stores.ui.getState().frame?.request).toBe(2);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  it("zoom to selection frames the pose on screen while previewing an animation", () => {
+    const stores = setup();
+    stores.documents.getState().apply((d) =>
+      updateNode(d, "b", {
+        animation: {
+          timing: { ...d.nodes.b.animation.timing, duration: 1000, delay: 0 },
+          tracks: [
+            {
+              prop: "translate",
+              keyframes: [
+                { id: "t0", offset: 0, value: { x: 800, y: 0 } },
+                { id: "t1", offset: 1, value: { x: 800, y: 0 } },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    stores.ui.getState().select(["b"]);
+    const rest = boundsIn(stores.documents.getState().doc, "b")!;
+    runAction({ type: "zoomSelection" }, stores);
+    expect(stores.ui.getState().frame?.rect).toEqual(rest);
+    stores.ui.getState().setMode("preview");
+    stores.playback.getState().setTime(500);
+    runAction({ type: "zoomSelection" }, stores);
+    expect(stores.ui.getState().frame?.rect.x).toBeCloseTo(rest.x + 800);
   });
 
   it("groups the selection as one undo step, selecting the new group", () => {

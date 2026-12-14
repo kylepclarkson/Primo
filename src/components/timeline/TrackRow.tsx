@@ -161,10 +161,10 @@ function KeyframeMarker({
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === " ") {
-      // A marker is often focused after a drag: Space still plays, as everywhere on the timeline.
+      // A marker is often focused after a drag: Space still plays, as
+      // everywhere, once, when it comes back up (see `onKeyUp`).
       e.preventDefault();
       e.stopPropagation();
-      togglePlay(stores);
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       e.stopPropagation();
@@ -176,6 +176,13 @@ function KeyframeMarker({
       stores.ui.getState().selectKeyframe(ref);
       moveTo(Math.round((keyframe.offset + step) * 1000) / 1000);
     }
+  };
+
+  const onKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== " ") return;
+    // Not a click on the marker either.
+    e.preventDefault();
+    togglePlay(stores);
   };
 
   return (
@@ -194,6 +201,7 @@ function KeyframeMarker({
       onPointerCancel={onPointerEnd}
       onLostPointerCapture={onPointerEnd}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
       onDoubleClick={() => scrubTo(stores, time)}
     />
   );

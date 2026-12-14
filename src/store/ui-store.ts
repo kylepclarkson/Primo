@@ -116,6 +116,17 @@ export interface UiState {
   zoomToFit: boolean;
   /** Counts Fit requests: each one re-centers the artboard, even in fit mode already. */
   fitRequests: number;
+  /**
+   * The last request to zoom to part of the artboard (`frameRect`), in
+   * artboard units. `request` counts them, so the same rect can be asked for
+   * again.
+   */
+  frame: { rect: Rect; request: number } | null;
+  /**
+   * Set while Space is held down, which makes a drag on the canvas pan.
+   * `used` once a press has panned: letting go then doesn't toggle play.
+   */
+  spacePan: { used: boolean } | null;
   draft: Draft | null;
   pen: PenDraft | null;
   /** Set while the path edit tool is active. */
@@ -144,6 +155,9 @@ export interface UiState {
   zoomFit(): void;
   /** Set the zoom computed by fit mode (keeps fit mode on). */
   fitZoom(zoom: number): void;
+  /** Ask the canvas to zoom and scroll so `rect` (artboard units) fills the view. */
+  frameRect(rect: Rect): void;
+  setSpacePan(spacePan: { used: boolean } | null): void;
   setDraft(draft: Draft | null): void;
   setPen(pen: PenDraft | null): void;
   /** Select the path and switch to the path edit tool. */
@@ -183,7 +197,9 @@ const keyframeExists = (doc: PrimoDocument, ref: KeyframeRef): boolean =>
     (t) => t.prop === ref.prop && t.keyframes.some((k) => k.id === ref.id),
   ) ?? false;
 
-const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+/** Within the zoom range. Anything not a number (NaN) gives 100%. */
+export const clampZoom = (z: number) =>
+  Number.isNaN(z) ? 1 : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
 /**
  * Editor state that is never undone. It watches the document store: when a
@@ -198,6 +214,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     zoom: 1,
     zoomToFit: true,
     fitRequests: 0,
+    frame: null,
+    spacePan: null,
     draft: null,
     pen: null,
     pathEdit: null,
@@ -243,6 +261,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     },
     zoomFit: () => set((s) => ({ zoomToFit: true, fitRequests: s.fitRequests + 1 })),
     fitZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: true }),
+    frameRect: (rect) => set((s) => ({ frame: { rect, request: (s.frame?.request ?? 0) + 1 } })),
+    setSpacePan: (spacePan) => set({ spacePan }),
     setDraft: (draft) => set({ draft }),
     setPen: (pen) => set({ pen }),
     enterPathEdit(id) {
