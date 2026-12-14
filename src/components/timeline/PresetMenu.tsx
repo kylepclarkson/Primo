@@ -5,6 +5,7 @@ import { presetsFor } from "@/core/animation/presets";
 import type { SceneNode } from "@/core/model/types";
 import { applyPresetTo, presetTarget } from "@/editor/animation";
 import { useEditorStores } from "@/store/react";
+import { keepFocus } from "../ui/focus";
 import { menuItemClass, menuPopupClass, useDismiss } from "../ui/menu";
 
 /**
@@ -26,6 +27,7 @@ export function PresetMenu({ node }: { node: SceneNode | null }) {
         type="button"
         className="grid h-7 place-items-center rounded px-2 text-foreground hover:bg-background disabled:opacity-50"
         aria-haspopup="menu"
+        onMouseDown={keepFocus}
         aria-expanded={open}
         disabled={!node}
         onClick={() => setOpen((o) => !o)}
@@ -44,6 +46,7 @@ export function PresetMenu({ node }: { node: SceneNode | null }) {
               type="button"
               role="menuitem"
               className={menuItemClass}
+              onMouseDown={keepFocus}
               onClick={() => {
                 setOpen(false);
                 applyPresetTo(stores, node.id, preset.id);

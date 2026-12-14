@@ -78,6 +78,20 @@ export function activeEnd(timing: AnimationTiming, infiniteAs = 2): number {
   return Math.max(0, timing.delay + timing.duration * iterations);
 }
 
+/** The keyframe offset for `progress` through cycle `iteration`, given the play direction. */
+function directed(
+  direction: AnimationTiming["direction"],
+  iteration: number,
+  progress: number,
+): number {
+  const odd = iteration % 2 === 1;
+  const reversed =
+    direction === "reverse" ||
+    (direction === "alternate" && odd) ||
+    (direction === "alternate-reverse" && !odd);
+  return reversed ? 1 - progress : progress;
+}
+
 /**
  * The keyframe offset (0 to 1) an animation is at, `time` ms after it
  * started, following its delay, iteration count and direction. Before the
@@ -106,12 +120,32 @@ export function offsetAtTime(timing: AnimationTiming, time: number): number {
     iteration = Math.floor(local / duration);
     progress = local / duration - iteration;
   }
-  const odd = iteration % 2 === 1;
-  const reversed =
-    direction === "reverse" ||
-    (direction === "alternate" && odd) ||
-    (direction === "alternate-reverse" && !odd);
-  return reversed ? 1 - progress : progress;
+  return directed(direction, iteration, progress);
+}
+
+/** How close (as a fraction of the duration) the playhead must be to a cycle boundary to snap to it. */
+export const CYCLE_SNAP = 0.005;
+
+/**
+ * The keyframe offset to author at `time`. Like `offsetAtTime`, except that a
+ * time within `CYCLE_SNAP` of a cycle boundary snaps to it, and a boundary
+ * between two cycles counts as the end of the one that just finished (100%
+ * for a normal direction), not the start of the next (0%). Playback still
+ * uses `offsetAtTime`.
+ */
+export function authoringOffsetAtTime(timing: AnimationTiming, time: number): number {
+  const { duration, direction } = timing;
+  const iterations = timing.iterations === "infinite" ? Infinity : timing.iterations;
+  if (duration <= 0 || iterations <= 0) return offsetAtTime(timing, time);
+  const cycles = (time - timing.delay) / duration;
+  const boundary = Math.round(cycles);
+  if (Math.abs(cycles - boundary) > CYCLE_SNAP || boundary < 0 || boundary > iterations) {
+    return offsetAtTime(timing, time);
+  }
+  // The start of the first cycle, or the end of the cycle before the boundary.
+  const iteration = Math.max(0, boundary - 1);
+  const progress = boundary === 0 ? 0 : 1;
+  return directed(direction, iteration, progress);
 }
 
 /** A property's value when it isn't animated: the node's resting pose. */
@@ -186,6 +220,14 @@ export function nodeValueAt(node: SceneNode, prop: AnimProp, time: number): KeyV
   const rest = restValue(node, prop);
   if (!track) return rest;
   return valueAt(track, offsetAtTime(timing, time), timing.easing, rest);
+}
+
+/** The node's value for `prop` at keyframe offset `offset` (0–1). */
+export function nodeValueAtOffset(node: SceneNode, prop: AnimProp, offset: number): KeyValue {
+  const { timing, tracks } = node.animation;
+  const track = tracks.find((t) => t.prop === prop);
+  const rest = restValue(node, prop);
+  return track ? valueAt(track, offset, timing.easing, rest) : rest;
 }
 
 /** The properties a node can animate: groups have no paint, and not every shape can draw on. */

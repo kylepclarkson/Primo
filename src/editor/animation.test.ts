@@ -62,6 +62,26 @@ describe("addKeyframeAtPlayhead", () => {
     expect(history(stores)).toBe(1);
   });
 
+  it("at the end of a looping cycle adds a 100% key holding the end value", () => {
+    const stores = animatedStores();
+    stores.documents.getState().apply((d) =>
+      updateNode(d, "a", {
+        animation: {
+          ...d.nodes.a.animation,
+          timing: { ...d.nodes.a.animation.timing, iterations: "infinite" },
+          tracks: [{ prop: "rotate", keyframes: [{ id: "r0", offset: 0, value: 0 }] }],
+        },
+      }),
+    );
+    stores.playback.getState().setTime(2003);
+    addKeyframeAtPlayhead(stores, "a", "rotate", sequentialIds("k"));
+    const keyframes = stores.documents.getState().doc.nodes.a.animation.tracks[0].keyframes;
+    expect(keyframes.map((k) => [k.offset, k.value])).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+  });
+
   it("on an existing keyframe it selects that one; untracked properties hold their rest value", () => {
     const stores = animatedStores();
     stores.playback.getState().setTime(2000);

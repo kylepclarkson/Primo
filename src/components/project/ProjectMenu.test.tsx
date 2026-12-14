@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "@/core/brand";
 import { serializeProject } from "@/core/persistence/project-file";
@@ -16,11 +16,10 @@ afterEach(cleanup);
 
 function setup(doc = withShape(emptyDoc(), "a"), env: ProjectMenuEnv = {}) {
   const stores = createEditorStores(doc);
-  const confirm = vi.fn(() => true);
   const download = vi.fn();
   render(
     <EditorStoresProvider stores={stores}>
-      <ProjectMenu env={{ confirm, download, ...env }} />
+      <ProjectMenu env={{ download, ...env }} />
       <Notices />
     </EditorStoresProvider>,
   );
@@ -35,10 +34,26 @@ function setup(doc = withShape(emptyDoc(), "a"), env: ProjectMenuEnv = {}) {
       fireEvent.change(input, { target: { files: [new File([text], name)] } });
     });
   };
+  /** The "Replace this project?" dialog, if it is open. */
+  const dialog = () => screen.queryByRole("alertdialog", { name: "Replace this project?" });
+  /** Answer the open dialog by clicking one of its buttons. */
+  const answer = (
+    label:
+      | "Cancel"
+      | "Replace without saving"
+      | "Export project first"
+      | "Download again"
+      | "Replace project",
+  ) => {
+    const open = dialog();
+    if (!open) throw new Error("The replace dialog isn't open");
+    fireEvent.click(within(open).getByRole("button", { name: label }));
+  };
   return {
     stores,
-    confirm,
     download,
+    dialog,
+    answer,
     menu,
     importFile,
     doc: () => stores.documents.getState().doc,
@@ -66,7 +81,9 @@ describe("<ProjectMenu />", () => {
     const h = setup();
     h.stores.ui.getState().select(["a"]);
     await h.importFile("Import…", serializeProject(otherProject()));
-    expect(h.confirm).toHaveBeenCalledOnce();
+    expect(h.doc().projectId).toBe("test01");
+    h.answer("Replace without saving");
+    expect(h.dialog()).toBeNull();
     expect(h.doc()).toEqual(otherProject());
     expect(h.stores.ui.getState().selection).toEqual([]);
     expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(0);
@@ -76,18 +93,61 @@ describe("<ProjectMenu />", () => {
   it("import as copy gives the project a new id", async () => {
     const h = setup();
     await h.importFile("Import as copy…", serializeProject(otherProject()));
+    h.answer("Replace without saving");
     expect(h.doc().projectId).not.toBe("other1");
     expect(h.doc().projectId).toMatch(/^[a-z0-9]{6}$/);
     expect({ ...h.doc(), projectId: "other1" }).toEqual(otherProject());
     expect(screen.getByRole("status").textContent).toContain("new project id");
   });
 
-  it("keeps the current project if the user says no", async () => {
-    const h = setup(withShape(emptyDoc(), "a"), { confirm: () => false });
+  it("keeps the current project on Cancel, Esc or a click outside", async () => {
+    const h = setup();
     const before = h.doc();
     await h.importFile("Import…", serializeProject(otherProject()));
+    h.answer("Cancel");
+    expect(h.dialog()).toBeNull();
     h.menu("New project");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(h.dialog()).toBeNull();
+    h.menu("New project");
+    fireEvent.pointerDown(h.dialog()!.parentElement!);
+    expect(h.dialog()).toBeNull();
+    // Exporting first and then cancelling keeps the project too.
+    h.menu("New project");
+    h.answer("Export project first");
+    h.answer("Cancel");
+    expect(h.download).toHaveBeenCalledOnce();
+    h.download.mockClear();
     expect(h.doc()).toBe(before);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(h.download).not.toHaveBeenCalled();
+  });
+
+  it("focuses Cancel, so Enter never replaces the project by accident", () => {
+    const h = setup();
+    h.menu("New project");
+    expect(document.activeElement).toBe(
+      within(h.dialog()!).getByRole("button", { name: "Cancel" }),
+    );
+  });
+
+  it("Export project first downloads the project, and replaces it only when asked again", async () => {
+    const h = setup({ ...withShape(emptyDoc(), "a"), name: "My Logo" });
+    const before = h.doc();
+    await h.importFile("Import…", serializeProject(otherProject()));
+    h.answer("Export project first");
+    const file = ["my-logo.primo.json", serializeProject(before), "application/json"];
+    expect(h.download).toHaveBeenCalledWith(...file);
+    // The download may not have been saved (a cancelled Save dialog), so nothing is replaced yet.
+    expect(h.doc()).toBe(before);
+    expect(h.dialog()!.textContent).toContain("Check that “my-logo.primo.json” was saved");
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    h.answer("Download again");
+    expect(h.download).toHaveBeenCalledTimes(2);
+    h.answer("Replace project");
+    expect(h.dialog()).toBeNull();
+    expect(h.doc()).toEqual(otherProject());
+    expect(screen.getByRole("status").textContent).toContain('Imported "Logo"');
   });
 
   it("explains why a file was rejected, and changes nothing", async () => {
@@ -96,7 +156,7 @@ describe("<ProjectMenu />", () => {
     const future = JSON.stringify({ format: "primo-project", version: 9, document: {} });
     await h.importFile("Import…", future, "future.primo.json");
     expect(h.doc()).toBe(before);
-    expect(h.confirm).not.toHaveBeenCalled();
+    expect(h.dialog()).toBeNull();
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain('Couldn\'t import "future.primo.json"');
     expect(alert.textContent).toContain("newer version");
@@ -107,7 +167,7 @@ describe("<ProjectMenu />", () => {
   it("asks before replacing an empty project whose settings were changed", () => {
     const h = setup({ ...emptyDoc(), name: "Renamed" });
     h.menu("New project");
-    expect(h.confirm).toHaveBeenCalledOnce();
+    expect(h.dialog()).not.toBeNull();
   });
 
   it("replacing the project closes notices about the old one", () => {
@@ -115,6 +175,7 @@ describe("<ProjectMenu />", () => {
     const onDismiss = vi.fn();
     act(() => h.stores.ui.getState().setNotice({ kind: "error", message: "Old news", onDismiss }));
     h.menu("New project");
+    h.answer("Replace without saving");
     expect(screen.queryByText("Old news")).toBeNull();
     expect(onDismiss).toHaveBeenCalledOnce();
   });
@@ -122,11 +183,13 @@ describe("<ProjectMenu />", () => {
   it("New starts an empty project; an empty project is replaced without asking", () => {
     const h = setup();
     h.menu("New project");
-    expect(h.confirm).toHaveBeenCalledOnce();
+    h.answer("Replace without saving");
     expect(h.doc().root).toEqual([]);
     expect(h.doc().projectId).not.toBe("test01");
+    const blank = h.doc();
     h.menu("New project");
-    expect(h.confirm).toHaveBeenCalledOnce();
+    expect(h.dialog()).toBeNull();
+    expect(h.doc()).not.toBe(blank);
   });
 
   it("renames the project; Esc puts the name back; blank becomes Untitled", () => {

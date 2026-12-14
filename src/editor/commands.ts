@@ -6,6 +6,7 @@ import {
   combineShapes,
 } from "@/core/model/combine";
 import { duplicate, group, removeNodes, shiftZMany, TreeError, ungroup } from "@/core/model/tree";
+import { ancestors, descendants } from "@/core/model/selectors";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import type { EditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
@@ -21,6 +22,14 @@ export interface CommandEnv {
 
 const defaultConfirm = (message: string): boolean =>
   typeof window === "undefined" || window.confirm(message);
+
+/**
+ * True if deleting the node would remove a locked layer: it is locked, it is
+ * inside a locked group, or it is a group with a locked layer inside.
+ */
+export function isProtected(doc: PrimoDocument, id: NodeId): boolean {
+  return [...ancestors(doc, id), id, ...descendants(doc, id)].some((i) => doc.nodes[i].locked);
+}
 
 /** Selected groups whose own animation ungrouping would drop. */
 export function animatedGroups(doc: PrimoDocument, ids: readonly NodeId[]): NodeId[] {
@@ -76,7 +85,17 @@ export function runAction(
       return true;
     case "delete": {
       if (selection.length === 0) return false;
-      docs.apply((doc) => removeNodes(doc, selection));
+      const doomed = selection.filter((id) => !isProtected(docs.doc, id));
+      if (doomed.length > 0) docs.apply((doc) => removeNodes(doc, doomed));
+      if (doomed.length < selection.length) {
+        view.setNotice({
+          kind: "info",
+          message:
+            doomed.length === 0
+              ? "Locked layers, and groups with a locked layer inside, can't be deleted. Unlock them first."
+              : "Locked layers, and groups with a locked layer inside, weren't deleted.",
+        });
+      }
       return true;
     }
     case "selectAll": {

@@ -13,7 +13,7 @@ import { EditorStoresProvider } from "@/store/react";
 import { HAND_TOOL, PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode } from "@/core/model/tree";
-import { Canvas } from "./Canvas";
+import { Canvas, POSE_CUE } from "./Canvas";
 
 const ZOOM = 2;
 const OFFSET = 100;
@@ -89,6 +89,65 @@ describe("<Canvas />", () => {
     expect(hit.getAttribute("pointer-events")).toBe("stroke");
     drag(hit, [0, 0], [0, 0]);
     expect(stores.ui.getState().selection).toEqual(["a"]);
+  });
+
+  it("says when a press leaves a mid-animation preview to edit the resting pose", () => {
+    let doc = withShape(withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }), "b", {
+      transform: { x: 150, y: 50 },
+    });
+    doc = updateNode(doc, "a", {
+      animation: {
+        ...doc.nodes.a.animation,
+        tracks: [{ prop: "rotate", keyframes: [{ id: "r1", offset: 1, value: 90 }] }],
+      },
+    });
+    const { stores, artboard, pointer } = setup(doc);
+    const node = (id: string) => artboard.querySelector(`[data-node-id="${id}"]`)!;
+    const cue = () => screen.queryByText(POSE_CUE);
+    const preview = (time: number) =>
+      act(() => {
+        stores.playback.getState().setTime(time);
+        stores.ui.getState().setMode("preview");
+      });
+
+    preview(500);
+    pointer("pointerDown", node("a"), [50, 50]);
+    pointer("pointerUp", artboard, [50, 50]);
+    expect(stores.ui.getState().mode).toBe("edit");
+    expect(cue()?.getAttribute("role")).toBe("status");
+
+    preview(600); // playing or scrubbing puts it away
+    expect(cue()).toBeNull();
+
+    // Not for a node that doesn't animate, nor where the frame is the resting
+    // pose (0 s here, as the track starts from rest), nor from edit mode.
+    pointer("pointerDown", node("b"), [150, 50]);
+    pointer("pointerUp", artboard, [150, 50]);
+    expect(cue()).toBeNull();
+    preview(0);
+    pointer("pointerDown", node("a"), [50, 50]);
+    pointer("pointerUp", artboard, [50, 50]);
+    expect(cue()).toBeNull();
+    act(() => stores.playback.getState().setTime(500));
+    pointer("pointerDown", node("a"), [50, 50]);
+    pointer("pointerUp", artboard, [50, 50]);
+    expect(cue()).toBeNull();
+
+    // At 0 s a reversed animation shows its last frame, which isn't the resting pose.
+    act(() =>
+      stores.documents.getState().apply((d) =>
+        updateNode(d, "a", {
+          animation: {
+            ...d.nodes.a.animation,
+            timing: { ...d.nodes.a.animation.timing, direction: "reverse" },
+          },
+        }),
+      ),
+    );
+    preview(0);
+    pointer("pointerDown", node("a"), [50, 50]);
+    pointer("pointerUp", artboard, [50, 50]);
+    expect(cue()).not.toBeNull();
   });
 
   it("Esc during a drag puts things back; pointercancel does too", () => {

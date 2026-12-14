@@ -154,6 +154,42 @@ describe("runAction", () => {
     expect(stores.documents.getState().doc.nodes.a).toBeUndefined();
   });
 
+  it("never deletes a locked layer, and says so", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a", "c"]);
+    expect(runAction({ type: "delete" }, stores)).toBe(true);
+    expect(stores.documents.getState().doc.nodes.a).toBeUndefined();
+    expect(stores.documents.getState().doc.nodes.c).toBeDefined();
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+    expect(stores.ui.getState().notice?.message).toBe(
+      "Locked layers, and groups with a locked layer inside, weren't deleted.",
+    );
+
+    stores.ui.getState().select(["c"]);
+    expect(runAction({ type: "delete" }, stores)).toBe(true);
+    expect(stores.documents.getState().doc.nodes.c).toBeDefined();
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+    expect(stores.ui.getState().notice?.message).toMatch(/can't be deleted/);
+  });
+
+  it("protects layers inside a locked group, and groups holding a locked layer", () => {
+    const base = withShape(withShape(withGroup(emptyDoc(), "g"), "x", { parent: "g" }), "y", {
+      parent: "g",
+    });
+    const lockedChild = createEditorStores(updateNode(base, "y", { locked: true }));
+    lockedChild.ui.getState().select(["g"]);
+    runAction({ type: "delete" }, lockedChild);
+    expect(lockedChild.documents.getState().doc.nodes.g).toBeDefined();
+    lockedChild.ui.getState().select(["x"]);
+    runAction({ type: "delete" }, lockedChild);
+    expect(lockedChild.documents.getState().doc.nodes.x).toBeUndefined();
+
+    const lockedGroup = createEditorStores(updateNode(base, "g", { locked: true }));
+    lockedGroup.ui.getState().select(["x"]);
+    runAction({ type: "delete" }, lockedGroup);
+    expect(lockedGroup.documents.getState().doc.nodes.x).toBeDefined();
+  });
+
   it("reports when there is nothing to delete or nudge", () => {
     const stores = setup();
     expect(runAction({ type: "delete" }, stores)).toBe(false);

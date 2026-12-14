@@ -7,6 +7,7 @@ import { bezier, named, NAMED_EASINGS } from "./easing";
 import {
   activeEnd,
   animatableProps,
+  authoringOffsetAtTime,
   bezierPoints,
   DEFAULT_TIMELINE_LENGTH,
   easingFunction,
@@ -71,6 +72,44 @@ describe("easingFunction", () => {
   it("bezierPoints converts named easings", () => {
     expect(bezierPoints(named("linear"))).toEqual([0, 0, 1, 1]);
     expect(bezierPoints(bezier(0.1, 0.2, 0.3, 0.4))).toEqual([0.1, 0.2, 0.3, 0.4]);
+  });
+});
+
+describe("authoringOffsetAtTime", () => {
+  it("puts the end of a loop at 100%, not at the start of the next cycle", () => {
+    const loop = timing({ iterations: "infinite" });
+    expect(offsetAtTime(loop, 1000)).toBe(0);
+    expect(authoringOffsetAtTime(loop, 1000)).toBe(1);
+    expect(authoringOffsetAtTime(loop, 1003)).toBe(1);
+    expect(authoringOffsetAtTime(loop, 997)).toBe(1);
+    expect(authoringOffsetAtTime(loop, 3000)).toBe(1);
+  });
+
+  it("snaps to the start of the first cycle, after any delay", () => {
+    const t = timing({ delay: 500, iterations: "infinite" });
+    expect(authoringOffsetAtTime(t, 503)).toBe(0);
+    expect(authoringOffsetAtTime(t, 0)).toBe(0);
+  });
+
+  it("follows the direction at the boundary", () => {
+    const at = (direction: AnimationTiming["direction"]) =>
+      authoringOffsetAtTime(timing({ iterations: "infinite", direction }), 1000);
+    expect(at("normal")).toBe(1);
+    expect(at("reverse")).toBe(0);
+    expect(at("alternate")).toBe(1);
+    expect(at("alternate-reverse")).toBe(0);
+  });
+
+  it("matches offsetAtTime away from boundaries and past the end", () => {
+    const loop = timing({ iterations: "infinite" });
+    expect(authoringOffsetAtTime(loop, 1250)).toBe(offsetAtTime(loop, 1250));
+    expect(authoringOffsetAtTime(loop, 1010)).toBeCloseTo(0.01);
+    const partial = timing({ iterations: 2.5 });
+    expect(authoringOffsetAtTime(partial, 2000)).toBe(1);
+    expect(authoringOffsetAtTime(partial, 3000)).toBe(offsetAtTime(partial, 3000));
+    expect(authoringOffsetAtTime(timing({ duration: 0 }), 10)).toBe(
+      offsetAtTime(timing({ duration: 0 }), 10),
+    );
   });
 });
 
