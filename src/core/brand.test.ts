@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  BACKUP_STORAGE_KEY,
   CLASS_PREFIX,
+  DATABASE_NAME,
+  LEGACY_STORAGE_KEY,
   PROJECT_FILE_EXTENSION,
   PROJECT_FILE_FORMAT,
-  STORAGE_KEY,
 } from "./brand";
 
 describe("brand identifiers", () => {
@@ -14,10 +14,10 @@ describe("brand identifiers", () => {
     expect(CLASS_PREFIX).toMatch(/^[a-z][a-z0-9-]*$/);
   });
 
-  it("derives the file format and storage key from the prefix", () => {
+  it("derives the file format and storage names from the prefix", () => {
     expect(PROJECT_FILE_FORMAT).toBe("primo-project");
-    expect(STORAGE_KEY).toBe("primo:project");
-    expect(BACKUP_STORAGE_KEY).toBe("primo:project:backup");
+    expect(DATABASE_NAME).toBe("primo");
+    expect(LEGACY_STORAGE_KEY).toBe("primo:project");
     expect(PROJECT_FILE_EXTENSION).toBe(".primo.json");
   });
 });

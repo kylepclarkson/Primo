@@ -369,7 +369,6 @@ describe("playhead and modes", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Project ▾" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "New project" }));
-    fireEvent.click(screen.getByRole("button", { name: "Replace without saving" }));
     expect(stores.playback.getState()).toMatchObject({
       time: 0,
       playing: false,

@@ -1,21 +1,49 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { STORAGE_KEY } from "@/core/brand";
-import { serializeProject } from "@/core/persistence/project-file";
+import type { PrimoDocument } from "@/core/model/types";
+import { parseProject, serializeProject } from "@/core/persistence/project-file";
 import { emptyDoc, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
+import { memoryBackend, type ProjectRecord } from "@/store/project-db";
+import { recordFor } from "@/store/project-library";
 import { EditorStoresProvider } from "@/store/react";
-import { memoryStorage } from "@/store/storage";
-import { announceRecovery } from "../BrowserOnlyEditor";
 import { Editor } from "../Editor";
 import { Notices } from "./Notices";
 import { ProjectMenu, type ProjectMenuEnv } from "./ProjectMenu";
 
 afterEach(cleanup);
 
-function setup(doc = withShape(emptyDoc(), "a"), env: ProjectMenuEnv = {}) {
-  const stores = createEditorStores(doc);
+const savedDoc = (raw: string | undefined): PrimoDocument => {
+  const parsed = parseProject(raw ?? "");
+  if (!parsed.ok) throw new Error("unreadable");
+  return parsed.value;
+};
+
+const named = (name: string, projectId = "test01"): PrimoDocument => ({
+  ...withShape(emptyDoc(), "a"),
+  projectId,
+  name,
+});
+
+/** Let the library's reads and writes (promises) finish, and React catch up. */
+const settle = () => act(async () => {});
+
+/**
+ * The menu over a library holding `records`; the first one is open
+ * (or `doc`, saved under "a", if none are given).
+ */
+function setup(
+  doc: PrimoDocument = withShape(emptyDoc(), "a"),
+  env: ProjectMenuEnv = {},
+  records: ProjectRecord[] = [recordFor("a", doc, { modified: 1000 })],
+) {
+  const backend = memoryBackend(records);
+  const stores = createEditorStores(savedDoc(records[0]?.raw ?? serializeProject(doc)), {
+    backend,
+    projectKey: records[0]?.summary.id ?? "a",
+  });
+  stores.library.attach();
   const download = vi.fn();
   render(
     <EditorStoresProvider stores={stores}>
@@ -24,7 +52,7 @@ function setup(doc = withShape(emptyDoc(), "a"), env: ProjectMenuEnv = {}) {
     </EditorStoresProvider>,
   );
   const menu = (item: string) => {
-    fireEvent.click(screen.getByRole("button", { name: /Project/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Project ▾/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: item }));
   };
   const importFile = async (item: string, text: string, name = "logo.primo.json") => {
@@ -34,28 +62,14 @@ function setup(doc = withShape(emptyDoc(), "a"), env: ProjectMenuEnv = {}) {
       fireEvent.change(input, { target: { files: [new File([text], name)] } });
     });
   };
-  /** The "Replace this project?" dialog, if it is open. */
-  const dialog = () => screen.queryByRole("alertdialog", { name: "Replace this project?" });
-  /** Answer the open dialog by clicking one of its buttons. */
-  const answer = (
-    label:
-      | "Cancel"
-      | "Replace without saving"
-      | "Export project first"
-      | "Download again"
-      | "Replace project",
-  ) => {
-    const open = dialog();
-    if (!open) throw new Error("The replace dialog isn't open");
-    fireEvent.click(within(open).getByRole("button", { name: label }));
-  };
+  const savedNames = () => [...backend.records.values()].map((r) => savedDoc(r.raw).name).sort();
   return {
     stores,
+    backend,
     download,
-    dialog,
-    answer,
     menu,
     importFile,
+    savedNames,
     doc: () => stores.documents.getState().doc,
   };
 }
@@ -77,77 +91,28 @@ describe("<ProjectMenu />", () => {
     );
   });
 
-  it("imports a project after asking, keeping its project id", async () => {
-    const h = setup();
+  it("imports a project as a new one, keeping its project id; the open one stays saved", async () => {
+    const h = setup(named("Mine"));
     h.stores.ui.getState().select(["a"]);
+    act(() => h.stores.documents.getState().apply((d) => ({ ...d, name: "Mine, edited" })));
     await h.importFile("Import…", serializeProject(otherProject()));
-    expect(h.doc().projectId).toBe("test01");
-    h.answer("Replace without saving");
-    expect(h.dialog()).toBeNull();
     expect(h.doc()).toEqual(otherProject());
     expect(h.stores.ui.getState().selection).toEqual([]);
     expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(0);
     expect(screen.getByRole("status").textContent).toContain('Imported "Logo"');
+    expect(h.savedNames()).toEqual(["Logo", "Mine, edited"]);
+    // Importing the same file again adds another project; it never replaces one.
+    await h.importFile("Import…", serializeProject(otherProject()));
+    expect(h.savedNames()).toEqual(["Logo", "Logo", "Mine, edited"]);
   });
 
   it("import as copy gives the project a new id", async () => {
     const h = setup();
     await h.importFile("Import as copy…", serializeProject(otherProject()));
-    h.answer("Replace without saving");
     expect(h.doc().projectId).not.toBe("other1");
     expect(h.doc().projectId).toMatch(/^[a-z0-9]{6}$/);
     expect({ ...h.doc(), projectId: "other1" }).toEqual(otherProject());
     expect(screen.getByRole("status").textContent).toContain("new project id");
-  });
-
-  it("keeps the current project on Cancel, Esc or a click outside", async () => {
-    const h = setup();
-    const before = h.doc();
-    await h.importFile("Import…", serializeProject(otherProject()));
-    h.answer("Cancel");
-    expect(h.dialog()).toBeNull();
-    h.menu("New project");
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(h.dialog()).toBeNull();
-    h.menu("New project");
-    fireEvent.pointerDown(h.dialog()!.parentElement!);
-    expect(h.dialog()).toBeNull();
-    // Exporting first and then cancelling keeps the project too.
-    h.menu("New project");
-    h.answer("Export project first");
-    h.answer("Cancel");
-    expect(h.download).toHaveBeenCalledOnce();
-    h.download.mockClear();
-    expect(h.doc()).toBe(before);
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(h.download).not.toHaveBeenCalled();
-  });
-
-  it("focuses Cancel, so Enter never replaces the project by accident", () => {
-    const h = setup();
-    h.menu("New project");
-    expect(document.activeElement).toBe(
-      within(h.dialog()!).getByRole("button", { name: "Cancel" }),
-    );
-  });
-
-  it("Export project first downloads the project, and replaces it only when asked again", async () => {
-    const h = setup({ ...withShape(emptyDoc(), "a"), name: "My Logo" });
-    const before = h.doc();
-    await h.importFile("Import…", serializeProject(otherProject()));
-    h.answer("Export project first");
-    const file = ["my-logo.primo.json", serializeProject(before), "application/json"];
-    expect(h.download).toHaveBeenCalledWith(...file);
-    // The download may not have been saved (a cancelled Save dialog), so nothing is replaced yet.
-    expect(h.doc()).toBe(before);
-    expect(h.dialog()!.textContent).toContain("Check that “my-logo.primo.json” was saved");
-    expect(document.activeElement?.textContent).toBe("Cancel");
-    h.answer("Download again");
-    expect(h.download).toHaveBeenCalledTimes(2);
-    h.answer("Replace project");
-    expect(h.dialog()).toBeNull();
-    expect(h.doc()).toEqual(otherProject());
-    expect(screen.getByRole("status").textContent).toContain('Imported "Logo"');
   });
 
   it("explains why a file was rejected, and changes nothing", async () => {
@@ -156,7 +121,7 @@ describe("<ProjectMenu />", () => {
     const future = JSON.stringify({ format: "primo-project", version: 9, document: {} });
     await h.importFile("Import…", future, "future.primo.json");
     expect(h.doc()).toBe(before);
-    expect(h.dialog()).toBeNull();
+    expect(h.backend.records.size).toBe(1);
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain('Couldn\'t import "future.primo.json"');
     expect(alert.textContent).toContain("newer version");
@@ -164,32 +129,22 @@ describe("<ProjectMenu />", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("asks before replacing an empty project whose settings were changed", () => {
-    const h = setup({ ...emptyDoc(), name: "Renamed" });
+  it("New starts an empty project at once, and keeps the open one", () => {
+    const h = setup(named("Mine"));
     h.menu("New project");
-    expect(h.dialog()).not.toBeNull();
+    expect(h.doc().root).toEqual([]);
+    expect(h.doc().projectId).not.toBe("test01");
+    expect(h.stores.library.currentId()).not.toBe("a");
+    expect(h.savedNames()).toEqual(["Mine"]);
   });
 
-  it("replacing the project closes notices about the old one", () => {
+  it("switching projects closes notices about the old one", () => {
     const h = setup();
     const onDismiss = vi.fn();
     act(() => h.stores.ui.getState().setNotice({ kind: "error", message: "Old news", onDismiss }));
     h.menu("New project");
-    h.answer("Replace without saving");
     expect(screen.queryByText("Old news")).toBeNull();
     expect(onDismiss).toHaveBeenCalledOnce();
-  });
-
-  it("New starts an empty project; an empty project is replaced without asking", () => {
-    const h = setup();
-    h.menu("New project");
-    h.answer("Replace without saving");
-    expect(h.doc().root).toEqual([]);
-    expect(h.doc().projectId).not.toBe("test01");
-    const blank = h.doc();
-    h.menu("New project");
-    expect(h.dialog()).toBeNull();
-    expect(h.doc()).not.toBe(blank);
   });
 
   it("renames the project; Esc puts the name back; blank becomes Untitled", () => {
@@ -210,7 +165,7 @@ describe("<ProjectMenu />", () => {
 
   it("closes the menu on Esc or a click outside", () => {
     setup();
-    const toggle = screen.getByRole("button", { name: /Project/ });
+    const toggle = screen.getByRole("button", { name: /^Project ▾/ });
     fireEvent.click(toggle);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
@@ -219,9 +174,7 @@ describe("<ProjectMenu />", () => {
     expect(screen.queryByRole("menu")).toBeNull();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
-});
 
-describe("<ProjectMenu /> unreadable files", () => {
   it("says so when the chosen file can't be read", async () => {
     const h = setup();
     const before = h.doc();
@@ -236,69 +189,184 @@ describe("<ProjectMenu /> unreadable files", () => {
   });
 });
 
-describe("<Editor storage>", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+describe("<ProjectsDialog />", () => {
+  const library = () => [
+    recordFor("a", named("Alpha"), { modified: 3000 }),
+    recordFor("c", named("Charlie", "cccccc"), { modified: 1000 }),
+    recordFor("b", named("Bravo", "bbbbbb"), { modified: 2000 }),
+  ];
+  const open = async (records = library()) => {
+    const h = setup(undefined, {}, records);
+    h.menu("Projects…");
+    await settle();
+    return h;
+  };
+  const dialog = () => screen.getByRole("dialog", { name: "Projects" });
+  const rows = () =>
+    within(dialog())
+      .queryAllByRole("listitem")
+      .map((li) => li.getAttribute("aria-label"));
+  const row = (name: string) => within(dialog()).getByRole("listitem", { name });
+  const click = async (name: string, button: string) => {
+    fireEvent.click(within(row(name)).getByRole("button", { name: button }));
+    await settle();
+  };
 
-  it("autosaves changes, and saves at once when the page is hidden", () => {
-    const stores = createEditorStores(emptyDoc());
-    const storage = memoryStorage();
-    render(<Editor stores={stores} storage={storage} />);
-    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Saved" })));
-    act(() => vi.advanceTimersByTime(500));
-    expect(JSON.parse(storage.data.get(STORAGE_KEY)!).document.name).toBe("Saved");
-
-    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Hidden" })));
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    fireEvent(document, new Event("visibilitychange"));
-    expect(JSON.parse(storage.data.get(STORAGE_KEY)!).document.name).toBe("Hidden");
+  it("lists saved projects newest first, with a thumbnail, and marks the open one", async () => {
+    await open();
+    expect(rows()).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(within(row("Alpha")).getByText("(open)")).toBeTruthy();
+    const img = row("Bravo").querySelector("img")!;
+    expect(img.getAttribute("src")).toMatch(/^data:image\/svg\+xml;charset=utf-8,%3Csvg/);
+    expect(
+      (within(row("Alpha")).getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
-  it("warns, without blocking, when storage is full", () => {
-    const stores = createEditorStores(emptyDoc());
-    const storage = memoryStorage();
-    storage.failWith = new DOMException("full", "QuotaExceededError");
-    render(<Editor stores={stores} storage={storage} />);
-    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Too big" })));
-    act(() => vi.advanceTimersByTime(500));
-    expect(screen.getByRole("alert").textContent).toMatch(/storage is full/);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(stores.documents.getState().doc.name).toBe("Too big");
-  });
-});
-
-describe("announceRecovery", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  const error = { code: "invalid-json" as const, message: "Bad", details: [] };
-
-  it("names the backup key when the old data was backed up", () => {
-    const stores = createEditorStores(emptyDoc());
-    announceRecovery(stores, { error, backupKey: "primo:project:backup:2", raw: "{" });
-    expect(stores.ui.getState().notice?.message).toContain('"primo:project:backup:2"');
-    expect(stores.ui.getState().autosavePaused).toBe(false);
+  it("opens a project and closes", async () => {
+    const h = await open();
+    await click("Bravo", "Open");
+    expect(h.doc().name).toBe("Bravo");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("without a backup, holds autosave back until the notice is closed, and offers the data", () => {
-    const stores = createEditorStores(emptyDoc());
-    const storage = memoryStorage({ [STORAGE_KEY]: "{ precious" });
-    const download = vi.fn();
-    announceRecovery(stores, { error, backupKey: null, raw: "{ precious" }, download);
-    render(<Editor stores={stores} storage={storage} />);
-
-    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "New work" })));
-    act(() => vi.advanceTimersByTime(1000));
-    expect(storage.data.get(STORAGE_KEY)).toBe("{ precious");
-
-    fireEvent.click(screen.getByRole("button", { name: "Download old data" }));
-    expect(download).toHaveBeenCalledWith(
+  it("explains a project that can't be opened, offers its data, and stays", async () => {
+    const h = await open([
+      ...library(),
+      { summary: { id: "bad", name: "Broken", modified: 500 }, raw: "{ precious" },
+    ]);
+    await click("Broken", "Open");
+    expect(h.doc().name).toBe("Alpha");
+    expect(within(dialog()).getByRole("alert").textContent).toContain(
+      '"Broken" couldn\'t be opened',
+    );
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Download its data" }));
+    expect(h.download).toHaveBeenCalledWith(
       "primo-unreadable-project.json",
       "{ precious",
       "application/json",
     );
+  });
+
+  it("duplicates a project", async () => {
+    await open();
+    await click("Charlie", "Duplicate");
+    expect(rows()[0]).toBe("Charlie copy");
+    expect(rows()).toHaveLength(4);
+  });
+
+  it("renames a project; Esc backs out of a rename without closing", async () => {
+    const h = await open();
+    await click("Bravo", "Rename");
+    const input = within(dialog()).getByRole("textbox", { name: "New name" });
+    fireEvent.change(input, { target: { value: "Nope" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(within(dialog()).queryByRole("textbox", { name: "New name" })).toBeNull();
+    expect(rows()).toContain("Bravo");
+
+    await click("Bravo", "Rename");
+    fireEvent.change(within(dialog()).getByRole("textbox", { name: "New name" }), {
+      target: { value: "Bravo two" },
+    });
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+    await settle();
+    expect(rows()).toContain("Bravo two");
+    // Renaming the open project renames it in the editor; Enter submits.
+    await click("Alpha", "Rename");
+    const field = within(dialog()).getByRole("textbox", { name: "New name" });
+    fireEvent.change(field, { target: { value: "Alpha renamed" } });
+    fireEvent.submit(field);
+    await settle();
+    expect(h.doc().name).toBe("Alpha renamed");
+    expect(rows()).toContain("Alpha renamed");
+  });
+
+  it("asks before deleting, and can undo it until the dialog closes", async () => {
+    const h = await open();
+    await click("Bravo", "Delete");
+    await click("Bravo", "Keep");
+    expect(rows()).toContain("Bravo");
+    await click("Bravo", "Delete");
+    await click("Bravo", "Delete");
+    expect(rows()).toEqual(["Alpha", "Charlie"]);
+    expect(h.backend.records.has("b")).toBe(false);
+    const status = within(dialog()).getByRole("status");
+    expect(status.textContent).toContain("Deleted “Bravo”");
+    fireEvent.click(within(status).getByRole("button", { name: "Undo" }));
+    await settle();
+    expect(rows()).toEqual(["Alpha", "Bravo", "Charlie"]);
+    expect(h.backend.records.get("b")).toEqual(library()[2]);
+  });
+
+  it("says when deleting fails", async () => {
+    const h = await open();
+    h.backend.failWith = new DOMException("full", "QuotaExceededError");
+    await click("Bravo", "Delete");
+    await click("Bravo", "Delete");
+    expect(within(dialog()).getByRole("alert").textContent).toContain("refused");
+    expect(rows()).toContain("Bravo");
+  });
+
+  it("starts a new project from the dialog", async () => {
+    const h = await open();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "New project" }));
+    expect(h.doc().root).toEqual([]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes with Close, Esc or a click outside", async () => {
+    const h = await open();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    h.menu("Projects…");
+    await settle();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    h.menu("Projects…");
+    await settle();
+    fireEvent.pointerDown(dialog().parentElement!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(h.stores.ui.getState().projectsOpen).toBe(false);
+  });
+
+  it("says when nothing is saved yet", async () => {
+    await open([]);
+    expect(within(dialog()).getByText("No projects are saved yet.")).toBeTruthy();
+  });
+});
+
+describe("<Editor autosave>", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const setupEditor = () => {
+    const backend = memoryBackend();
+    const stores = createEditorStores(emptyDoc(), { backend, projectKey: "a" });
+    render(<Editor stores={stores} autosave />);
+    const saved = () => savedDoc(backend.records.get("a")?.raw).name;
+    return { backend, stores, saved };
+  };
+
+  it("autosaves changes, and saves at once when the page is hidden", async () => {
+    const { stores, saved } = setupEditor();
+    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Saved" })));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(saved()).toBe("Saved");
+
+    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Hidden" })));
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fireEvent(document, new Event("visibilitychange"));
+    expect(saved()).toBe("Hidden");
+  });
+
+  it("warns, without blocking, when storage is full", async () => {
+    const { backend, stores } = setupEditor();
+    backend.failWith = new DOMException("full", "QuotaExceededError");
+    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Too big" })));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.getByRole("alert").textContent).toMatch(/storage is full/);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(JSON.parse(storage.data.get(STORAGE_KEY)!).document.name).toBe("New work");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(stores.documents.getState().doc.name).toBe("Too big");
   });
 });

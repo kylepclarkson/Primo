@@ -184,9 +184,9 @@ export interface UiState {
   dismissNotice(): void;
   clipboard: Clipboard | null;
   setClipboard(clipboard: Clipboard | null): void;
-  /** While true, autosave holds changes back (to protect data that couldn't be backed up). */
-  autosavePaused: boolean;
-  setAutosavePaused(paused: boolean): void;
+  /** Whether the Projects dialog is open. */
+  projectsOpen: boolean;
+  setProjectsOpen(open: boolean): void;
   setSaveProblem(problem: UiState["saveProblem"]): void;
 }
 
@@ -227,7 +227,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     notice: null,
     saveProblem: null,
     clipboard: null,
-    autosavePaused: false,
+    projectsOpen: false,
 
     select(ids) {
       const selection = [...new Set(ids)];
@@ -315,7 +315,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
       notice.onDismiss?.();
     },
     setClipboard: (clipboard) => set({ clipboard }),
-    setAutosavePaused: (autosavePaused) => set({ autosavePaused }),
+    setProjectsOpen: (projectsOpen) => set({ projectsOpen }),
     setSaveProblem: (saveProblem) => set({ saveProblem }),
   }));
 

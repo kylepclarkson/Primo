@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { startAutosave } from "@/store/autosave";
-import type { StorageAdapter } from "@/store/storage";
 import { createClipboardHandler, isClipboardAction } from "@/editor/clipboard";
 import { runAction } from "@/editor/commands";
 import { controlOwnsKey, isTypingTarget, resolveShortcut } from "@/editor/keymap";
@@ -26,13 +24,14 @@ import type { PanelId } from "@/store/ui-store";
 
 /**
  * The editor. Pass `stores` to start from a given state (tests); otherwise it
- * starts empty. With `storage`, the project is autosaved there.
+ * starts empty. With `autosave`, the project is saved to the stores' project
+ * library as it changes.
  */
-export function Editor({ stores, storage }: { stores?: EditorStores; storage?: StorageAdapter }) {
+export function Editor({ stores, autosave }: { stores?: EditorStores; autosave?: boolean }) {
   return (
     <EditorStoresProvider stores={stores}>
       <Shortcuts />
-      {storage && <Autosave storage={storage} />}
+      {autosave && <Autosave />}
       <EditorGrid>
         <header aria-label="Toolbar" className="col-span-3 bg-panel">
           <Toolbar />
@@ -241,31 +240,26 @@ function Shortcuts() {
 }
 
 /**
- * Saves the project to `storage` 500 ms after each change, and right away
- * when the page is hidden or closed. Failures show a warning; editing goes on.
+ * Saves the project 500 ms after each change, and right away when the page is
+ * hidden or closed. Failures show a warning; editing goes on.
  */
-function Autosave({ storage }: { storage: StorageAdapter }) {
-  const { documents, ui } = useEditorStores();
+function Autosave() {
+  const { library, ui } = useEditorStores();
   useEffect(() => {
-    const autosave = startAutosave(documents, storage, {
+    const detach = library.attach({
       onProblem: (problem) => ui.getState().setSaveProblem(problem),
-      paused: () => ui.getState().autosavePaused,
     });
-    // Save what was held back as soon as autosave is allowed again.
-    const unsubscribe = ui.subscribe((state, previous) => {
-      if (previous.autosavePaused && !state.autosavePaused) autosave.flush();
-    });
+    const flush = () => library.flush();
     const onHidden = () => {
-      if (document.visibilityState === "hidden") autosave.flush();
+      if (document.visibilityState === "hidden") flush();
     };
     document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("pagehide", autosave.flush);
+    window.addEventListener("pagehide", flush);
     return () => {
       document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("pagehide", autosave.flush);
-      unsubscribe();
-      autosave.stop();
+      window.removeEventListener("pagehide", flush);
+      detach();
     };
-  }, [documents, ui, storage]);
+  }, [library, ui]);
   return null;
 }
