@@ -10,7 +10,13 @@ import {
   serializeProject,
   withNewProjectId,
 } from "@/core/persistence/project-file";
-import { startAutosave, type Autosave, type AutosaveOptions } from "./autosave";
+import {
+  problemOf,
+  startAutosave,
+  type Autosave,
+  type AutosaveOptions,
+  type SaveProblem,
+} from "./autosave";
 import type { DocumentStore } from "./document-store";
 import type { PlaybackStore } from "./playback-store";
 import {
@@ -21,6 +27,7 @@ import {
 } from "./project-db";
 import type { StorageAdapter } from "./storage";
 import type { UiStore } from "./ui-store";
+import { clearUnsaved, dropUnsaved, keepUnsaved, readCopies } from "./unsaved";
 
 /** The `meta` key naming the project to reopen on the next start. */
 export const LAST_PROJECT = "lastProject";
@@ -73,6 +80,8 @@ export type ReadResult =
       error: string;
       /** The stored text, if there is any, so it can be downloaded. */
       raw?: string;
+      /** Not switched: the open project couldn't be saved, so it was kept open. */
+      kept?: true;
     };
 
 const failed = (error: string, raw?: string): ReadResult => ({ ok: false, error, raw });
@@ -91,12 +100,31 @@ export async function listProjects(backend: ProjectBackend): Promise<ProjectSumm
   return (await backend.list()).sort((a, b) => b.modified - a.modified);
 }
 
+/** A short, stable hash, so the same unreadable data always gets the same record. */
+function hashOf(text: string): string {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/** The record the old localStorage project goes to, and the project in it (if readable). */
+export function legacyRecord(raw: string): { id: string; doc?: PrimoDocument } {
+  const parsed = parseProject(raw);
+  return parsed.ok
+    ? { id: `legacy-${parsed.value.projectId}`, doc: parsed.value }
+    : { id: `legacy-unreadable-${hashOf(raw)}` };
+}
+
 /**
  * Move the project earlier versions kept in localStorage into the database,
  * as it is (it's upgraded when opened), and make it the one to reopen. The
  * old key is removed only once the move has worked, and never when nothing
- * outlives the page. Running again (another tab, or a removal that failed)
- * finds the same record and adds nothing.
+ * outlives the page.
+ *
+ * If the record is there already, it was moved before, and the key is back
+ * (an old-version tab saved again) or couldn't be removed. The record may have
+ * been edited here since, so it is left alone, nothing else is reopened in its
+ * place, and the key is just removed.
  */
 export async function migrateLegacyProject(
   backend: ProjectBackend,
@@ -104,24 +132,40 @@ export async function migrateLegacyProject(
 ): Promise<void> {
   const raw = legacy.get(LEGACY_STORAGE_KEY);
   if (raw === null) return;
-  const parsed = parseProject(raw);
-  let id = parsed.ok ? `legacy-${parsed.value.projectId}` : "legacy-unreadable";
-  const existing = await backend.read(id);
-  if (existing !== raw) {
-    if (existing !== undefined) id = newRecordId();
+  const { id, doc } = legacyRecord(raw);
+  if ((await backend.read(id)) === undefined) {
     await backend.put(
-      parsed.ok
-        ? recordFor(id, parsed.value, { raw })
+      doc
+        ? recordFor(id, doc, { raw })
         : { summary: { id, name: UNREADABLE_NAME, modified: Date.now() }, raw },
     );
+    await backend.setMeta(LAST_PROJECT, id);
   }
-  await backend.setMeta(LAST_PROJECT, id);
   if (backend.volatile) return;
   try {
     legacy.remove(LEGACY_STORAGE_KEY);
   } catch {
-    // It's in the database; the next start finds the same record and tries again.
+    // It's in the database; the next start finds the record and tries again.
   }
+}
+
+/**
+ * Put copies of projects that a page took as it closed, before its save
+ * finished (see `unsaved.ts`), into the database, then forget them. A copy
+ * that can't be read is dropped: the database has the project as last saved.
+ */
+export async function recoverUnsaved(backend: ProjectBackend, storage: StorageAdapter) {
+  const copies = readCopies(storage);
+  const ids = Object.keys(copies);
+  if (ids.length === 0) return;
+  for (const id of ids) {
+    const raw = copies[id]?.raw;
+    const parsed = typeof raw === "string" ? parseProject(raw) : null;
+    if (parsed?.ok && (await backend.read(id)) !== raw) {
+      await backend.put(recordFor(id, parsed.value, { raw }));
+    }
+  }
+  if (!backend.volatile) clearUnsaved(storage);
 }
 
 /** Where the editor starts. */
@@ -133,26 +177,51 @@ export interface Startup {
   chooseProject: boolean;
   /** The project to reopen couldn't be read: its name, why, and its data. */
   unreadable?: { name: string; error: string; raw?: string };
+  /** Saving already failed while starting. */
+  problem?: SaveProblem;
 }
 
 /**
- * Find the project to open: move the old localStorage project in, then reopen
- * the last project used. With none, start a new (unsaved) one, and offer the
- * saved ones if there are any. A project that can't be read is left as it is.
+ * Find the project to open: move the old localStorage project in, put back
+ * changes a closing page couldn't save, then reopen the last project used.
+ * With none, start a new (unsaved) one, and offer the saved ones if there are
+ * any. A project that can't be read is left as it is.
+ *
+ * If the old project can't be moved in (storage full), it is opened anyway,
+ * under the record it would have had, and the old key is kept: saving it
+ * later moves it in.
  */
 export async function startLibrary(
   backend: ProjectBackend,
   legacy: StorageAdapter,
   fresh: () => PrimoDocument = createDocument,
 ): Promise<Startup> {
-  await migrateLegacyProject(backend, legacy);
+  let problem: SaveProblem | undefined;
+  try {
+    await migrateLegacyProject(backend, legacy);
+  } catch (err) {
+    problem = problemOf(err);
+    const raw = legacy.get(LEGACY_STORAGE_KEY);
+    const old = raw === null ? null : legacyRecord(raw);
+    if (old?.doc) return { id: old.id, doc: old.doc, chooseProject: false, problem };
+  }
+  try {
+    await recoverUnsaved(backend, legacy);
+  } catch (err) {
+    problem ??= problemOf(err);
+  }
   const saved = await backend.list();
   const last = await backend.getMeta(LAST_PROJECT);
   const lastSummary = saved.find((s) => s.id === last);
-  const start = { id: newRecordId(), doc: fresh(), chooseProject: saved.length > 0 };
+  const start = {
+    id: newRecordId(),
+    doc: fresh(),
+    chooseProject: saved.length > 0,
+    ...(problem && { problem }),
+  };
   if (!lastSummary) return start;
   const read = await readProject(backend, lastSummary.id);
-  if (read.ok) return { id: lastSummary.id, doc: read.doc, chooseProject: false };
+  if (read.ok) return { ...start, id: lastSummary.id, doc: read.doc, chooseProject: false };
   return { ...start, unreadable: { name: lastSummary.name, error: read.error, raw: read.raw } };
 }
 
@@ -165,8 +234,9 @@ export interface LibraryStores {
 
 /**
  * The saved projects, and the open one. Opening, creating and importing
- * switch the editor to another project, after saving the open one; nothing
- * is ever overwritten by another project.
+ * switch the editor to another project once the open one is saved; if it
+ * can't be saved, they don't switch. Nothing is ever overwritten by another
+ * project.
  */
 export interface ProjectLibrary {
   readonly backend: ProjectBackend;
@@ -179,12 +249,20 @@ export interface ProjectLibrary {
    * called (which saves what's waiting). Only one at a time.
    */
   attach(options?: Pick<AutosaveOptions, "onProblem">): () => void;
-  /** Save a waiting change now. */
-  flush(): void;
-  /** Switch to a saved project. If it can't be read, nothing changes. */
+  /** Save a waiting change now. Never rejects: failures go to the save warning. */
+  flush(): Promise<void>;
+  /**
+   * The page is being hidden or closed: save, and keep a synchronous copy
+   * of unsaved changes in case the page goes before the save finishes.
+   */
+  saveOnHide(): void;
+  /** Switch to a saved project. If it can't be read, or the open one can't be saved, nothing changes. */
   open(id: string): Promise<ReadResult>;
-  /** Switch to a new project. With `save`, it is saved at once; otherwise on its first change. */
-  create(doc: PrimoDocument, options: { save: boolean }): void;
+  /**
+   * Switch to a new project, unless the open one can't be saved. With
+   * `save`, the new one is saved at once; otherwise on its first change.
+   */
+  create(doc: PrimoDocument, options: { save: boolean }): Promise<ReadResult>;
   /** Save a copy, with a new project id, without opening it. */
   duplicate(id: string): Promise<ReadResult>;
   rename(id: string, name: string): Promise<ReadResult>;
@@ -194,36 +272,63 @@ export interface ProjectLibrary {
   restore(record: ProjectRecord): Promise<void>;
 }
 
-/** Thrown by saves to a backend that keeps nothing past the page. */
-const notKept = () => new DOMException("Projects aren't kept in this browser", "InvalidStateError");
+/** Thrown by saves to a backend that keeps nothing past the page, for its reason. */
+const notKept = (reason: SaveProblem) =>
+  new DOMException(
+    "Projects aren't kept in this browser",
+    reason === "quota" ? "QuotaExceededError" : "InvalidStateError",
+  );
 
 export function createProjectLibrary(
   stores: LibraryStores,
   backend: ProjectBackend = memoryBackend(),
   startId: string = newRecordId(),
+  /** Synchronous storage for copies taken as the page closes (see `unsaved.ts`). */
+  scratch?: StorageAdapter,
 ): ProjectLibrary {
   let current = startId;
   let autosave: Autosave | null = null;
 
   const remember = (id: string) => backend.setMeta(LAST_PROJECT, id);
+  const isCurrent = (id: string) => id === current;
+  const currentDoc = () => stores.documents.getState().doc;
 
   /** Save `doc` as the open project. Starts writing before it returns. */
   const save = async (doc: PrimoDocument) => {
+    const id = current;
+    const at = Date.now();
     // Both writes start now, in order, so a project opened next is remembered after this one.
-    await Promise.all([backend.put(recordFor(current, doc)), remember(current)]);
-    if (backend.volatile) throw notKept();
+    await Promise.all([backend.put(recordFor(id, doc)), remember(id)]);
+    if (backend.volatile) throw notKept(backend.volatile);
+    // Not when nothing else lasts: then the copy is all that's left on the next visit.
+    if (scratch) dropUnsaved(scratch, id, at);
+  };
+
+  /** Save the open project before leaving it. Null once it's saved; otherwise why it isn't. */
+  const saveBeforeLeaving = async (): Promise<ReadResult | null> => {
+    if (!autosave) return null;
+    try {
+      // Changes made while it saved are saved too.
+      while (autosave.unsaved()) await autosave.flush();
+      return null;
+    } catch {
+      return {
+        ok: false,
+        kept: true,
+        error: `"${currentDoc().name}" couldn't be saved, so it is still open. Export it to keep a copy, or free up space and try again.`,
+      };
+    }
   };
 
   const switchTo = (id: string, doc: PrimoDocument, saveNow: boolean) => {
-    autosave?.flush();
     current = id;
     const { documents, ui, playback } = stores;
     documents.getState().reset(doc);
-    if (saveNow) {
-      if (autosave) autosave.flush();
-      else save(doc).catch(() => {});
-    } else {
-      autosave?.discard();
+    if (autosave) {
+      if (saveNow) autosave.flush().catch(() => {});
+      else autosave.discard();
+    } else if (saveNow) {
+      save(doc).catch((err: unknown) => ui.getState().setSaveProblem(problemOf(err)));
     }
     // Playback belongs to the old project too (its length override, the playhead).
     playback.getState().reset();
@@ -236,18 +341,19 @@ export function createProjectLibrary(
     view.zoomFit();
   };
 
-  const isCurrent = (id: string) => id === current;
-  const currentDoc = () => stores.documents.getState().doc;
-
   /** The project's document: the open one as it is now, or a saved one read back. */
   const docOf = (id: string): Promise<ReadResult> =>
     isCurrent(id) ? Promise.resolve({ ok: true, doc: currentDoc() }) : readProject(backend, id);
 
+  const flush = async () => {
+    await autosave?.flush().catch(() => {});
+  };
+
   return {
     backend,
     currentId: () => current,
-    list() {
-      autosave?.flush();
+    async list() {
+      await flush();
       return listProjects(backend);
     },
     attach(options = {}) {
@@ -259,18 +365,29 @@ export function createProjectLibrary(
         if (autosave === own) autosave = null;
       };
     },
-    flush: () => autosave?.flush(),
+    flush,
+    saveOnHide() {
+      if (!autosave) return;
+      if (scratch && autosave.unsaved()) {
+        keepUnsaved(scratch, current, serializeProject(currentDoc()));
+      }
+      void flush();
+    },
     async open(id) {
       if (isCurrent(id)) return { ok: true, doc: currentDoc() };
       const read = await readProject(backend, id);
-      if (read.ok) {
-        switchTo(id, read.doc, false);
-        remember(id).catch(() => {});
-      }
+      if (!read.ok) return read;
+      const kept = await saveBeforeLeaving();
+      if (kept) return kept;
+      switchTo(id, read.doc, false);
+      remember(id).catch(() => {});
       return read;
     },
-    create(doc, { save: saveNow }) {
+    async create(doc, { save: saveNow }) {
+      const kept = await saveBeforeLeaving();
+      if (kept) return kept;
       switchTo(newRecordId(), doc, saveNow);
+      return { ok: true, doc };
     },
     async duplicate(id) {
       const read = await docOf(id);
@@ -282,7 +399,7 @@ export function createProjectLibrary(
     async rename(id, name) {
       if (isCurrent(id)) {
         stores.documents.getState().apply((d) => setName(d, name));
-        autosave?.flush();
+        void flush();
         return { ok: true, doc: currentDoc() };
       }
       const read = await readProject(backend, id);

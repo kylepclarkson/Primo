@@ -2,10 +2,11 @@
 
 import { use } from "react";
 import { browser } from "react-dom";
-import { isQuotaError } from "@/store/autosave";
+import { problemOf } from "@/store/autosave";
 import { createEditorStores, type EditorStores } from "@/store/editor-stores";
 import { memoryBackend, openIndexedDb, type ProjectBackend } from "@/store/project-db";
-import { startLibrary, type Startup } from "@/store/project-library";
+import { newRecordId, startLibrary, type Startup } from "@/store/project-library";
+import { createDocument } from "@/core/model/defaults";
 import { localStorageAdapter, type StorageAdapter } from "@/store/storage";
 import { Editor } from "./Editor";
 import { downloadFile } from "./project/download";
@@ -22,14 +23,22 @@ export function BrowserOnlyEditor() {
   return <Editor stores={use(starting())} autosave />;
 }
 
-/** Started once per page, so a re-render (or a second Strict Mode one) reuses it. */
+/**
+ * Started once per page, so a re-render (or a second Strict Mode one) reuses
+ * it. A failed start is forgotten, so a retry starts again.
+ */
 let started: Promise<EditorStores> | null = null;
-const starting = () => (started ??= startEditor());
+const starting = () =>
+  (started ??= startEditor().catch((err: unknown) => {
+    started = null;
+    throw err;
+  }));
 
 /**
  * Open the projects database and the project to start with. If the browser
- * won't give the page storage, projects are kept in memory for this visit,
- * and the save warning says so.
+ * won't give the page a database, projects are kept in memory for this
+ * visit, and the save warning says so. If the database opens but reading it
+ * fails, a new project starts in it, with the warning.
  */
 export async function startEditor(
   open: () => Promise<ProjectBackend> = openIndexedDb,
@@ -37,19 +46,29 @@ export async function startEditor(
   download = downloadFile,
 ): Promise<EditorStores> {
   let backend: ProjectBackend;
-  let startup: Startup;
-  let problem: "quota" | "unavailable" | null = null;
   try {
     backend = await open();
+  } catch (err) {
+    backend = memoryBackend([], { volatile: problemOf(err) });
+  }
+  let startup: Startup;
+  try {
     startup = await startLibrary(backend, legacy);
   } catch (err) {
-    problem = isQuotaError(err) ? "quota" : "unavailable";
-    backend = memoryBackend([], { volatile: true });
-    startup = await startLibrary(backend, legacy);
+    startup = {
+      id: newRecordId(),
+      doc: createDocument(),
+      chooseProject: false,
+      problem: problemOf(err),
+    };
   }
-  const stores = createEditorStores(startup.doc, { backend, projectKey: startup.id });
+  const stores = createEditorStores(startup.doc, {
+    backend,
+    projectKey: startup.id,
+    scratch: legacy,
+  });
   const ui = stores.ui.getState();
-  ui.setSaveProblem(problem);
+  ui.setSaveProblem(backend.volatile ?? startup.problem ?? null);
   if (startup.chooseProject) ui.setProjectsOpen(true);
   if (startup.unreadable) announceUnreadable(stores, startup.unreadable, download);
   return stores;

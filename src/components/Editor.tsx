@@ -241,7 +241,8 @@ function Shortcuts() {
 
 /**
  * Saves the project 500 ms after each change, and right away when the page is
- * hidden or closed. Failures show a warning; editing goes on.
+ * hidden or closed (with a synchronous copy, in case the page goes before the
+ * save finishes). Failures show a warning; editing goes on.
  */
 function Autosave() {
   const { library, ui } = useEditorStores();
@@ -249,15 +250,15 @@ function Autosave() {
     const detach = library.attach({
       onProblem: (problem) => ui.getState().setSaveProblem(problem),
     });
-    const flush = () => library.flush();
+    const onHide = () => library.saveOnHide();
     const onHidden = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") onHide();
     };
     document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("pagehide", flush);
+    window.addEventListener("pagehide", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", onHide);
       detach();
     };
   }, [library, ui]);

@@ -33,8 +33,11 @@ export interface ProjectBackend {
   remove(id: string): Promise<void>;
   getMeta(key: string): Promise<string | undefined>;
   setMeta(key: string, value: string): Promise<void>;
-  /** Set when nothing outlives the page (the browser refused real storage). */
-  readonly volatile?: boolean;
+  /**
+   * Set when nothing outlives the page: the browser refused real storage, for
+   * this reason. Writes still work, for this visit.
+   */
+  readonly volatile?: "quota" | "unavailable";
 }
 
 const PROJECTS = "projects";
@@ -76,26 +79,29 @@ export async function openIndexedDb(
   // Another tab is upgrading the database: let it, and stop using this connection.
   db.onversionchange = () => db.close();
 
-  const read = <T>(store: string, run: (s: IDBObjectStore) => IDBRequest<T>) =>
+  // Every method is async, so a closed connection (`db.transaction` throws)
+  // rejects like any other failure instead of throwing at the caller. The
+  // transaction is still created before the first await, so a write starts at once.
+  const read = async <T>(store: string, run: (s: IDBObjectStore) => IDBRequest<T>) =>
     done(run(db.transaction(store, "readonly").objectStore(store)));
 
   return {
     list: () => read(INDEX, (s) => s.getAll() as IDBRequest<ProjectSummary[]>),
     read: (id) => read(PROJECTS, (s) => s.get(id) as IDBRequest<string | undefined>),
     getMeta: (key) => read(META, (s) => s.get(key) as IDBRequest<string | undefined>),
-    put({ summary, raw }) {
+    async put({ summary, raw }) {
       const tx = db.transaction([PROJECTS, INDEX], "readwrite");
       tx.objectStore(PROJECTS).put(raw, summary.id);
       tx.objectStore(INDEX).put(summary, summary.id);
       return committed(tx);
     },
-    remove(id) {
+    async remove(id) {
       const tx = db.transaction([PROJECTS, INDEX], "readwrite");
       tx.objectStore(PROJECTS).delete(id);
       tx.objectStore(INDEX).delete(id);
       return committed(tx);
     },
-    setMeta(key, value) {
+    async setMeta(key, value) {
       const tx = db.transaction(META, "readwrite");
       tx.objectStore(META).put(value, key);
       return committed(tx);
@@ -113,7 +119,7 @@ export interface MemoryBackend extends ProjectBackend {
 
 export function memoryBackend(
   records: readonly ProjectRecord[] = [],
-  options: { volatile?: boolean } = {},
+  options: { volatile?: "quota" | "unavailable" } = {},
 ): MemoryBackend {
   const backend: MemoryBackend = {
     records: new Map(records.map((r) => [r.summary.id, structuredClone(r)])),

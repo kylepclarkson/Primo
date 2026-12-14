@@ -94,13 +94,17 @@ export function ProjectsDialog({
         onClose();
         return;
       }
+      // The open project couldn't be saved: the message names it.
+      if (read.kept) return { message: read.error };
       return { message: `"${nameOf(id)}" couldn't be opened.\n${read.error}`, raw: read.raw };
     });
 
-  const newProject = () => {
-    library.create(createDocument(), { save: false });
-    onClose();
-  };
+  const newProject = () =>
+    act(async () => {
+      const result = await library.create(createDocument(), { save: false });
+      if (result.ok) onClose();
+      else return { message: result.error };
+    });
 
   const duplicate = (id: string) =>
     act(async () => {

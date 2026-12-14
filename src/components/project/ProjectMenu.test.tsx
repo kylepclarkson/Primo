@@ -8,6 +8,8 @@ import { createEditorStores } from "@/store/editor-stores";
 import { memoryBackend, type ProjectRecord } from "@/store/project-db";
 import { recordFor } from "@/store/project-library";
 import { EditorStoresProvider } from "@/store/react";
+import { memoryStorage } from "@/store/storage";
+import { UNSAVED_KEY } from "@/store/unsaved";
 import { Editor } from "../Editor";
 import { Notices } from "./Notices";
 import { ProjectMenu, type ProjectMenuEnv } from "./ProjectMenu";
@@ -115,6 +117,21 @@ describe("<ProjectMenu />", () => {
     expect(screen.getByRole("status").textContent).toContain("new project id");
   });
 
+  it("keeps the open project when it can't be saved before New or Import", async () => {
+    const h = setup(named("Mine"));
+    act(() => h.stores.documents.getState().apply((d) => ({ ...d, name: "Mine, edited" })));
+    h.backend.failWith = new DOMException("full", "QuotaExceededError");
+    h.menu("New project");
+    await settle();
+    expect(h.doc().name).toBe("Mine, edited");
+    expect(screen.getByRole("alert").textContent).toContain(
+      '"Mine, edited" couldn\'t be saved, so it is still open',
+    );
+    await h.importFile("Import…", serializeProject(otherProject()));
+    expect(h.doc().name).toBe("Mine, edited");
+    expect(screen.queryByText(/Imported/)).toBeNull();
+  });
+
   it("explains why a file was rejected, and changes nothing", async () => {
     const h = setup();
     const before = h.doc();
@@ -129,20 +146,22 @@ describe("<ProjectMenu />", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("New starts an empty project at once, and keeps the open one", () => {
+  it("New starts an empty project, and keeps the open one", async () => {
     const h = setup(named("Mine"));
     h.menu("New project");
+    await settle();
     expect(h.doc().root).toEqual([]);
     expect(h.doc().projectId).not.toBe("test01");
     expect(h.stores.library.currentId()).not.toBe("a");
     expect(h.savedNames()).toEqual(["Mine"]);
   });
 
-  it("switching projects closes notices about the old one", () => {
+  it("switching projects closes notices about the old one", async () => {
     const h = setup();
     const onDismiss = vi.fn();
     act(() => h.stores.ui.getState().setNotice({ kind: "error", message: "Old news", onDismiss }));
     h.menu("New project");
+    await settle();
     expect(screen.queryByText("Old news")).toBeNull();
     expect(onDismiss).toHaveBeenCalledOnce();
   });
@@ -310,8 +329,24 @@ describe("<ProjectsDialog />", () => {
   it("starts a new project from the dialog", async () => {
     const h = await open();
     fireEvent.click(within(dialog()).getByRole("button", { name: "New project" }));
+    await settle();
     expect(h.doc().root).toEqual([]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stays on the open project, and says why, when it can't be saved first", async () => {
+    const h = await open();
+    act(() => h.stores.documents.getState().apply((d) => ({ ...d, name: "Alpha edited" })));
+    h.backend.failWith = new DOMException("full", "QuotaExceededError");
+    await click("Bravo", "Open");
+    expect(h.doc().name).toBe("Alpha edited");
+    expect(within(dialog()).getByRole("alert").textContent).toContain(
+      '"Alpha edited" couldn\'t be saved, so it is still open',
+    );
+    fireEvent.click(within(dialog()).getByRole("button", { name: "New project" }));
+    await settle();
+    expect(h.doc().name).toBe("Alpha edited");
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("closes with Close, Esc or a click outside", async () => {
@@ -341,10 +376,11 @@ describe("<Editor autosave>", () => {
 
   const setupEditor = () => {
     const backend = memoryBackend();
-    const stores = createEditorStores(emptyDoc(), { backend, projectKey: "a" });
+    const scratch = memoryStorage();
+    const stores = createEditorStores(emptyDoc(), { backend, projectKey: "a", scratch });
     render(<Editor stores={stores} autosave />);
     const saved = () => savedDoc(backend.records.get("a")?.raw).name;
-    return { backend, stores, saved };
+    return { backend, scratch, stores, saved };
   };
 
   it("autosaves changes, and saves at once when the page is hidden", async () => {
@@ -357,6 +393,17 @@ describe("<Editor autosave>", () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     fireEvent(document, new Event("visibilitychange"));
     expect(saved()).toBe("Hidden");
+  });
+
+  it("on pagehide, keeps a synchronous copy until the save is done", async () => {
+    const { scratch, stores, saved } = setupEditor();
+    act(() => stores.documents.getState().apply((d) => ({ ...d, name: "Closing" })));
+    fireEvent(window, new Event("pagehide"));
+    // Written at once, before the database write finishes.
+    expect(savedDoc(JSON.parse(scratch.data.get(UNSAVED_KEY)!).a.raw).name).toBe("Closing");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(saved()).toBe("Closing");
+    expect(scratch.data.has(UNSAVED_KEY)).toBe(false);
   });
 
   it("warns, without blocking, when storage is full", async () => {

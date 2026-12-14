@@ -14,6 +14,9 @@ export const isQuotaError = (err: unknown): boolean =>
   err !== null &&
   QUOTA_ERRORS.has((err as { name?: string }).name ?? "");
 
+export const problemOf = (err: unknown): SaveProblem =>
+  isQuotaError(err) ? "quota" : "unavailable";
+
 /** Writes a document somewhere. It should start writing before it returns. */
 export type SaveDocument = (doc: PrimoDocument) => Promise<void>;
 
@@ -24,9 +27,14 @@ export interface AutosaveOptions {
 }
 
 export interface Autosave {
-  /** Save now if a change is waiting (page hidden, before switching projects). */
-  flush(): void;
-  /** Forget a waiting change: the document was just replaced by one that needn't be saved. */
+  /**
+   * Save now unless the document as it is now is already saved (or being
+   * saved). Resolves once it is saved; rejects if that save fails.
+   */
+  flush(): Promise<void>;
+  /** Whether the document has changes that aren't saved yet. */
+  unsaved(): boolean;
+  /** Treat the document as it is now as saved: it was just replaced by one that needn't be. */
   discard(): void;
   /** Stop watching the document. A waiting change is saved first. */
   stop(): void;
@@ -34,8 +42,8 @@ export interface Autosave {
 
 /**
  * Save the document after it changes, debounced. Failures never throw into
- * the editor: they're reported through `onProblem`, and the next change tries
- * again.
+ * the editor: they're reported through `onProblem`, and the next change (or
+ * flush) tries again. A document counts as saved only once a save of it worked.
  */
 export function startAutosave(
   documents: DocumentStore,
@@ -43,8 +51,13 @@ export function startAutosave(
   options: AutosaveOptions = {},
 ): Autosave {
   const delay = options.delay ?? AUTOSAVE_DELAY;
+  const current = () => documents.getState().doc;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let problem: SaveProblem | null = null;
+  /** The document as last saved. */
+  let saved = current();
+  /** The save under way, if any. */
+  let writing: { doc: PrimoDocument; done: Promise<void> } | null = null;
   /** Counts saves, so only the latest one's outcome is reported. */
   let latest = 0;
 
@@ -59,34 +72,60 @@ export function startAutosave(
     timer = null;
   };
 
-  const saveNow = () => {
+  const saveNow = (): Promise<void> => {
     cancel();
     const run = ++latest;
-    let writing: Promise<void>;
+    const doc = current();
+    let started: Promise<void>;
     try {
-      writing = save(documents.getState().doc);
+      started = save(doc);
     } catch (err) {
-      writing = Promise.reject(err);
+      started = Promise.reject(err);
     }
-    writing.then(
-      () => run === latest && report(null),
-      (err: unknown) => run === latest && report(isQuotaError(err) ? "quota" : "unavailable"),
+    const done: Promise<void> = started.then(
+      () => {
+        if (writing?.done === done) writing = null;
+        if (run === latest) {
+          saved = doc;
+          report(null);
+        }
+      },
+      (err: unknown) => {
+        // A flush after this tries again rather than sharing the failure.
+        if (writing?.done === done) writing = null;
+        if (run === latest) report(problemOf(err));
+        throw err;
+      },
     );
+    writing = { doc, done };
+    return done;
   };
 
   const unsubscribe = documents.subscribe((state, previous) => {
     if (state.doc === previous.doc) return;
     cancel();
-    timer = setTimeout(saveNow, delay);
+    timer = setTimeout(() => saveNow().catch(() => {}), delay);
   });
 
+  const flush = (): Promise<void> => {
+    const doc = current();
+    if (doc === saved) {
+      cancel();
+      return Promise.resolve();
+    }
+    if (writing?.doc === doc && timer === null) return writing.done;
+    return saveNow();
+  };
+
   return {
-    flush() {
-      if (timer !== null) saveNow();
+    flush,
+    unsaved: () => current() !== saved,
+    discard() {
+      cancel();
+      saved = current();
     },
-    discard: cancel,
     stop() {
-      if (timer !== null) saveNow();
+      if (timer !== null) saveNow().catch(() => {});
       unsubscribe();
     },
   };

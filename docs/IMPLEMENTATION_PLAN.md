@@ -461,8 +461,10 @@ interface Emitter {
   cannot inject CSS or markup.
 - Projects live in IndexedDB (database `primo`): one record per project (its project file text) and a summary (name, modified, thumbnail) in an
   index store, written in one transaction, keyed by a record id that is not the `projectId` (an import may share one). A `meta` store names the last
-  project. Autosave is debounced 500 ms and flushed on `visibilitychange` and before switching projects. Quota and private-mode errors are caught,
-  and a non-blocking warning is shown; without IndexedDB, projects are kept in memory for the visit. A project that can't be parsed is never opened,
+  project. Autosave is debounced 500 ms and flushed on `visibilitychange` and `pagehide` (with a synchronous `localStorage['primo:unsaved']` copy)
+  and before switching projects, which waits for the save and doesn't switch if it fails. Quota and private-mode errors are caught, and a
+  non-blocking warning is shown; without IndexedDB, projects are kept in memory for the visit (only if opening the database fails: a failure
+  reading it starts a new project in it, with the warning). A project that can't be parsed is never opened,
   so it is never overwritten. The single project of earlier versions (`localStorage['primo:project']`) is moved in on first start (decision 19).
 - New and Import add a project; nothing replaces another. "Import as copy" and Duplicate give a new `projectId`. Export downloads `<name>.primo.json`.
 - Hydration: `BrowserOnlyEditor` calls `use(browser())` (React 19.3) inside the page's `<Suspense>`, so the editor never prerenders, then waits for the project library before its first render. (`next/dynamic` with `ssr: false` is only needed for modules that touch `window` at import time.)
@@ -1081,12 +1083,18 @@ after M9) needs all three, and settling the format here means it changes once.
     - **Record ids, not project ids.** Import keeps the file's `projectId` (so exported class names stay put), so two
       saved projects may share one. Records use their own random key instead.
     - **Nothing replaces anything.** New and Import switch to another project after saving the open one, so the old
-      "Replace this project?" dialog is gone. A new project is saved only once it changes, so blank ones don't pile up.
+      "Replace this project?" dialog is gone. Switching waits for that save; if it fails, the open project stays and a
+      notice says why. A new project is saved only once it changes, so blank ones don't pile up.
+    - **Closing the page.** An IndexedDB write started on `pagehide` may not commit before the page goes, so the
+      open project is also copied, synchronously, to `localStorage['primo:unsaved']` (by record id, with the time).
+      A save that started after the copy drops it; a copy left over is put into the database on the next start.
     - **Unreadable records are left alone** rather than backed up: a project that can't be parsed is never opened, so
       autosave never writes over it. The dialog and the start-up notice offer its data as a download.
     - **Migration** copies the old `primo:project` text as it is (parsed and upgraded when opened), under
-      `legacy-<projectId>`, so a second tab or a failed removal finds the same record instead of adding another. The
-      old key is removed only after the write worked, and never when storage is in memory only.
+      `legacy-<projectId>` (unreadable text: `legacy-unreadable-<hash>`). If that record exists, it was moved before
+      and may have been edited since: it is left alone, the last project isn't changed, and the key is just removed.
+      The old key is removed only after the write worked, and never when storage is in memory only. If the write
+      fails, the old project opens under that record id with the warning, and is moved in by its first save.
     - **Thumbnails** are the export IR's static SVG (no animation CSS), skipped above 32 KB.
     - **Two tabs:** last write wins; no cross-tab warning yet.
 

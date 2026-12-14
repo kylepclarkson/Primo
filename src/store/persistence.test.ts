@@ -24,6 +24,7 @@ import {
   UNREADABLE_NAME,
 } from "./project-library";
 import { localStorageAdapter, memoryStorage } from "./storage";
+import { dropUnsaved, keepUnsaved, UNSAVED_KEY } from "./unsaved";
 
 const quotaError = () => new DOMException("full", "QuotaExceededError");
 const fresh = () => ({ ...emptyDoc(), projectId: "fresh1", name: "Fresh" });
@@ -86,10 +87,33 @@ describe("startAutosave", () => {
   it("discard forgets a waiting change", async () => {
     const h = setup();
     h.rename("Dropped");
+    expect(h.autosave.unsaved()).toBe(true);
     h.autosave.discard();
+    expect(h.autosave.unsaved()).toBe(false);
     await vi.runAllTimersAsync();
-    h.autosave.flush();
+    await h.autosave.flush();
     expect(h.save).not.toHaveBeenCalled();
+  });
+
+  it("counts a change as saved only once a save of it worked", async () => {
+    const h = setup();
+    h.fail(quotaError());
+    h.rename("A");
+    await vi.runAllTimersAsync();
+    // The timer's save failed: the change still counts as unsaved, and flush says so.
+    expect(h.autosave.unsaved()).toBe(true);
+    await expect(h.autosave.flush()).rejects.toThrow();
+    h.fail(null);
+    await h.autosave.flush();
+    expect(h.autosave.unsaved()).toBe(false);
+    expect(h.saved).toEqual(["A"]);
+    // A save under way for the same document is shared, not repeated.
+    h.rename("B");
+    const first = h.autosave.flush();
+    const second = h.autosave.flush();
+    await Promise.all([first, second]);
+    // Failed by the timer, failed and then saved by the flushes, then B once.
+    expect(h.save).toHaveBeenCalledTimes(4);
   });
 
   it("stop saves what's waiting and stops watching", async () => {
@@ -146,11 +170,12 @@ describe("startAutosave", () => {
       { onProblem: (p) => problems.push(p) },
     );
     documents.getState().apply((d) => setName(d, "A"));
-    autosave.flush();
+    const first = autosave.flush();
     slow = false;
     documents.getState().apply((d) => setName(d, "B"));
     autosave.flush();
     pending[0].reject(quotaError());
+    await expect(first).rejects.toThrow();
     await vi.runAllTimersAsync();
     expect(problems).toEqual([]);
   });
@@ -165,9 +190,10 @@ describe("startAutosave", () => {
 });
 
 describe("localStorageAdapter", () => {
-  it("reads and removes window.localStorage keys", () => {
-    window.localStorage.setItem("primo:test", "x");
+  it("reads, writes and removes window.localStorage keys", () => {
     const storage = localStorageAdapter();
+    storage.set("primo:test", "x");
+    expect(window.localStorage.getItem("primo:test")).toBe("x");
     expect(storage.get("primo:test")).toBe("x");
     storage.remove("primo:test");
     expect(storage.get("primo:test")).toBeNull();
@@ -180,6 +206,7 @@ describe("localStorageAdapter", () => {
     const storage = localStorageAdapter();
     expect(storage.get("primo:project")).toBeNull();
     expect(() => storage.remove("primo:project")).toThrow(/not available/);
+    expect(() => storage.set("primo:project", "x")).toThrow(/not available/);
     spy.mockRestore();
   });
 
@@ -209,6 +236,23 @@ describe("openIndexedDb", () => {
     expect(await db.read("a")).toBeUndefined();
     expect((await db.list()).map((s) => s.id)).toEqual(["b"]);
     expect(await db.read("missing")).toBeUndefined();
+  });
+
+  it("rejects, never throws, once another tab's upgrade has closed the connection", async () => {
+    const factory = new IDBFactory();
+    const db = await openIndexedDb(factory);
+    await new Promise<void>((resolve) => {
+      const upgrade = factory.open("primo", 2);
+      upgrade.onsuccess = () => {
+        upgrade.result.close();
+        resolve();
+      };
+    });
+    let put: Promise<void> | undefined;
+    expect(() => (put = db.put(record("a", named("A"))))).not.toThrow();
+    await expect(put).rejects.toThrow();
+    await expect(db.setMeta(LAST_PROJECT, "a")).rejects.toThrow();
+    await expect(db.read("a")).rejects.toThrow();
   });
 
   it("rejects when the browser has no IndexedDB", async () => {
@@ -273,23 +317,35 @@ describe("migrateLegacyProject", () => {
     expect(legacy.data.size).toBe(0);
   });
 
-  it("never overwrites a different record, and leaves the old key alone when nothing is kept", async () => {
-    const backend = memoryBackend([], { volatile: true });
-    await backend.put(record("legacy-test01", named("Already here")));
+  it("moved before and edited here since: leaves the record and the last project alone", async () => {
+    const backend = memoryBackend([record("legacy-test01", named("Edited here"))]);
+    backend.meta.set(LAST_PROJECT, "other");
+    // An old-version tab saved the old project again.
+    const legacy = memoryStorage({ [LEGACY_STORAGE_KEY]: serializeProject(named("Old")) });
+    await migrateLegacyProject(backend, legacy);
+    expect(backend.records.size).toBe(1);
+    expect(savedDoc(await backend.read("legacy-test01")).name).toBe("Edited here");
+    expect(backend.meta.get(LAST_PROJECT)).toBe("other");
+    expect(legacy.data.has(LEGACY_STORAGE_KEY)).toBe(false);
+  });
+
+  it("leaves the old key alone when nothing outlives the page", async () => {
+    const backend = memoryBackend([], { volatile: "unavailable" });
     const raw = serializeProject(named("Old"));
     const legacy = memoryStorage({ [LEGACY_STORAGE_KEY]: raw });
     await migrateLegacyProject(backend, legacy);
-    expect(backend.records.size).toBe(2);
-    expect(savedDoc(await backend.read("legacy-test01")).name).toBe("Already here");
+    expect(backend.records.size).toBe(1);
     expect(legacy.data.get(LEGACY_STORAGE_KEY)).toBe(raw);
   });
 
-  it("keeps unreadable data as a project of its own", async () => {
+  it("keeps unreadable data as a project of its own, one per distinct text", async () => {
     const backend = memoryBackend();
     await migrateLegacyProject(backend, memoryStorage({ [LEGACY_STORAGE_KEY]: "{ precious" }));
-    const [summary] = await backend.list();
-    expect(summary.name).toBe(UNREADABLE_NAME);
-    expect(await backend.read(summary.id)).toBe("{ precious");
+    await migrateLegacyProject(backend, memoryStorage({ [LEGACY_STORAGE_KEY]: "{ precious" }));
+    await migrateLegacyProject(backend, memoryStorage({ [LEGACY_STORAGE_KEY]: "{ other" }));
+    const raws = await Promise.all((await backend.list()).map((s) => backend.read(s.id)));
+    expect(raws.sort()).toEqual(["{ other", "{ precious"]);
+    expect((await backend.list())[0].name).toBe(UNREADABLE_NAME);
   });
 });
 
@@ -298,6 +354,7 @@ describe("startLibrary", () => {
     const backend = memoryBackend();
     const started = await startLibrary(backend, memoryStorage(), fresh);
     expect(started).toMatchObject({ doc: fresh(), chooseProject: false });
+    expect(started).not.toHaveProperty("problem");
     expect(backend.records.size).toBe(0);
   });
 
@@ -331,37 +388,92 @@ describe("startLibrary", () => {
     expect(started.unreadable?.error).toMatch(/JSON/i);
     expect(await backend.read("bad")).toBe("{ garbage");
   });
+
+  it("opens the old project anyway when it can't be moved in, keeping the old key", async () => {
+    const backend = memoryBackend([record("a", named("A"))]);
+    backend.failWith = quotaError();
+    const raw = serializeProject(named("Old"));
+    const legacy = memoryStorage({ [LEGACY_STORAGE_KEY]: raw });
+    const started = await startLibrary(backend, legacy, fresh);
+    expect(started).toMatchObject({ id: "legacy-test01", problem: "quota", chooseProject: false });
+    expect(started.doc.name).toBe("Old");
+    expect(legacy.data.get(LEGACY_STORAGE_KEY)).toBe(raw);
+    // Saved later (space freed), the next start finds it and removes the key.
+    backend.failWith = null;
+    await backend.put(record("legacy-test01", named("Old, edited")));
+    await startLibrary(backend, legacy, fresh);
+    expect(legacy.data.has(LEGACY_STORAGE_KEY)).toBe(false);
+    expect(savedDoc(await backend.read("legacy-test01")).name).toBe("Old, edited");
+  });
+
+  it("puts back changes a closing page couldn't save, then forgets them", async () => {
+    const backend = memoryBackend([record("a", named("A")), record("b", named("B"))]);
+    backend.meta.set(LAST_PROJECT, "a");
+    const scratch = memoryStorage();
+    keepUnsaved(scratch, "a", serializeProject(named("A, last change")));
+    keepUnsaved(scratch, "b", "{ cut short");
+    const started = await startLibrary(backend, scratch, fresh);
+    expect(started.doc.name).toBe("A, last change");
+    expect(savedDoc(await backend.read("b")).name).toBe("B");
+    expect(scratch.data.has(UNSAVED_KEY)).toBe(false);
+  });
+});
+
+describe("unsaved copies", () => {
+  it("are dropped only by a save that started after them", () => {
+    const scratch = memoryStorage();
+    keepUnsaved(scratch, "a", "one", 100);
+    keepUnsaved(scratch, "b", "two", 100);
+    dropUnsaved(scratch, "a", 99);
+    expect(JSON.parse(scratch.data.get(UNSAVED_KEY)!)).toHaveProperty("a");
+    dropUnsaved(scratch, "a", 100);
+    expect(Object.keys(JSON.parse(scratch.data.get(UNSAVED_KEY)!))).toEqual(["b"]);
+    dropUnsaved(scratch, "b", 200);
+    expect(scratch.data.has(UNSAVED_KEY)).toBe(false);
+  });
+
+  it("never throw, even when storage is full or holds junk", () => {
+    const scratch = memoryStorage({ [UNSAVED_KEY]: "not json" });
+    keepUnsaved(scratch, "a", "one", 1);
+    expect(JSON.parse(scratch.data.get(UNSAVED_KEY)!)).toEqual({ a: { raw: "one", at: 1 } });
+    scratch.failWith = quotaError();
+    expect(() => keepUnsaved(scratch, "b", "two")).not.toThrow();
+    expect(() => dropUnsaved(scratch, "a", 5)).not.toThrow();
+  });
 });
 
 describe("createProjectLibrary", () => {
   const setup = (records: ProjectRecord[] = [], open = "a") => {
     const backend = memoryBackend(records);
+    const scratch = memoryStorage();
     const current = records.find((r) => r.summary.id === open);
     const stores = createEditorStores(current ? savedDoc(current.raw) : emptyDoc(), {
       backend,
       projectKey: open,
+      scratch,
     });
     const { library } = stores;
-    const detach = library.attach();
+    const problems: (string | null)[] = [];
+    const detach = library.attach({ onProblem: (p) => problems.push(p) });
     const doc = () => stores.documents.getState().doc;
     const rename = (name: string) => stores.documents.getState().apply((d) => setName(d, name));
-    return { backend, stores, library, detach, doc, rename };
+    return { backend, scratch, stores, library, detach, doc, rename, problems };
   };
 
-  it("saves the open project under its key, and remembers it as the last one", () => {
+  it("saves the open project under its key, and remembers it as the last one", async () => {
     const h = setup();
     h.rename("Edited");
-    h.library.flush();
+    await h.library.flush();
     expect(savedDoc(h.backend.records.get("a")?.raw).name).toBe("Edited");
     expect(h.backend.records.get("a")?.summary.name).toBe("Edited");
     expect(h.backend.meta.get(LAST_PROJECT)).toBe("a");
   });
 
-  it("New and Import start another project; the one that was open stays saved", () => {
+  it("New and Import start another project; the one that was open stays saved", async () => {
     const h = setup([record("a", named("A"))]);
     h.rename("A edited");
     h.stores.ui.getState().select(["a"]);
-    h.library.create(named("Imported"), { save: true });
+    expect((await h.library.create(named("Imported"), { save: true })).ok).toBe(true);
     expect(h.doc().name).toBe("Imported");
     expect(h.stores.ui.getState().selection).toEqual([]);
     expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(0);
@@ -370,11 +482,38 @@ describe("createProjectLibrary", () => {
     expect(savedDoc(h.backend.records.get("a")?.raw).name).toBe("A edited");
     expect(savedDoc(h.backend.records.get(imported)?.raw).name).toBe("Imported");
     // A new project isn't saved until it changes.
-    h.library.create(fresh(), { save: false });
+    await h.library.create(fresh(), { save: false });
     expect(h.backend.records.size).toBe(2);
     h.rename("Now saved");
-    h.library.flush();
+    await h.library.flush();
     expect(h.backend.records.size).toBe(3);
+  });
+
+  it("keeps the open project when it can't be saved, instead of switching", async () => {
+    const h = setup([record("a", named("A")), record("b", named("B"))]);
+    h.rename("A edited");
+    h.backend.failWith = quotaError();
+    const created = await h.library.create(fresh(), { save: false });
+    expect(created).toMatchObject({ ok: false, kept: true });
+    expect(!created.ok && created.error).toContain('"A edited" couldn\'t be saved');
+    const opened = await h.library.open("b");
+    expect(opened).toMatchObject({ ok: false, kept: true });
+    expect(h.doc().name).toBe("A edited");
+    expect(h.library.currentId()).toBe("a");
+    expect(h.problems).toContain("quota");
+    // Once it saves, switching works.
+    h.backend.failWith = null;
+    expect((await h.library.open("b")).ok).toBe(true);
+    expect(savedDoc(h.backend.records.get("a")?.raw).name).toBe("A edited");
+  });
+
+  it("an import's failed save shows the warning, even with autosave off", async () => {
+    const backend = memoryBackend();
+    const stores = createEditorStores(emptyDoc(), { backend });
+    backend.failWith = quotaError();
+    await stores.library.create(named("Imported"), { save: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(stores.ui.getState().saveProblem).toBe("quota");
   });
 
   it("opens a saved project, saving the open one first", async () => {
@@ -400,15 +539,31 @@ describe("createProjectLibrary", () => {
     expect(await h.library.open("gone")).toMatchObject({ ok: false, raw: undefined });
   });
 
+  it("keeps a synchronous copy when the page hides with unsaved changes", async () => {
+    const h = setup([record("a", named("A"))]);
+    // Nothing unsaved: no copy.
+    h.library.saveOnHide();
+    expect(h.scratch.data.has(UNSAVED_KEY)).toBe(false);
+    // The save fails (or the page goes first): the copy stays for the next start.
+    h.backend.failWith = quotaError();
+    h.rename("Last change");
+    h.library.saveOnHide();
+    await h.library.flush();
+    const copies = JSON.parse(h.scratch.data.get(UNSAVED_KEY)!);
+    expect(savedDoc(copies.a.raw).name).toBe("Last change");
+    // A save that works drops it.
+    h.backend.failWith = null;
+    await h.library.flush();
+    expect(h.scratch.data.has(UNSAVED_KEY)).toBe(false);
+  });
+
   it("duplicates a project under a new project id, without opening it", async () => {
     const h = setup([record("a", named("A")), record("b", named("B", "bbbbbb"))]);
     await h.library.duplicate("b");
     h.rename("A now");
     await h.library.duplicate("a");
     const names = (await h.library.list()).map((s) => s.name).sort();
-    expect(names).toEqual(
-      ["A copy", "A now", "A now copy", "B", "B copy"].filter((n) => n !== "A copy"),
-    );
+    expect(names).toEqual(["A now", "A now copy", "B", "B copy"]);
     const copy = [...h.backend.records.values()].find((r) => r.summary.name === "B copy")!;
     expect(savedDoc(copy.raw).projectId).not.toBe("bbbbbb");
     expect(h.library.currentId()).toBe("a");
@@ -417,6 +572,7 @@ describe("createProjectLibrary", () => {
   it("renames the open project in the editor, and others where they're saved", async () => {
     const h = setup([record("a", named("A")), record("b", named("B"))]);
     await h.library.rename("a", "Open one");
+    await h.library.flush();
     expect(h.doc().name).toBe("Open one");
     expect(h.backend.records.get("a")?.summary.name).toBe("Open one");
     await h.library.rename("b", "  ");
@@ -432,19 +588,22 @@ describe("createProjectLibrary", () => {
     await expect(h.library.remove("a")).rejects.toThrow(/open project/);
   });
 
-  it("reports saves that can't be kept past the page", async () => {
-    const backend = memoryBackend([], { volatile: true });
-    const stores = createEditorStores(emptyDoc(), { backend });
-    const problems: (string | null)[] = [];
-    stores.library.attach({ onProblem: (p) => problems.push(p) });
-    stores.documents.getState().apply((d) => setName(d, "X"));
-    stores.library.flush();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(problems).toEqual(["unavailable"]);
-    // It's still kept for this visit, so switching projects loses nothing.
-    expect(backend.records.size).toBe(1);
+  it("reports saves that can't be kept past the page, for the reason storage was refused", async () => {
+    for (const reason of ["quota", "unavailable"] as const) {
+      const backend = memoryBackend([], { volatile: reason });
+      const scratch = memoryStorage();
+      const stores = createEditorStores(emptyDoc(), { backend, scratch });
+      const problems: (string | null)[] = [];
+      stores.library.attach({ onProblem: (p) => problems.push(p) });
+      stores.documents.getState().apply((d) => setName(d, "X"));
+      stores.library.saveOnHide();
+      await stores.library.flush();
+      expect(problems).toEqual([reason]);
+      // It's still kept for this visit, so switching projects loses nothing, and
+      // the synchronous copy is kept: it's all that lasts.
+      expect(backend.records.size).toBe(1);
+      expect(scratch.data.has(UNSAVED_KEY)).toBe(true);
+    }
   });
 });
 
@@ -454,8 +613,19 @@ describe("startEditor", () => {
     const stores = await startEditor(() => Promise.reject(new Error("SecurityError")), legacy);
     expect(stores.documents.getState().doc.name).toBe("Old");
     expect(stores.ui.getState().saveProblem).toBe("unavailable");
-    expect(stores.library.backend.volatile).toBe(true);
+    expect(stores.library.backend.volatile).toBe("unavailable");
     expect(legacy.data.has(LEGACY_STORAGE_KEY)).toBe(true);
+    const full = await startEditor(() => Promise.reject(quotaError()), memoryStorage());
+    expect(full.ui.getState().saveProblem).toBe("quota");
+  });
+
+  it("keeps the database when reading it fails, starting a new project with the warning", async () => {
+    const backend = memoryBackend([record("a", named("A"))]);
+    backend.list = () => Promise.reject(new Error("broken"));
+    const stores = await startEditor(async () => backend, memoryStorage());
+    expect(stores.library.backend).toBe(backend);
+    expect(stores.ui.getState().saveProblem).toBe("unavailable");
+    expect(stores.documents.getState().doc.root).toEqual([]);
   });
 
   it("opens the Projects dialog when there's no project to reopen", async () => {

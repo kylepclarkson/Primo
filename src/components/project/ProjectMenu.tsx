@@ -25,7 +25,8 @@ export interface ProjectMenuEnv {
  * The project's name, and a menu to start a new project, open the Projects
  * dialog, import a project file (keeping its project id, or as a copy with a
  * new one) and export this one as `<name>.primo.json`. New and Import start
- * another project in the library; the open one stays saved.
+ * another project in the library once the open one is saved; if it can't be
+ * saved, it stays open and a notice says why.
  */
 export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const { documents, ui, library } = useEditorStores();
@@ -41,9 +42,13 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, menu, close);
 
-  const newProject = () => {
+  /** Show why the open project was kept (it couldn't be saved). */
+  const refused = (error: string) => ui.getState().setNotice({ kind: "error", message: error });
+
+  const newProject = async () => {
     setOpen(false);
-    library.create(createDocument(), { save: false });
+    const result = await library.create(createDocument(), { save: false });
+    if (!result.ok) refused(result.error);
   };
 
   const showProjects = () => {
@@ -78,7 +83,11 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
     }
     const asCopy = importAsCopy.current;
     const doc = asCopy ? withNewProjectId(result.value) : result.value;
-    library.create(doc, { save: true });
+    const created = await library.create(doc, { save: true });
+    if (!created.ok) {
+      refused(created.error);
+      return;
+    }
     ui.getState().setNotice({
       kind: "info",
       message: asCopy

@@ -182,12 +182,14 @@ copies without their gradient.
 ## Saving and project files
 
 - **Autosave:** the open project is saved in this browser half a second after each change, and when you leave the
-  page. Reloading reopens the last project you worked on. Undo history isn't saved.
+  page. A copy of the last changes also goes to `localStorage` (`primo:unsaved`) as the page closes, in case the page
+  goes before the save finishes; the next start puts it back. Reloading reopens the last project you worked on. Undo
+  history isn't saved.
 - **Several projects.** _Project → Projects…_ lists the projects saved in this browser, newest first, with a thumbnail:
   open, duplicate, rename or delete them, or start a new one. Deleting asks first, and can be undone until the dialog
   closes; the open project can't be deleted. If there's no last project to reopen, the dialog opens on start.
-- **New and Import never replace anything.** _New project_ starts another project (saved once you change it), and
-  the open one stays saved. _Import_ adds a file as a new project, keeping its project id, so exported class names
+- **New and Import never replace anything.** _New project_ starts another project (saved once you change it), once
+  the open one is saved; if it can't be saved (storage full), it stays open and a message says so. _Import_ adds a file as a new project, keeping its project id, so exported class names
   stay the same; _Import as copy_ (and _Duplicate_) gives it a new project id, so its exported CSS can sit next to the
   original's on one page.
 - **Project files:** _Project → Export project_ downloads `<name>.primo.json`. Browser storage can be cleared, so
@@ -195,8 +197,10 @@ copies without their gradient.
 - **Two tabs:** each tab saves the project it has open. If both have the same project open, the last change made in
   either tab wins. Reloading opens the project the last tab saved.
 - **Projects from earlier versions** (kept in `localStorage` under `primo:project`) are moved into the database on
-  first start, as they are, and the old key is removed once that worked. Old `primo:project:backup` keys are left in
-  place.
+  first start, as they are, and the old key is removed once that worked. If an old-version tab saves it again later,
+  the copy already moved in is kept as it is (it may have been edited since) and the key is just removed. If there's
+  no room to move it in, it is opened anyway and moved in once it can be saved. Old `primo:project:backup` keys are
+  left in place.
 - **If a saved project can't be read** (for example, it was saved by a newer version), it is left as it is: opening
   it says why and offers its data as a download.
 - **If storage is full or disabled,** Primo shows a warning and keeps working; export the project to keep a copy.

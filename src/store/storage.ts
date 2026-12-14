@@ -1,10 +1,13 @@
 /**
- * Key-value storage: localStorage, where earlier versions kept the project.
- * Only read now, to move that project into the database (see `startLibrary`).
- * `remove` may throw (storage disabled).
+ * Key-value storage: localStorage. Earlier versions kept the project there
+ * (it is moved into the database on start); now it only holds what couldn't
+ * be saved to the database before the page closed (see `unsaved.ts`), because
+ * it can be written synchronously. `set` and `remove` may throw (storage full
+ * or disabled).
  */
 export interface StorageAdapter {
   get(key: string): string | null;
+  set(key: string, value: string): void;
   remove(key: string): void;
 }
 
@@ -27,6 +30,10 @@ export function localStorageAdapter(): StorageAdapter {
         return null;
       }
     },
+    set(key, value) {
+      if (!storage) throw new Error("Storage is not available");
+      storage.setItem(key, value);
+    },
     remove(key) {
       if (!storage) throw new Error("Storage is not available");
       storage.removeItem(key);
@@ -34,13 +41,17 @@ export function localStorageAdapter(): StorageAdapter {
   };
 }
 
-/** In-memory storage, for tests. Set `failWith` to make every `remove` throw. */
+/** In-memory storage, for tests. Set `failWith` to make every write throw. */
 export function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
   const adapter = {
     failWith: null as Error | null,
     data,
     get: (key: string) => data.get(key) ?? null,
+    set(key: string, value: string) {
+      if (adapter.failWith) throw adapter.failWith;
+      data.set(key, value);
+    },
     remove(key: string) {
       if (adapter.failWith) throw adapter.failWith;
       data.delete(key);
