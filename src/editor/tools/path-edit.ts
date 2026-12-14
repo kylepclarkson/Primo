@@ -1,4 +1,5 @@
 import { apply, invert, shiftOrigin } from "@/core/geometry/matrix";
+import { hasHandles, isSmooth } from "@/core/geometry/path-data";
 import { add, distance, sub, type Vec2 } from "@/core/geometry/vec";
 import { editablePath, worldMatrix } from "@/core/model/selectors";
 import { updateNode } from "@/core/model/tree";
@@ -25,7 +26,10 @@ function applyEdit(doc: PrimoDocument, node: ShapeNode, edit: VertexEdit<unknown
 const toLocal = (doc: PrimoDocument, id: NodeId, p: Vec2): Vec2 =>
   apply(invert(worldMatrix(doc, id)), p);
 
-/** Move a point or handle of path `id` to `point` (artboard space). */
+/**
+ * Move a point or handle of path `id` to `point` (artboard space). With
+ * `linked`, a handle's partner turns to stay opposite it (see `VertexAccess.move`).
+ */
 export function moveVertex(
   doc: PrimoDocument,
   id: NodeId,
@@ -33,10 +37,59 @@ export function moveVertex(
   part: VertexPart,
   point: Vec2,
   registry: ShapeRegistry = shapes,
+  linked = false,
 ): PrimoDocument {
   const path = editablePath(doc, id, registry);
   if (!path) return doc;
-  const edit = path.vertices.move(path.node.geometry, ref, part, toLocal(doc, id, point));
+  const local = toLocal(doc, id, point);
+  const edit = path.vertices.move(path.node.geometry, ref, part, local, linked);
+  return applyEdit(doc, path.node, edit);
+}
+
+/** The anchor `ref` of path `id`, if it exists. */
+function anchorOf(doc: PrimoDocument, id: NodeId, ref: VertexRef, registry: ShapeRegistry) {
+  const path = editablePath(doc, id, registry);
+  return path?.vertices.subpaths(path.node.geometry)[ref.subpath]?.nodes[ref.index];
+}
+
+/**
+ * Turn a point of path `id` from a corner (no handles) into a smooth point,
+ * or from a point with handles into a corner (see `VertexAccess.setSmooth`).
+ */
+export function togglePointSmooth(
+  doc: PrimoDocument,
+  id: NodeId,
+  ref: VertexRef,
+  registry: ShapeRegistry = shapes,
+): PrimoDocument {
+  const path = editablePath(doc, id, registry);
+  const n = anchorOf(doc, id, ref, registry);
+  if (!path || !n) return doc;
+  return applyEdit(
+    doc,
+    path.node,
+    path.vertices.setSmooth(path.node.geometry, ref, !hasHandles(n)),
+  );
+}
+
+/**
+ * Bend segment `segment` of path `id` so the spot on it nearest `grab` moves
+ * to `to` (both artboard space), by moving both its handles.
+ */
+export function bendSegment(
+  doc: PrimoDocument,
+  id: NodeId,
+  segment: VertexRef,
+  grab: Vec2,
+  to: Vec2,
+  registry: ShapeRegistry = shapes,
+): PrimoDocument {
+  const path = editablePath(doc, id, registry);
+  if (!path) return doc;
+  const g = path.node.geometry;
+  const from = toLocal(doc, id, grab);
+  const t = path.vertices.nearest(g, segment, from);
+  const edit = path.vertices.bend(g, segment, t, sub(toLocal(doc, id, to), from));
   return applyEdit(doc, path.node, edit);
 }
 
@@ -178,21 +231,49 @@ interface Drag {
   moved: boolean;
   /** The other end of the dragged piece, when the drag has reached it. */
   join: VertexRef | null;
+  /** A handle of a smooth point: its partner turns with it (unless Alt is held). */
+  linked: boolean;
 }
+
+/** An Alt-drag on a segment, bending it. */
+interface Bend {
+  startDoc: PrimoDocument;
+  segment: VertexRef;
+  pointerStart: Vec2;
+  moved: boolean;
+}
+
+/** Longest gap (ms) between two Alt-clicks on a point that still counts as a double-click. */
+export const DOUBLE_CLICK_MS = 500;
+
+const sameRef = (a: VertexRef | null | undefined, b: VertexRef) =>
+  a?.subpath === b.subpath && a.index === b.index;
 
 /**
  * Path edit tool, for the path in `ui.pathEdit`: drag a point (snapped to the
  * grid) or a curve handle to move it; click a segment to add a point there
  * (and drag to move it on); Delete or Backspace removes the selected point,
  * and X cuts the outline there. Dragging an open piece's end onto its other
- * end closes it.
- * Each drag, insert or removal is one undo step, and works whatever the
+ * end closes it. Double-clicking a point, or Alt-clicking it, turns a corner
+ * smooth or a smooth point (or any point with handles) into a corner.
+ * Dragging a handle of a smooth point turns its partner with it; Alt-drag
+ * moves it alone. Alt-dragging a segment bends it (Alt-clicking one adds no point).
+ * Each drag, insert, removal or toggle is one undo step, and works whatever the
  * path's rotation, scale or groups. Esc or Enter goes back to the select
  * tool; a press away from the path does too, and the select tool takes over
  * that press (see Canvas), so it can select and drag what was pressed.
  */
-export function createPathEditTool(): Tool {
+export function createPathEditTool(now: () => number = () => performance.now()): Tool {
   let drag: Drag | null = null;
+  let bend: Bend | null = null;
+  /**
+   * The point the last press on a segment added, and how many presses since.
+   * A double-click on a segment adds a point with its first press, and its
+   * second lands on that point: the double-click mustn't toggle it.
+   */
+  let added: { ref: VertexRef; presses: number } | null = null;
+  /** The last point an Alt-click toggled, and when, so a double-click's second Alt-click doesn't toggle it back. */
+  let altToggle: { ref: VertexRef; at: number } | null = null;
 
   const startDrag = (
     ctx: ToolContext,
@@ -203,8 +284,19 @@ export function createPathEditTool(): Tool {
   ) => {
     const doc = ctx.doc();
     const origin = vertexPosition(doc, id, ref, part, ctx.registry);
-    if (!origin) return;
-    drag = { startDoc: doc, ref, part, origin, pointerStart: pointer, moved: false, join: null };
+    const n = anchorOf(doc, id, ref, ctx.registry);
+    if (!origin || !n) return;
+    const linked = part !== "anchor" && isSmooth(n);
+    drag = {
+      startDoc: doc,
+      ref,
+      part,
+      origin,
+      pointerStart: pointer,
+      moved: false,
+      join: null,
+      linked,
+    };
   };
 
   return {
@@ -218,10 +310,17 @@ export function createPathEditTool(): Tool {
         return "pass";
       }
       const { id } = edit;
+      if (added) added.presses++;
       if (event.vertex) {
         ctx.setPathVertex(event.vertex.ref);
         ctx.beginGesture();
         startDrag(ctx, id, event.vertex.ref, event.vertex.part, event.point);
+        return;
+      }
+      if (event.segment && event.alt) {
+        ctx.beginGesture();
+        ctx.setPathVertex(null);
+        bend = { startDoc: doc, segment: event.segment, pointerStart: event.point, moved: false };
         return;
       }
       if (event.segment) {
@@ -230,7 +329,10 @@ export function createPathEditTool(): Tool {
         // At a segment's end there's already a point: take that one instead.
         const ref = split.ref ?? segmentEnd(doc, id, event.segment, event.point, ctx.registry);
         if (!ref) return;
-        if (split.ref) ctx.apply(() => split.doc);
+        if (split.ref) {
+          ctx.apply(() => split.doc);
+          added = { ref: split.ref, presses: 0 };
+        }
         ctx.setPathVertex(ref);
         startDrag(ctx, id, ref, "anchor", event.point);
         return;
@@ -247,11 +349,22 @@ export function createPathEditTool(): Tool {
 
     onPointerMove(event, ctx) {
       const edit = ctx.pathEdit();
-      if (!drag || !edit) return;
       if (!ctx.inGesture()) {
         drag = null;
+        bend = null;
         return;
       }
+      if (bend && edit) {
+        // A wobble during an Alt-click doesn't bend anything.
+        if (!bend.moved && withinClickSlop(bend.pointerStart, event.point, ctx.zoom())) return;
+        bend.moved = true;
+        const { startDoc, segment, pointerStart } = bend;
+        ctx.apply(() =>
+          bendSegment(startDoc, edit.id, segment, pointerStart, event.point, ctx.registry),
+        );
+        return;
+      }
+      if (!drag || !edit) return;
       if (!drag.moved && withinClickSlop(drag.pointerStart, event.point, ctx.zoom())) return;
       drag.moved = true;
       const { startDoc, ref, part, origin, pointerStart } = drag;
@@ -264,15 +377,30 @@ export function createPathEditTool(): Tool {
       if (joins) point = target.point;
       drag.join = joins ? target.ref : null;
       ctx.setPathJoin(drag.join);
-      ctx.apply(() => moveVertex(startDoc, edit.id, ref, part, point, ctx.registry));
+      const linked = drag.linked && !event.alt;
+      ctx.apply(() => moveVertex(startDoc, edit.id, ref, part, point, ctx.registry, linked));
     },
 
-    onPointerUp(_event, ctx) {
+    onPointerUp(event, ctx) {
       const finished = drag;
       drag = null;
+      bend = null;
       ctx.setPathJoin(null);
       if (!ctx.inGesture()) return;
       const edit = ctx.pathEdit();
+      if (finished && !finished.moved && finished.part === "anchor" && event.alt && edit) {
+        // Alt-click: toggle the point between corner and smooth, unless it's
+        // the second click of a double-click, which would only toggle it back.
+        const at = now();
+        const second =
+          altToggle !== null &&
+          sameRef(altToggle.ref, finished.ref) &&
+          at - altToggle.at <= DOUBLE_CLICK_MS;
+        altToggle = second ? null : { ref: finished.ref, at };
+        if (!second) {
+          ctx.apply((doc) => togglePointSmooth(doc, edit.id, finished.ref, ctx.registry));
+        }
+      }
       if (finished?.join && edit) {
         const { subpath } = finished.join;
         ctx.apply((doc) => joinPath(doc, edit.id, subpath, ctx.registry));
@@ -280,6 +408,18 @@ export function createPathEditTool(): Tool {
         ctx.setPathVertex({ subpath, index: 0 });
       }
       ctx.endGesture();
+    },
+
+    onDoubleClick(event, ctx) {
+      const edit = ctx.pathEdit();
+      const fresh = added;
+      added = null;
+      // With Alt, the double-click's first click has already toggled the point.
+      if (!edit || event.alt || event.vertex?.part !== "anchor") return;
+      const { ref } = event.vertex;
+      // Its first click added this point on a segment: leave its curve as it is.
+      if (fresh && fresh.presses <= 1 && sameRef(fresh.ref, ref)) return;
+      ctx.apply((doc) => togglePointSmooth(doc, edit.id, ref, ctx.registry));
     },
 
     onKey(key, ctx) {
@@ -310,8 +450,9 @@ export function createPathEditTool(): Tool {
     },
 
     cancel(ctx) {
-      if (!drag) return;
+      if (!drag && !bend) return;
       drag = null;
+      bend = null;
       ctx.setPathJoin(null);
       if (ctx.inGesture()) ctx.cancelGesture();
     },

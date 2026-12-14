@@ -45,19 +45,26 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
 
 ## Drawing custom shapes
 
-- **Pen (P):** click to add points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at a
-  multiple of 45°). Click the first point again or press **Enter** to close the shape; double-click to end an open
-  line. **Backspace** removes the last point and **Esc** throws the shape away.
+- **Pen (P):** click to add corner points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at
+  a multiple of 45°). Press and **drag** to pull curve handles out of the new point: the outgoing handle follows the
+  pointer and the incoming one mirrors it, so the curve runs smoothly through the point. Hold **Alt** while dragging
+  to move the outgoing handle alone, for a sharp turn; **Shift** keeps the handle at a multiple of 45°. Handles don't
+  snap, and dragging back onto the point drops them. Click the first point again or press **Enter** to close the
+  shape; double-click to end an open line. **Backspace** removes the last point and **Esc** throws the shape away.
+  The points aren't added to the document until the shape is finished, so the whole shape is one undo step.
 - **Edit points:** double-click a custom shape (or select it and press **Enter**). Drag a point to move it, click an
-  edge to add a point there, and press **Delete** to remove the selected point. Curve handles, where a shape has them,
-  can be dragged too (they don't snap). Drag one end of an open line onto its other end to close it (a ring shows
-  when it will), or select a point and press **X** to cut the shape open there (cutting a line splits it in two).
+  edge to add a point there, and press **Delete** to remove the selected point. **Double-click** a point (or
+  **Alt+click** it) to turn a corner into a smooth point, with handles a third of the way to each neighbour, or a
+  point with handles back into a corner with straight segments. Curve handles can be dragged too (they don't snap):
+  dragging one handle of a smooth point turns the other with it, and **Alt**-drag moves it alone. **Alt**-drag an
+  edge to bend it into a curve (an Alt-click on an edge adds no point). Drag one end of an open line onto its other
+  end to close it (a ring shows when it will), or select a point and press **X** to cut the shape open there (cutting a line splits it in two).
   **Esc**, **Enter** or a click elsewhere finishes. Each change is one undo step, and editing works
   on rotated, scaled and grouped shapes.
 - **Open or close** a custom shape with the Inspector's **Closed** box (one per piece). Closing joins the last point to
   the first (merging them if they're on the same spot) and needs at least 3 points; opening removes that segment. The fill isn't changed either way.
-- Custom shapes can hold curves, several pieces and holes (even-odd fill). The pen draws straight segments for now;
-  curves come from project files, and later from combining shapes.
+- Custom shapes can hold curves, several pieces and holes (even-odd fill). Curves come from the pen, from point
+  editing, and from combining shapes.
 
 ## Gradient fills
 
@@ -255,6 +262,9 @@ timeline or export. Start from a new project (_Project → New project_).
       in one step, asks first if an animation would be lost, and says so if nothing would be left.
 - [ ] The pen draws a closed shape and an open line; double-clicking a custom shape edits its points (see
       [Drawing custom shapes](#drawing-custom-shapes)).
+- [ ] Dragging while placing 4 pen points and clicking the first draws a smooth closed blob, and the exported SVG
+      looks the same. Double-clicking a point in point editing makes it smooth and then a corner again; Alt-dragging
+      a handle breaks the link and Alt-dragging an edge bends it.
 - [ ] Ctrl/⌘+C then Ctrl/⌘+V pastes an animated shape, and a group, 10 units off with the same look and animation;
       pasting again steps further, Ctrl/⌘+Shift+V pastes in place, and Ctrl/⌘+X then Ctrl/⌘+V puts it back. A shape
       copied out of a rotated group pastes where it was. Copying in one tab and pasting in another works. Ctrl/⌘+C in

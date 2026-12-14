@@ -59,8 +59,27 @@ export type VertexPart = "anchor" | "in" | "out";
  */
 export interface VertexAccess<G> {
   subpaths(g: G): readonly Subpath[];
-  /** Move an anchor (its handles move with it) or one of its handles to `p`. */
-  move(g: G, ref: VertexRef, part: VertexPart, p: Vec2): VertexEdit<G>;
+  /**
+   * Move an anchor (its handles move with it) or one of its handles to `p`.
+   * With `linked`, moving a handle turns the anchor's other handle (if it has
+   * one) to stay opposite it, keeping that handle's length, so a smooth point
+   * stays smooth.
+   */
+  move(g: G, ref: VertexRef, part: VertexPart, p: Vec2, linked?: boolean): VertexEdit<G>;
+  /**
+   * Make an anchor smooth: handles on both sides (only on the sides with a
+   * segment, at an open end), along the line that runs across the corner its
+   * neighbours make, each a third as long as the distance to that neighbour.
+   * Or make it a corner, with no handles. Unchanged if it already has
+   * handles (smooth) or has none (corner).
+   */
+  setSmooth(g: G, ref: VertexRef, smooth: boolean): VertexEdit<G>;
+  /**
+   * Bend segment `ref` by moving both its handles by the same amount, so its
+   * point at parameter `t` moves by `d`. A straight segment becomes a curve.
+   * A smooth end point stays smooth: its other handle turns to match.
+   */
+  bend(g: G, ref: VertexRef, t: number, d: Vec2): VertexEdit<G>;
   /** Parameter (0…1) of the point on segment `ref` closest to `p`. */
   nearest(g: G, ref: VertexRef, p: Vec2): number;
   /**

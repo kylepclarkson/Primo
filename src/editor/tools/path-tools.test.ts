@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { apply } from "@/core/geometry/matrix";
 import type { Vec2 } from "@/core/geometry/vec";
 import { createShapeNode } from "@/core/model/defaults";
@@ -6,7 +6,9 @@ import { sequentialIds } from "@/core/model/ids";
 import { worldMatrix } from "@/core/model/selectors";
 import { addNode, updateNode } from "@/core/model/tree";
 import type { PrimoDocument, ShapeNode } from "@/core/model/types";
-import type { PathGeometry } from "@/core/shapes/path";
+import { cubicAt } from "@/core/geometry/bezier";
+import { isSmooth, segmentAt } from "@/core/geometry/path-data";
+import { path, type PathGeometry } from "@/core/shapes/path";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { PATH_EDIT_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
@@ -74,6 +76,8 @@ const expectPoints = (actual: Vec2[], expected: Vec2[]) => {
 };
 
 const pathNode = (doc: PrimoDocument, id: string) => doc.nodes[id] as ShapeNode;
+/** A point of path "p", from its local frame to artboard space. */
+const vertexOf = (doc: PrimoDocument, p: Vec2) => apply(worldMatrix(doc, "p"), p);
 const geometry = (doc: PrimoDocument, id: string) => pathNode(doc, id).geometry as PathGeometry;
 
 describe("pen tool", () => {
@@ -243,6 +247,100 @@ describe("pen tool", () => {
     h.click(100, 100);
     h.click(193, 108, { shift: true, alt: true });
     expect(h.ui().pen?.points[1]).toEqual({ x: 193, y: 100 });
+  });
+
+  it("dragging while placing points draws curves: a closed blob of 4 smooth points", () => {
+    const h = start();
+    const pull = (at: Vec2, handle: Vec2) => h.drag(at, handle);
+    pull({ x: 100, y: 50 }, { x: 130, y: 50 });
+    pull({ x: 150, y: 100 }, { x: 150, y: 130 });
+    pull({ x: 100, y: 150 }, { x: 70, y: 150 });
+    pull({ x: 50, y: 100 }, { x: 50, y: 70 });
+    // The newest point shows its handles; the incoming one mirrors the pointer.
+    expect(h.ui().pen?.points[3]).toEqual({
+      x: 50,
+      y: 100,
+      in: { x: 50, y: 130 },
+      out: { x: 50, y: 70 },
+    });
+    h.click(100, 50);
+    const [id] = h.doc().root;
+    const g = geometry(h.doc(), id);
+    const s = g.subpaths[0];
+    expect(s.closed).toBe(true);
+    expect(s.nodes.every(isSmooth)).toBe(true);
+    const m = worldMatrix(h.doc(), id);
+    expectPoints(
+      s.nodes.flatMap((n) => [apply(m, n.in!), apply(m, n), apply(m, n.out!)]),
+      [
+        { x: 70, y: 50 },
+        { x: 100, y: 50 },
+        { x: 130, y: 50 },
+        { x: 150, y: 70 },
+        { x: 150, y: 100 },
+        { x: 150, y: 130 },
+        { x: 130, y: 150 },
+        { x: 100, y: 150 },
+        { x: 70, y: 150 },
+        { x: 50, y: 130 },
+        { x: 50, y: 100 },
+        { x: 50, y: 70 },
+      ],
+    );
+    // Four curves, the last one closing back to the first point.
+    expect(path.toElement(g).attrs.d).toBe(
+      "M0 -50 C30 -50 50 -30 50 0 C50 30 30 50 0 50 C-30 50 -50 30 -50 0 C-50 -30 -30 -50 0 -50 Z",
+    );
+    expect(h.undoSteps()).toBe(1);
+  });
+
+  it("Alt while pulling moves the outgoing handle alone, for a sharp turn", () => {
+    const h = start();
+    const pen = h.down(100, 100);
+    pen.onPointerMove(h.ev(130, 100), h.ctx);
+    pen.onPointerMove(h.ev(100, 130, { alt: true }), h.ctx);
+    pen.onPointerUp(h.ev(100, 130, { alt: true }), h.ctx);
+    expect(h.ui().pen?.points[0]).toEqual({
+      x: 100,
+      y: 100,
+      in: { x: 70, y: 100 },
+      out: { x: 100, y: 130 },
+    });
+  });
+
+  it("handles don't snap, Shift keeps them at 45°, and one dragged back onto its point is dropped", () => {
+    const h = start();
+    const pen = h.down(100, 100);
+    pen.onPointerMove(h.ev(133, 117), h.ctx);
+    expect(h.ui().pen?.points[0].out).toEqual({ x: 133, y: 117 });
+    pen.onPointerMove(h.ev(133, 117, { shift: true }), h.ctx);
+    expect(h.ui().pen?.points[0].out).toEqual(constrain45({ x: 100, y: 100 }, { x: 133, y: 117 }));
+    pen.onPointerMove(h.ev(101, 100), h.ctx);
+    pen.onPointerUp(h.ev(101, 100), h.ctx);
+    expect(h.ui().pen?.points[0]).toEqual({ x: 100, y: 100 });
+  });
+
+  it("a handle goes the way of the drag even when its point snapped away from the press", () => {
+    const h = start();
+    // Pressed at x = 104, the point snaps to 100; dragging 6 right puts the handle 6 right of the point.
+    const pen = h.down(104, 100);
+    pen.onPointerMove(h.ev(110, 100), h.ctx);
+    expect(h.ui().pen?.points[0]).toEqual({
+      x: 100,
+      y: 100,
+      in: { x: 94, y: 100 },
+      out: { x: 106, y: 100 },
+    });
+  });
+
+  it("a press that barely moves still makes a corner, and the next segment follows the pointer afterwards", () => {
+    const h = start();
+    const pen = h.down(100, 100);
+    pen.onPointerMove(h.ev(101, 101), h.ctx);
+    pen.onPointerUp(h.ev(101, 101), h.ctx);
+    expect(h.ui().pen?.points).toEqual([{ x: 100, y: 100 }]);
+    h.drag({ x: 200, y: 100 }, { x: 240, y: 100 });
+    expect(h.ui().pen?.cursor).toEqual({ x: 240, y: 100 });
   });
 
   it("switching tools abandons the path", () => {
@@ -521,6 +619,133 @@ describe("editing points", () => {
         { x: 240, y: 150 },
       ],
     );
+  });
+
+  it("double-clicking a point makes it smooth, then a corner again, one undo step each", () => {
+    const h = harness(pathDoc());
+    const before = geometry(h.doc(), "p");
+    h.ui().enterPathEdit("p");
+    const toggle = () => {
+      h.click(250, 190, vertex(1));
+      h.click(250, 190, vertex(1));
+      h.active().onDoubleClick!(h.ev(250, 190, vertex(1)), h.ctx);
+    };
+    toggle();
+    expect(isSmooth(geometry(h.doc(), "p").subpaths[0].nodes[1])).toBe(true);
+    expect(h.undoSteps()).toBe(1);
+    toggle();
+    expect(geometry(h.doc(), "p")).toEqual(before);
+    expect(h.undoSteps()).toBe(2);
+    // A double-click on a handle, or away from any point, does nothing.
+    const doc = h.doc();
+    h.active().onDoubleClick!(h.ev(200, 160, { hit: "p" }), h.ctx);
+    expect(h.doc()).toBe(doc);
+  });
+
+  it("Alt-click toggles a point; an Alt-drag still just moves it, without snapping", () => {
+    let time = 1000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => time);
+    const h = harness(pathDoc());
+    h.ui().enterPathEdit("p");
+    const smooth = () => isSmooth(geometry(h.doc(), "p").subpaths[0].nodes[1]);
+    h.click(250, 190, { ...vertex(1), alt: true });
+    expect(smooth()).toBe(true);
+    expect(h.undoSteps()).toBe(1);
+    // An Alt-double-click toggles once: its second click doesn't toggle back.
+    time += 1000;
+    h.click(250, 190, { ...vertex(1), alt: true });
+    time += 200;
+    h.click(250, 190, { ...vertex(1), alt: true });
+    h.active().onDoubleClick!(h.ev(250, 190, { ...vertex(1), alt: true }), h.ctx);
+    expect(smooth()).toBe(false);
+    expect(h.undoSteps()).toBe(2);
+    clock.mockRestore();
+
+    const tool = h.down(250, 190, { ...vertex(1), alt: true });
+    tool.onPointerMove(h.ev(263, 207, { alt: true }), h.ctx);
+    tool.onPointerUp(h.ev(263, 207, { alt: true }), h.ctx);
+    expectPoints([h.worldPoints("p")[1]], [{ x: 263, y: 207 }]);
+    expect(geometry(h.doc(), "p").subpaths[0].nodes[1].in).toBeUndefined();
+  });
+
+  it("dragging a handle of a smooth point turns its partner; Alt moves it alone", () => {
+    const h = harness(pathDoc());
+    h.ui().enterPathEdit("p");
+    h.click(250, 190, { ...vertex(1), alt: true });
+    const out = () => {
+      const n = geometry(h.doc(), "p").subpaths[0].nodes[1];
+      return vertexOf(h.doc(), n.out!);
+    };
+    const start = out();
+    h.drag(start, { x: start.x + 20, y: start.y - 10 }, vertex(1, "out"));
+    const linked = geometry(h.doc(), "p").subpaths[0].nodes[1];
+    expect(isSmooth(linked)).toBe(true);
+    const partner = vertexOf(h.doc(), linked.in!);
+
+    const tool = h.down(out().x, out().y, { ...vertex(1, "out"), alt: true });
+    tool.onPointerMove(h.ev(out().x, out().y + 40, { alt: true }), h.ctx);
+    tool.onPointerUp(h.ev(out().x, out().y + 40, { alt: true }), h.ctx);
+    const alone = geometry(h.doc(), "p").subpaths[0].nodes[1];
+    expect(isSmooth(alone)).toBe(false);
+    expectPoints([vertexOf(h.doc(), alone.in!)], [partner]);
+  });
+
+  it("double-clicking a curve adds a point there and leaves its handles alone", () => {
+    const doc = updateNode(pathDoc(), "p", {
+      geometry: {
+        subpaths: [
+          {
+            nodes: [
+              { x: -40, y: 0, out: { x: -40, y: -40 } },
+              { x: 40, y: 0, in: { x: 40, y: -40 } },
+            ],
+            closed: false,
+          },
+        ],
+        fillRule: "nonzero",
+      },
+    });
+    const h = harness(doc);
+    h.ui().enterPathEdit("p");
+    // The top of the curve, at (200, 120): the first click adds a point, the second lands on it.
+    h.click(200, 120, { segment: { subpath: 0, index: 0 } });
+    const split = geometry(h.doc(), "p");
+    expect(split.subpaths[0].nodes).toHaveLength(3);
+    h.click(200, 120, vertex(1));
+    h.active().onDoubleClick!(h.ev(200, 120, vertex(1)), h.ctx);
+    expect(geometry(h.doc(), "p")).toBe(split);
+    expect(h.undoSteps()).toBe(1);
+    // A later double-click on that point does toggle it.
+    h.click(200, 120, vertex(1));
+    h.click(200, 120, vertex(1));
+    h.active().onDoubleClick!(h.ev(200, 120, vertex(1)), h.ctx);
+    expect(geometry(h.doc(), "p").subpaths[0].nodes[1].in).toBeUndefined();
+  });
+
+  it("an Alt-click on a segment, even with a slight wobble, changes nothing", () => {
+    const h = harness(pathDoc());
+    h.ui().enterPathEdit("p");
+    const before = h.doc();
+    const tool = h.down(225, 150, { segment: { subpath: 0, index: 0 }, alt: true });
+    tool.onPointerMove(h.ev(225.5, 150.5, { alt: true }), h.ctx);
+    tool.onPointerUp(h.ev(225.5, 150.5, { alt: true }), h.ctx);
+    expect(h.doc()).toBe(before);
+    expect(h.undoSteps()).toBe(0);
+  });
+
+  it("Alt-dragging a segment bends it, in one undo step", () => {
+    const h = harness(pathDoc({ transform: { rotation: 20 } }));
+    h.ui().enterPathEdit("p");
+    const [a, b] = h.worldPoints("p");
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const to = { x: mid.x + 15, y: mid.y - 12 };
+    h.drag(mid, to, { segment: { subpath: 0, index: 0 }, alt: true });
+    const s = geometry(h.doc(), "p").subpaths[0];
+    expect(s.nodes).toHaveLength(3);
+    // Bézier curves map exactly under affine transforms.
+    expectPoints([vertexOf(h.doc(), cubicAt(segmentAt(s, 0).curve!, 0.5))], [to]);
+    expectPoints(h.worldPoints("p").slice(0, 2), [a, b]);
+    expect(h.undoSteps()).toBe(1);
   });
 
   it("Esc during a drag puts the point back", () => {
