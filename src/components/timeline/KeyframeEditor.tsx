@@ -1,7 +1,7 @@
 "use client";
 
 import { patchKeyframe } from "@/core/animation/tracks";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type { AnimProp, Keyframe, KeyValue } from "@/core/animation/types";
 import type { StopPaint } from "@/core/model/paint";
 import { updateNode } from "@/core/model/tree";
@@ -9,7 +9,8 @@ import type { SceneNode } from "@/core/model/types";
 import { deleteKeyframe } from "@/editor/animation";
 import { useEditorStores } from "@/store/react";
 import type { KeyframeRef } from "@/store/ui-store";
-import { ColorField, NumberField, RangeField, Section } from "../panels/fields";
+import type { Vec2 } from "@/core/geometry/vec";
+import { CheckboxField, ColorField, NumberField, RangeField, Section } from "../panels/fields";
 import { EasingEditor } from "./EasingEditor";
 import { PROP_LABELS } from "./labels";
 
@@ -49,7 +50,12 @@ export function KeyframeEditor({
         suffix="%"
         onChange={(percent) => patch({ offset: percent / 100 })}
       />
-      <ValueFields prop={prop} value={keyframe.value} onChange={(value) => patch({ value })} />
+      <ValueFields
+        key={keyframe.id}
+        prop={prop}
+        value={keyframe.value}
+        onChange={(value) => patch({ value })}
+      />
       <EasingEditor
         label="Easing"
         inheritLabel="Same as animation"
@@ -68,6 +74,46 @@ export function KeyframeEditor({
   );
 }
 
+const isVec = (v: KeyValue): v is Vec2 => typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Scale per axis. "Same X and Y" is only an editing aid: it isn't saved or
+ * exported (the keyframe just holds `{x, y}`), and starts on when they match.
+ */
+function ScaleFields({ value, onChange }: { value: Vec2; onChange: (value: Vec2) => void }) {
+  const [same, setSame] = useState(value.x === value.y);
+  const field = (label: string, v: number, set: (n: number) => void) => (
+    <NumberField
+      label={label}
+      value={v}
+      min={-VALUE_MAX}
+      max={VALUE_MAX}
+      step={0.05}
+      onChange={set}
+    />
+  );
+  return (
+    <>
+      <CheckboxField
+        label="Same X and Y"
+        checked={same}
+        onChange={(checked) => {
+          setSame(checked);
+          if (checked && value.y !== value.x) onChange({ x: value.x, y: value.x });
+        }}
+      />
+      {same ? (
+        field("Scale", value.x, (n) => onChange({ x: n, y: n }))
+      ) : (
+        <>
+          {field("Scale X", value.x, (x) => onChange({ ...value, x }))}
+          {field("Scale Y", value.y, (y) => onChange({ ...value, y }))}
+        </>
+      )}
+    </>
+  );
+}
+
 function ValueFields({
   prop,
   value,
@@ -80,7 +126,7 @@ function ValueFields({
   const number = typeof value === "number" ? value : 0;
   switch (prop) {
     case "translate": {
-      const v = typeof value === "object" && !Array.isArray(value) ? value : { x: 0, y: 0 };
+      const v = isVec(value) ? value : { x: 0, y: 0 };
       return (
         <>
           <NumberField
@@ -103,16 +149,7 @@ function ValueFields({
     case "rotate":
       return <NumberField label="Rotate" value={number} suffix="°" onChange={onChange} />;
     case "scale":
-      return (
-        <NumberField
-          label="Scale"
-          value={number}
-          min={-VALUE_MAX}
-          max={VALUE_MAX}
-          step={0.05}
-          onChange={onChange}
-        />
-      );
+      return <ScaleFields value={isVec(value) ? value : { x: 1, y: 1 }} onChange={onChange} />;
     case "opacity":
     case "draw":
       return (

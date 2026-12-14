@@ -15,7 +15,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { documentSchema } from "./schema";
 
 /** The file format version this build writes. */
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 
 /**
  * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
@@ -26,7 +26,39 @@ export const CURRENT_VERSION = 3;
 export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>> = {
   1: pathsToSubpaths,
   2: (document) => document,
+  3: scaleToXY,
 };
+
+/**
+ * v3 → v4: a scale keyframe's single factor `n` becomes `{ x: n, y: n }`, so
+ * scale can differ per axis. Anything unexpected is left as it is, for
+ * validation to report.
+ */
+function scaleToXY(document: unknown): unknown {
+  if (!isRecord(document) || !isRecord(document.nodes)) return document;
+  const nodes: Record<string, unknown> = {};
+  for (const [id, node] of Object.entries(document.nodes)) {
+    const animation = isRecord(node) ? node.animation : null;
+    if (!isRecord(node) || !isRecord(animation) || !Array.isArray(animation.tracks)) {
+      nodes[id] = node;
+      continue;
+    }
+    const tracks = animation.tracks.map((track: unknown) =>
+      isRecord(track) && track.prop === "scale" && Array.isArray(track.keyframes)
+        ? {
+            ...track,
+            keyframes: track.keyframes.map((kf: unknown) =>
+              isRecord(kf) && typeof kf.value === "number"
+                ? { ...kf, value: { x: kf.value, y: kf.value } }
+                : kf,
+            ),
+          }
+        : track,
+    );
+    nodes[id] = { ...node, animation: { ...animation, tracks } };
+  }
+  return { ...document, nodes };
+}
 
 /*
  * v2 → v3 changes nothing: v3 adds gradient fills, and every v2 fill (a

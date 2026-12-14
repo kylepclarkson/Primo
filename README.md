@@ -99,6 +99,10 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - Move the playhead by pressing or dragging on the ruler, then press ◆ on a row to add a keyframe there. It holds the
   value the property has at that moment; edit the value, position and easing in the Inspector. Drag a keyframe to move
   it; with it focused, arrow keys nudge it and Delete removes it.
+- A scale keyframe has an X and a Y factor. With **Same X and Y** ticked (the default when they match) one field sets
+  both; untick it to squash or stretch along one axis, or use a negative factor to flip. Scale is centered on the
+  layer and follows the screen's axes, so a rotated shape squashes along the screen's vertical, not its own. The
+  **Squash** preset flattens a layer to 30% of its height and back (two eyes in a group make a squint).
 - A fill keyframe on a gradient holds a color and opacity for each stop, edited stop by stop; the stops' positions,
   angle and circle don't animate. Adding or removing a stop gives each keyframe a value for it or drops that stop's
   value. Switching a fill between solid and gradient removes its fill animation, after asking (linear ↔ radial keeps

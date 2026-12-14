@@ -28,6 +28,7 @@ import {
   type Track,
 } from "../animation/types";
 import type { Rect } from "../geometry/bbox";
+import type { Vec2 } from "../geometry/vec";
 import { isCssSafeId } from "../model/ids";
 import {
   isGradient,
@@ -358,28 +359,36 @@ function stopFor(nodeId: string, prop: Track["prop"], kf: Keyframe, staticOpacit
     }
     return kf.value;
   };
+  const vec = (): Vec2 => {
+    const v = kf.value;
+    if (
+      typeof v !== "object" ||
+      v === null ||
+      Array.isArray(v) ||
+      !Number.isFinite(v.x) ||
+      !Number.isFinite(v.y)
+    ) {
+      throw new ExportError(`${where}: expected {x, y}`);
+    }
+    return v;
+  };
   let declaration: [string, string];
   switch (prop) {
     case "translate": {
-      const v = kf.value;
-      if (
-        typeof v !== "object" ||
-        v === null ||
-        Array.isArray(v) ||
-        !Number.isFinite(v.x) ||
-        !Number.isFinite(v.y)
-      ) {
-        throw new ExportError(`${where}: expected {x, y}`);
-      }
+      const v = vec();
       declaration = ["translate", `${num(v.x)}px ${num(v.y)}px`];
       break;
     }
     case "rotate":
       declaration = ["rotate", `${num(number())}deg`];
       break;
-    case "scale":
-      declaration = ["scale", num(number())];
+    case "scale": {
+      // One value when both axes match, so uniform scale exports as it always has.
+      const v = vec();
+      const [x, y] = [num(v.x), num(v.y)];
+      declaration = ["scale", x === y ? x : `${x} ${y}`];
       break;
+    }
     case "opacity":
       declaration = ["opacity", num(Math.min(1, Math.max(0, number())) * staticOpacity)];
       break;

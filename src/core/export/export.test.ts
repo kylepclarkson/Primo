@@ -218,6 +218,25 @@ describe("animation output", () => {
     expect(css).toContain("stroke-dashoffset: 0;");
   });
 
+  it("writes scale once when both axes match, and per axis when they differ", () => {
+    const css = animated({
+      timing,
+      tracks: [
+        {
+          prop: "scale",
+          keyframes: [
+            { id: "k0", offset: 0, value: { x: 1.5, y: 1.5 } },
+            { id: "k1", offset: 0.5, value: { x: 1, y: 0.25 } },
+            { id: "k2", offset: 1, value: { x: -1, y: 1 } },
+          ],
+        },
+      ],
+    });
+    expect(css).toContain("scale: 1.5;");
+    expect(css).toContain("scale: 1 0.25;");
+    expect(css).toContain("scale: -1 1;");
+  });
+
   it("drops empty tracks, and a node whose tracks are all empty isn't animated", () => {
     const css = animated({ timing, tracks: [{ prop: "rotate", keyframes: [] }] });
     expect(css).not.toContain("@keyframes");
@@ -388,6 +407,15 @@ describe("safety", () => {
       },
     });
     expect(() => buildIR(bad)).toThrow(/expected a number/);
+    for (const value of [2, { x: 1, y: Number.NaN }]) {
+      const scale = updateNode(doc, "a", {
+        animation: {
+          timing,
+          tracks: [{ prop: "scale", keyframes: [{ id: "k", offset: 0, value }] }],
+        },
+      });
+      expect(() => buildIR(scale)).toThrow(/scale keyframe: expected \{x, y\}/);
+    }
   });
 });
 

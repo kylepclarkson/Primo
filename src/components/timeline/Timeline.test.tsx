@@ -132,6 +132,37 @@ describe("keyframes", () => {
     expect(inspector.queryByRole("heading", { name: "Rotate keyframe" })).toBeNull();
   });
 
+  it("edits scale as one value, or per axis once X and Y are unlinked", () => {
+    const { stores, timeline, inspector, animation, doc } = setup();
+    act(() => stores.playback.getState().setTime(500));
+    fireEvent.click(timeline.getByRole("button", { name: "Add Scale keyframe at playhead" }));
+    const scale = () => animation().tracks.find((t) => t.prop === "scale")!.keyframes[0].value;
+    expect(scale()).toEqual({ x: 1, y: 1 });
+    const section = within(
+      inspector.getByRole("heading", { name: "Scale keyframe" }).closest("section")!,
+    );
+    const same = section.getByLabelText("Same X and Y") as HTMLInputElement;
+    expect(same.checked).toBe(true);
+    const set = (label: string, value: string) => {
+      const field = section.getByLabelText(label);
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    };
+    set("Scale", "2");
+    expect(scale()).toEqual({ x: 2, y: 2 });
+
+    fireEvent.click(same);
+    expect(section.queryByLabelText("Scale")).toBeNull();
+    set("Scale Y", "0.5");
+    expect(scale()).toEqual({ x: 2, y: 0.5 });
+    expect(css(doc())).toContain("scale: 2 0.5;");
+
+    // Linking again makes Y match X.
+    fireEvent.click(same);
+    expect(scale()).toEqual({ x: 2, y: 2 });
+  });
+
   it("dragging a keyframe moves it as one undo step", () => {
     const { marker, animation, undoSteps, stores } = setup();
     const k = marker("Rotate keyframe at 100%");

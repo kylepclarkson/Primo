@@ -198,6 +198,9 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
   },
   presetFixture("spin", "star", ["The star spins clockwise around its own center, forever."]),
   presetFixture("pulse", "star", ["The star grows and shrinks around its center, forever."]),
+  presetFixture("squash", "circle", [
+    "The circle flattens to under a third of its height and back, staying just as wide, forever.",
+  ]),
   presetFixture("bounce", "circle", ["The circle bounces up 30px and back, slowing at the top."]),
   presetFixture("fade-in", "rect", ["The rectangle fades in once, then stays visible."]),
   presetFixture("slide-in", "rect", [
@@ -250,6 +253,45 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
       );
       const g = s.group([a, b], { rotation: 20 });
       s.preset(g, "spin", { duration: 4000 });
+      return s.doc;
+    },
+  },
+  {
+    name: "scale-per-axis",
+    title: "Scale per axis: squash, a squash on a rotated shape, and a flip",
+    checks: [
+      "Left: two eyes (one group) squint: they flatten towards the group's middle line and open again, keeping their width.",
+      "Middle: a square rotated 30° squashes along the screen's vertical, not its own axis, so it shears into a rhombus and back.",
+      "Right: a triangle flips left to right and back about its center (scale X from 1 to −1), passing through a vertical line.",
+    ],
+    doc: () => {
+      const s = new Scene("axes", "Scale per axis", 480, 200);
+      const eye = (x: number) =>
+        s.shape(
+          "ellipse",
+          { x, y: 100 },
+          { geometry: { rx: 20, ry: 14 }, style: { fill: "#1e293b" } },
+        );
+      s.preset(s.group([eye(60), eye(120)]), "squash");
+      const square = s.shape(
+        "rect",
+        { x: 240, y: 100, rotation: 30 },
+        { geometry: { width: 60, height: 60, rx: 0 } },
+      );
+      s.preset(square, "squash");
+      const triangle = s.shape("triangle", { x: 390, y: 100 }, { style: { fill: "#f59e0b" } });
+      s.animate(triangle, {
+        timing: timing({ duration: 1500, direction: "alternate", iterations: "infinite" }),
+        tracks: [
+          {
+            prop: "scale",
+            keyframes: [
+              { id: s.kf(), offset: 0, value: { x: 1, y: 1 } },
+              { id: s.kf(), offset: 1, value: { x: -1, y: 1 } },
+            ],
+          },
+        ],
+      });
       return s.doc;
     },
   },

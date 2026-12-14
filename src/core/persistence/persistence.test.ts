@@ -10,6 +10,7 @@ import { emptyDoc, withGroup, withShape } from "../testing";
 import {
   CURRENT_VERSION,
   describeProjectError,
+  MIGRATIONS,
   migrate,
   parseProject,
   projectFileName,
@@ -20,6 +21,7 @@ import {
 const V1_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v1.json"), "utf8");
 const V2_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v2.json"), "utf8");
 const V3_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v3.json"), "utf8");
+const V4_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v4.json"), "utf8");
 
 /** A file around `document`, which tests may break in any way. */
 const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
@@ -129,6 +131,20 @@ describe("v3 fixture (kept forever)", () => {
     expect(svg.content).toContain('spreadMethod="reflect"');
     expect(svg.content).toContain('fill="url(#primo-fixv3-n3-fill)"');
     expect(css.content).toContain("@keyframes primo-fixv3-n3-fill-1-opacity");
+  });
+});
+
+describe("v4 fixture (kept forever)", () => {
+  const result = parseProject(V4_FIXTURE);
+
+  it("loads, with a squash on one axis and a uniform scale", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const doc = result.value;
+    assertDocument(doc);
+    expect(doc.projectId).toBe("fixv4");
+    const [, css] = exportProject(doc, "svg-css", { fileBase: "f" });
+    expect(css.content).toMatch(/50% \{\s*scale: 1 0\.3;/);
+    expect(css.content).toMatch(/100% \{\s*scale: 1\.5;/);
   });
 });
 
@@ -266,8 +282,18 @@ describe("rejection", () => {
       expectError(fileWith(doc), "invalid-document", message);
     }
     const ok = fixtureJson();
-    ok.nodes.n0.animation.tracks[2].keyframes[0].value = 0.25; // scale: any number
+    ok.nodes.n0.animation.tracks[2].keyframes[0].value = -0.25; // v1 scale: any number
     expect(parseProject(fileWith(ok)).ok).toBe(true);
+    // From v4, scale is {x, y}: a bare number is refused.
+    const v4 = JSON.parse(V4_FIXTURE);
+    const scaleValue = (value: unknown, message: RegExp) => {
+      v4.document.nodes.n2.animation.tracks[0].keyframes[0].value = value;
+      expectError(JSON.stringify(v4), "invalid-document", message);
+    };
+    scaleValue(0.5, /scale needs an \{x, y\} value/);
+    scaleValue("1 0.5", /scale needs an \{x, y\} value/);
+    scaleValue({ x: 1 }, /n2\.animation\.tracks\.0\.keyframes\.0\.value/);
+    scaleValue({ x: 1, y: "2" }, /n2\.animation\.tracks\.0\.keyframes\.0\.value/);
   });
 
   it("long names are cut short, not rejected", () => {
@@ -305,18 +331,38 @@ describe("migrations and helpers", () => {
     expect(() => migrate(doc, 0)).toThrow(/No migration from version 0/);
   });
 
+  it("v3 → v4 turns each scale keyframe's factor into {x, y} and leaves the rest alone", () => {
+    const v3 = JSON.parse(V2_FIXTURE).document; // the v2 fixture has a scale track; v2 → v3 is a no-op
+    const v4 = MIGRATIONS[3](v3) as typeof v3;
+    const scale = (doc: typeof v3) =>
+      doc.nodes.n0.animation.tracks.find((t: { prop: string }) => t.prop === "scale");
+    expect(scale(v4).keyframes.map((k: { value: unknown }) => k.value)).toEqual(
+      scale(v3).keyframes.map((k: { value: number }) => ({ x: k.value, y: k.value })),
+    );
+    const others = (doc: typeof v3) =>
+      doc.nodes.n0.animation.tracks.filter((t: { prop: string }) => t.prop !== "scale");
+    expect(others(v4)).toEqual(others(v3));
+    for (const id of Object.keys(v3.nodes).filter((k) => k !== "n0")) {
+      expect(v4.nodes[id]).toEqual(v3.nodes[id]);
+    }
+    // Loading a v3 file with no scale track changes nothing.
+    const result = parseProject(V3_FIXTURE);
+    expect(result.ok && result.value).toEqual(JSON.parse(V3_FIXTURE).document);
+    // Damaged input is passed on for validation to report.
+    expect(MIGRATIONS[3](null)).toBe(null);
+    expect(MIGRATIONS[3]({ nodes: { a: { animation: 1 } } })).toEqual({
+      nodes: { a: { animation: 1 } },
+    });
+  });
+
   it("v2 → v3 changes nothing (every v2 fill is still a valid v3 fill)", () => {
     const v2 = JSON.parse(V2_FIXTURE).document;
-    expect(migrate(v2, 2)).toBe(v2);
-    const result = parseProject(V2_FIXTURE);
-    expect(result.ok && serializeProject(result.value)).toBe(
-      serializeProject(JSON.parse(V2_FIXTURE).document),
-    );
+    expect(MIGRATIONS[2](v2)).toBe(v2);
   });
 
   it("v1 → v2 turns a path's points into one straight subpath and leaves the rest alone", () => {
     const v1 = fixtureJson();
-    const v2 = migrate(v1, 1) as typeof v1;
+    const v2 = MIGRATIONS[1](v1) as typeof v1;
     expect(v2.nodes.n8.geometry).toEqual({
       subpaths: [{ nodes: v1.nodes.n8.geometry.points, closed: true }],
       fillRule: "nonzero",

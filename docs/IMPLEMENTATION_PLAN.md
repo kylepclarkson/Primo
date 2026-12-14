@@ -222,7 +222,7 @@ Key conventions:
 
 - **Geometry is local and centered on (0,0).** `transform.x/y` is the node's center in parent space. Rotation and scale therefore
   pivot on the center with no extra origin bookkeeping. Pen paths are re-centered when they are created or edited.
-- **Animated values are offsets from the static pose.** translate is `{x,y}` in px, rotate is in degrees, scale is a factor,
+- **Animated values are offsets from the static pose.** translate is `{x,y}` in px, rotate is in degrees, scale is `{x,y}` factors,
   opacity is a multiplier from 0 to 1, fill and stroke are colors, draw is the fraction of the stroke revealed from 0 to 1.
 - **Keyframe offsets are normalized,** so changing the duration rescales the animation automatically.
 - Rounded rectangle is the `rect` shape with `rx > 0`. The registry exposes it as its own tool entry.
@@ -449,7 +449,8 @@ interface Emitter {
 
 ## 7. Persistence
 
-- File envelope: `{ "format": "primo-project", "version": 2, "document": { ... } }` (version 2 since M8; see decision 14).
+- File envelope: `{ "format": "primo-project", "version": 4, "document": { ... } }` (version 2 since M8, see decision 14; 3 with
+  gradients; 4 with scale per axis, see decision 18).
 - `parseProject(text)` runs JSON.parse, then `migrate` (a chain of pure `vN -> vN+1` functions), then zod validation, and returns
   `Result<Document, ProjectError>`. A newer version is rejected with "made with a newer version". Every id is checked with `isCssSafeId`, so imported ids
   cannot inject CSS or markup.
@@ -557,7 +558,7 @@ bbox, snap, handle math), and the shape registry with `rect` (plus a rounded-rec
 
 **Scope:** `core/export` (`build-ir`, `names`, `format`, `css`, `serialize-svg`, emitter registry, `svg-css`
 emitter), `core/animation` (types, easing serialization, track helpers, presets: spin, pulse, bounce, fade, slide,
-draw-on, shake), and a `pnpm export:fixtures` script that writes `examples/` (`.svg` + `.css` files plus an `index.html`
+draw-on, shake, and later squash), and a `pnpm export:fixtures` script that writes `examples/` (`.svg` + `.css` files plus an `index.html`
 that inlines each SVG and links its CSS).
 
 **Completion criteria**
@@ -1051,6 +1052,20 @@ after M9) needs all three, and settling the format here means it changes once.
       `global-not-found` for a 404 page. The iframe's links use `target="_top"`.
     - **Shipped.** The routes are prerendered into the static build as a public gallery of what Primo exports. They
       are about 190 KB of HTML and add nothing to the editor's bundle.
+
+18. **Scale per axis (after M9):**
+    - **One track, `{x, y}` values.** A scale keyframe holds `{x, y}` like Move, so a layer can squash, stretch or
+      flip along one axis. Separate Scale X and Scale Y tracks were rejected: CSS has one `scale` property, so two
+      tracks with keyframes at different offsets or easings would have to be resampled into one `@keyframes`, and
+      the export would only approximate the timeline.
+    - **Project file version 4.** `MIGRATIONS[3]` turns each scale keyframe's factor `n` into `{x: n, y: n}`.
+      `fixtures/project.v4.json` has a squash and a uniform scale.
+    - **Export.** `scale: n` when both axes match, `scale: x y` when they differ, so every uniform export is unchanged
+      byte for byte. Like the other animated transforms, it's centered on the node and applied in the parent's axes,
+      so a rotated shape squashes along the screen's axes (the `scale-per-axis` fixture shows this).
+    - **Editor only.** The keyframe editor's **Same X and Y** box is an editing aid, never saved or exported; it starts
+      ticked when the axes match. The **Squash** preset scales Y to 0.3 and back.
+    - **Later:** a movable scale center (e.g. eyes closing towards the lower lid) would need `transform-origin` per node.
 
 ### Open
 

@@ -68,7 +68,10 @@ describe("addKeyframeAtPlayhead", () => {
     expect(addKeyframeAtPlayhead(stores, "a", "rotate", sequentialIds("k"))).toBe("r1");
     addKeyframeAtPlayhead(stores, "a", "scale", sequentialIds("s"));
     const scale = stores.documents.getState().doc.nodes.a.animation.tracks[1];
-    expect(scale).toEqual({ prop: "scale", keyframes: [{ id: "s0", offset: 1, value: 1 }] });
+    expect(scale).toEqual({
+      prop: "scale",
+      keyframes: [{ id: "s0", offset: 1, value: { x: 1, y: 1 } }],
+    });
     expect(addKeyframeAtPlayhead(stores, "missing", "scale")).toBeNull();
   });
 });

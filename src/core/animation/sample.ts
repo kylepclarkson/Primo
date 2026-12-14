@@ -119,9 +119,10 @@ export function restValue(node: SceneNode, prop: AnimProp): KeyValue {
   switch (prop) {
     case "translate":
       return { x: 0, y: 0 };
+    case "scale":
+      return { x: 1, y: 1 };
     case "rotate":
       return 0;
-    case "scale":
     case "opacity":
     case "draw":
       return 1;
