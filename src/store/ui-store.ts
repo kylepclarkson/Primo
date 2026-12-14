@@ -93,6 +93,20 @@ export interface PathEdit {
   join?: VertexRef;
 }
 
+/** Layers copied or cut in this tab. Not undone, and kept when the project is replaced. */
+export interface Clipboard {
+  /** The layers, as `copyNodes` gives them. */
+  nodes: PrimoDocument;
+  /** The same layers as clipboard text (`serializeNodes`), to recognise them coming back. */
+  text: string;
+  /**
+   * How many `COPY_OFFSET` steps the next paste moves from the source: 1
+   * after a copy, 0 after a cut (the source is gone, so the first paste
+   * takes its place), and one more after each paste.
+   */
+  step: number;
+}
+
 export interface UiState {
   selection: NodeId[];
   tool: string;
@@ -154,6 +168,8 @@ export interface UiState {
   setNotice(notice: Notice | null): void;
   /** Close the current notice, running its `onDismiss`. */
   dismissNotice(): void;
+  clipboard: Clipboard | null;
+  setClipboard(clipboard: Clipboard | null): void;
   /** While true, autosave holds changes back (to protect data that couldn't be backed up). */
   autosavePaused: boolean;
   setAutosavePaused(paused: boolean): void;
@@ -192,6 +208,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     keyframe: null,
     notice: null,
     saveProblem: null,
+    clipboard: null,
     autosavePaused: false,
 
     select(ids) {
@@ -277,6 +294,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
       set({ notice: null });
       notice.onDismiss?.();
     },
+    setClipboard: (clipboard) => set({ clipboard }),
     setAutosavePaused: (autosavePaused) => set({ autosavePaused }),
     setSaveProblem: (saveProblem) => set({ saveProblem }),
   }));

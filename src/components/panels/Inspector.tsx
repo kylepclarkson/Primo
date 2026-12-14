@@ -11,6 +11,7 @@ import { setPathClosed } from "@/editor/tools/path-edit";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { KeyframeEditor } from "../timeline/KeyframeEditor";
 import { TimingForm } from "../timeline/TimingForm";
+import { AlignSection } from "./AlignSection";
 import { ArtboardSettings } from "./ArtboardSettings";
 import {
   CheckboxField,
@@ -38,8 +39,9 @@ const patchNodes = (
   }, doc);
 
 /**
- * Edits the selection: position and rotation for one node, size and the
- * shape's own parameters for one shape, and style for every selected shape.
+ * Edits the selection: alignment, position and rotation for one node, size
+ * and the shape's own parameters for one shape, and style for every selected
+ * shape.
  * With nothing selected it shows the artboard settings.
  */
 export function Inspector() {
@@ -57,6 +59,7 @@ export function Inspector() {
       <p className="truncate font-medium" title={single?.name}>
         {single ? single.name : `${selected.length} selected`}
       </p>
+      <AlignSection ids={selected.map((n) => n.id)} />
       {single && <TransformSection node={single} />}
       {single?.kind === "shape" && <ShapeSection node={single} />}
       {shapeNodes.length > 0 && <StyleSection nodes={shapeNodes} />}

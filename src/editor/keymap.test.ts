@@ -51,6 +51,10 @@ describe("resolveShortcut", () => {
     ["g", { ctrlKey: true }, { type: "group" }],
     ["G", { metaKey: true, shiftKey: true }, { type: "ungroup" }],
     ["d", { metaKey: true }, { type: "duplicate" }],
+    ["c", { ctrlKey: true }, { type: "copy" }],
+    ["x", { metaKey: true }, { type: "cut" }],
+    ["v", { ctrlKey: true }, { type: "paste", inPlace: false }],
+    ["V", { metaKey: true, shiftKey: true }, { type: "paste", inPlace: true }],
     ["]", {}, { type: "layer", delta: 1 }],
     ["[", {}, { type: "layer", delta: -1 }],
   ] as const)("%s %o → %o", (k, mods, expected) => {
@@ -66,6 +70,9 @@ describe("resolveShortcut", () => {
     ["ArrowLeft", { altKey: true }],
     ["y", { ctrlKey: true, shiftKey: true }],
     ["d", { ctrlKey: true, shiftKey: true }],
+    ["c", { ctrlKey: true, shiftKey: true }],
+    ["x", { ctrlKey: true, shiftKey: true }],
+    ["v", { ctrlKey: true, altKey: true }],
     ["]", { altKey: true }],
   ] as const)("%s %o does nothing", (k, mods) => {
     expect(resolve(k, mods)).toBeNull();

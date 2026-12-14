@@ -1,4 +1,5 @@
 import type { BooleanOp } from "@/core/geometry/boolean";
+import type { AlignEdge, Axis } from "@/core/model/align";
 import type { ToolInfo } from "./tools";
 
 /** Something a shortcut can do. */
@@ -16,6 +17,18 @@ export type EditorAction =
   | { type: "group" }
   | { type: "ungroup" }
   | { type: "duplicate" }
+  | { type: "copy" }
+  | { type: "cut" }
+  /**
+   * Paste copied layers. `text` is the system clipboard's text, when the
+   * browser gives it (a paste event): layers there are pasted; otherwise
+   * this tab's clipboard is.
+   */
+  | { type: "paste"; inPlace: boolean; text?: string }
+  /** Line the selection up (see `alignNodes`). */
+  | { type: "align"; edge: AlignEdge }
+  /** Space the selection out evenly (see `distributeNodes`). */
+  | { type: "distribute"; axis: Axis }
   /** Replace the selected shapes with one outline (see `combineShapes`). */
   | { type: "combine"; op: BooleanOp }
   /** Move the selection one layer up (+1, paints over more) or down (−1). */
@@ -59,6 +72,9 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
     if (key === "a" && !e.shiftKey) return { type: "selectAll" };
     if (key === "g") return { type: e.shiftKey ? "ungroup" : "group" };
     if (key === "d" && !e.shiftKey) return { type: "duplicate" };
+    if (key === "c" && !e.shiftKey) return { type: "copy" };
+    if (key === "x" && !e.shiftKey) return { type: "cut" };
+    if (key === "v") return { type: "paste", inPlace: e.shiftKey };
     if (key === "=" || key === "+") return { type: "zoomIn" };
     if (key === "-" || key === "_") return { type: "zoomOut" };
     if (key === "0") return { type: "zoomFit" };

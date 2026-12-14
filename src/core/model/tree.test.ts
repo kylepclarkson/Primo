@@ -12,9 +12,11 @@ import { isCssSafeId, newNodeId, newProjectId, sequentialIds } from "./ids";
 import { ancestors, boundsIn, drawOrder, placementOf, worldMatrix } from "./selectors";
 import {
   addNode,
+  copyNodes,
   duplicate,
   group,
   moveNode,
+  pasteNodes,
   removeNodes,
   reorder,
   shiftZ,
@@ -381,6 +383,139 @@ describe("duplicate", () => {
     const { doc: next, ids } = duplicate(doc, ["a"], { newId: sequentialIds("d") });
     expect(next.nodes[ids[0]].animation.tracks[0].keyframes[0].id).not.toBe("k1");
     expect(next.nodes.a.animation.tracks[0].keyframes[0].id).toBe("k1");
+  });
+});
+
+describe("copyNodes and pasteNodes", () => {
+  /** World matrices of every shape in paint order, to compare where things are drawn. */
+  const shapePoses = (doc: PrimoDocument, ids: readonly NodeId[]) =>
+    ids
+      .flatMap((id) => [id, ...drawOrder(doc).filter((d) => ancestors(doc, d).includes(id))])
+      .filter((id) => doc.nodes[id].kind === "shape")
+      .map((id) => worldMatrix(doc, id));
+
+  const samePoses = (a: Mat2D[], b: Mat2D[]) =>
+    a.length === b.length && a.every((m, i) => matricesClose(m, b[i]));
+
+  it("copies the top-level selection in paint order, as a valid document of its own", () => {
+    const doc = nested();
+    const clip = copyNodes(doc, ["s4", "s2", "g2", "ghost"])!;
+    expect(clip.root).toEqual(["g2", "s4"]);
+    expect(Object.keys(clip.nodes).sort()).toEqual(["g2", "g3", "s2", "s3", "s4"]);
+    expect(clip.nodes.g2.parent).toBeNull();
+    assertDocument(clip);
+    expect(copyNodes(doc, ["ghost"])).toBeNull();
+  });
+
+  it("bakes the groups above a copied node into it, so it keeps its place", () => {
+    const doc = nested();
+    const clip = copyNodes(doc, ["g2"])!;
+    expect(samePoses(shapePoses(clip, ["g2"]), shapePoses(doc, ["g2"]))).toBe(true);
+  });
+
+  it("pastes with new ids for nodes and keyframes, keeping geometry, style and animation", () => {
+    let doc = threeShapes();
+    doc = updateNode(doc, "b", {
+      style: { fill: "#ff0000", strokeWidth: 3 },
+      animation: {
+        timing: doc.nodes.b.animation.timing,
+        tracks: [{ prop: "rotate", keyframes: [{ id: "k1", offset: 0, value: 45 }] }],
+      },
+    });
+    const clip = copyNodes(doc, ["b"])!;
+    const { doc: next, ids } = pasteNodes(doc, clip, { newId: sequentialIds("p") });
+    expect(ids).toEqual(["p0"]);
+    expect(next.root).toEqual(["a", "b", "c", "p0"]);
+    const { animation, ...rest } = next.nodes.p0;
+    const { animation: original, ...expected } = doc.nodes.b;
+    expect(rest).toEqual({ ...expected, id: "p0" });
+    expect(animation).toEqual({
+      ...original,
+      tracks: [{ prop: "rotate", keyframes: [{ id: "p1", offset: 0, value: 45 }] }],
+    });
+    expect(original.tracks[0].keyframes[0].id).toBe("k1");
+    assertDocument(next);
+  });
+
+  it("pastes twice without clashing", () => {
+    const doc = threeShapes();
+    const clip = copyNodes(doc, ["a", "b"])!;
+    const once = pasteNodes(doc, clip);
+    const twice = pasteNodes(once.doc, clip);
+    expect(new Set([...once.ids, ...twice.ids, ...doc.root]).size).toBe(7);
+    assertDocument(twice.doc);
+  });
+
+  it("pastes into a transformed group at an index, keeping the place on the artboard", () => {
+    const doc = nested();
+    const clip = copyNodes(doc, ["s4", "g3"])!;
+    const { doc: next, ids } = pasteNodes(doc, clip, {
+      parent: "g2",
+      index: 1,
+      newId: sequentialIds("p"),
+    });
+    const g2 = next.nodes.g2;
+    expect(g2.kind === "group" && g2.children).toEqual(["s2", ids[0], ids[1], "g3"]);
+    expect(samePoses(shapePoses(next, ids), shapePoses(doc, ["g3", "s4"]))).toBe(true);
+    assertDocument(next);
+  });
+
+  it("moves pasted nodes by an offset on the artboard", () => {
+    const doc = nested();
+    const clip = copyNodes(doc, ["s1"])!;
+    const { doc: next, ids } = pasteNodes(doc, clip, { parent: "g1", offset: { x: 10, y: -5 } });
+    const before = worldMatrix(doc, "s1");
+    const after = worldMatrix(next, ids[0]);
+    expect(after.e - before.e).toBeCloseTo(10);
+    expect(after.f - before.f).toBeCloseTo(-5);
+  });
+
+  it("carries translate keyframes between spaces, so the motion on the artboard is the same", () => {
+    let doc = withGroup(emptyDoc(), "g", { transform: { rotation: 90, scaleX: 2, scaleY: 2 } });
+    doc = withShape(doc, "s", { parent: "g" });
+    doc = updateNode(doc, "s", {
+      animation: {
+        timing: doc.nodes.s.animation.timing,
+        tracks: [
+          { prop: "translate", keyframes: [{ id: "k1", offset: 1, value: { x: 50, y: 0 } }] },
+          { prop: "rotate", keyframes: [{ id: "k2", offset: 1, value: 45 }] },
+        ],
+      },
+    });
+    const valueOf = (d: PrimoDocument, id: NodeId, track: number) =>
+      d.nodes[id].animation.tracks[track].keyframes[0].value;
+    // 50 along the group's x is 100 down the artboard.
+    const clip = copyNodes(doc, ["s"])!;
+    const moved = valueOf(clip, "s", 0) as { x: number; y: number };
+    expect(moved.x).toBeCloseTo(0);
+    expect(moved.y).toBeCloseTo(100);
+    expect(valueOf(clip, "s", 1)).toBe(45);
+    expect(valueOf(doc, "s", 0)).toEqual({ x: 50, y: 0 });
+    // Pasted back into the group, it is 50 along the group's x again.
+    const { doc: next, ids } = pasteNodes(doc, clip, { parent: "g" });
+    const back = valueOf(next, ids[0], 0) as { x: number; y: number };
+    expect(back.x).toBeCloseTo(50);
+    expect(back.y).toBeCloseTo(0);
+  });
+
+  it("passes a hidden or locked group's state on to the nodes copied out of it", () => {
+    let doc = withGroup(emptyDoc(), "outer");
+    doc = withGroup(doc, "inner", { parent: "outer" });
+    doc = withShape(doc, "s", { parent: "inner" });
+    doc = updateNode(updateNode(doc, "outer", { visible: false }), "inner", { locked: true });
+    doc = withShape(doc, "t");
+    const clip = copyNodes(doc, ["s", "t"])!;
+    expect(clip.nodes.s).toMatchObject({ visible: false, locked: true });
+    expect(clip.nodes.t).toMatchObject({ visible: true, locked: false });
+    expect(doc.nodes.s).toMatchObject({ visible: true, locked: false });
+  });
+
+  it("refuses a parent that isn't a group, or a group scaled to zero", () => {
+    const doc = nested();
+    const clip = copyNodes(doc, ["s4"])!;
+    expect(() => pasteNodes(doc, clip, { parent: "s1" })).toThrow(TreeError);
+    const flat = updateNode(doc, "g1", { transform: { ...doc.nodes.g1.transform, scaleX: 0 } });
+    expect(() => pasteNodes(flat, clip, { parent: "g1" })).toThrow(/scaled to zero/);
   });
 });
 

@@ -5,14 +5,32 @@ import {
   combinableShapes,
   combineShapes,
 } from "@/core/model/combine";
-import { duplicate, group, removeNodes, shiftZMany, TreeError, ungroup } from "@/core/model/tree";
-import { ancestors, descendants } from "@/core/model/selectors";
-import type { NodeId, PrimoDocument } from "@/core/model/types";
+import { alignNodes, canAlign, canDistribute, distributeNodes } from "@/core/model/align";
+import {
+  copyNodes,
+  COPY_OFFSET,
+  duplicate,
+  group,
+  pasteNodes,
+  removeNodes,
+  shiftZMany,
+  TreeError,
+  ungroup,
+} from "@/core/model/tree";
+import {
+  ancestors,
+  descendants,
+  drawOrder,
+  isClickable,
+  placementOf,
+} from "@/core/model/selectors";
+import type { NodeId, Placement, PrimoDocument } from "@/core/model/types";
+import { parseNodes, serializeNodes } from "@/core/persistence/project-file";
 import type { EditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
 import type { EditorAction } from "./keymap";
 import { goToStart, togglePlay } from "./animation";
-import { movableNodes, moveBy } from "./tools/select";
+import { hasUsableParent, movableNodes, moveBy } from "./tools/select";
 
 /** Things commands need from outside the stores. Tests pass their own. */
 export interface CommandEnv {
@@ -57,6 +75,21 @@ export function combineQuestion(doc: PrimoDocument, ids: readonly NodeId[]): str
     );
   }
   return `${parts.join(" ")} Combine anyway?`;
+}
+
+/**
+ * Where pasted layers go: just above the topmost selected node, in its group
+ * (if that group can be edited and isn't scaled to zero), else at the top of
+ * the top level.
+ */
+export function pastePlacement(doc: PrimoDocument, selection: readonly NodeId[]): Placement {
+  const top = { parent: null, index: doc.root.length };
+  const chosen = new Set(selection);
+  const topmost = drawOrder(doc).findLast((id) => chosen.has(id));
+  if (topmost === undefined) return top;
+  const { parent, index } = placementOf(doc, topmost);
+  if (parent !== null && !(isClickable(doc, parent) && hasUsableParent(doc, topmost))) return top;
+  return { parent, index: index + 1 };
 }
 
 /**
@@ -198,6 +231,70 @@ export function runAction(
       view.select(copies);
       return true;
     }
+    case "copy": {
+      const nodes = copyNodes(docs.doc, selection);
+      if (!nodes) return false;
+      view.setClipboard({ nodes, text: serializeNodes(nodes), step: 1 });
+      return true;
+    }
+    case "cut": {
+      if (selection.length === 0) return false;
+      const doomed = selection.filter((id) => !isProtected(docs.doc, id));
+      const nodes = copyNodes(docs.doc, doomed);
+      if (nodes) {
+        view.setClipboard({ nodes, text: serializeNodes(nodes), step: 0 });
+        docs.apply((doc) => removeNodes(doc, doomed));
+      }
+      if (doomed.length < selection.length) {
+        view.setNotice({
+          kind: "info",
+          message:
+            doomed.length === 0
+              ? "Locked layers, and groups with a locked layer inside, can't be cut. Unlock them first."
+              : "Locked layers, and groups with a locked layer inside, weren't cut.",
+        });
+      }
+      // False when nothing was cut, so the clipboard is left alone.
+      return nodes !== null;
+    }
+    case "paste": {
+      let clip = view.clipboard;
+      // Whatever is on the system clipboard is newer than this tab's copy:
+      // layers (perhaps from another tab) are pasted, anything else means
+      // there are no layers to paste. Without the text (no paste event came)
+      // this tab's copy is used.
+      if (action.text !== undefined && action.text !== clip?.text) {
+        const nodes = parseNodes(action.text);
+        if (!nodes) return false;
+        clip = { nodes, text: action.text, step: 1 };
+      }
+      if (!clip) return false;
+      const step = action.inPlace ? 0 : clip.step;
+      const offset = { x: COPY_OFFSET.x * step, y: COPY_OFFSET.y * step };
+      let result: ReturnType<typeof pasteNodes>;
+      try {
+        result = pasteNodes(docs.doc, clip.nodes, {
+          ...pastePlacement(docs.doc, selection),
+          offset,
+        });
+      } catch (e) {
+        if (!(e instanceof TreeError)) throw e;
+        view.setNotice({ kind: "error", message: e.message });
+        return true;
+      }
+      docs.apply(() => result.doc);
+      view.setClipboard({ ...clip, step: action.inPlace ? clip.step : clip.step + 1 });
+      view.select(result.ids);
+      return true;
+    }
+    case "align":
+      if (!canAlign(docs.doc, selection)) return false;
+      docs.apply((doc) => alignNodes(doc, selection, action.edge));
+      return true;
+    case "distribute":
+      if (!canDistribute(docs.doc, selection)) return false;
+      docs.apply((doc) => distributeNodes(doc, selection, action.axis));
+      return true;
     case "togglePlay":
       togglePlay(stores);
       return true;

@@ -76,7 +76,8 @@ src/
       types.ts        # Document, Node, ShapeNode, GroupNode, Style, Transform
       ids.ts          # newNodeId, newProjectId, isCssSafeId
       defaults.ts     # createDocument, defaultStyle, defaultTiming
-      tree.ts         # pure doc ops: add, remove, reorder, group, ungroup, reparent, duplicate
+      tree.ts         # pure doc ops: add, remove, reorder, group, ungroup, reparent, duplicate, copy, paste
+      align.ts        # align and distribute by visual bounds
       selectors.ts    # children, ancestors, world matrix, flatten
       validate.ts     # assertDocument invariants (used in tests)
     geometry/
@@ -111,7 +112,7 @@ src/
       project-file.ts # serializeProject / parseProject -> Result<Document>
   store/
     document-store.ts # zustand + zundo: { doc }, apply(recipe), gestures, undo/redo
-    ui-store.ts       # selection, tool, zoom, draft, mode (edit | preview), grid display — not undoable
+    ui-store.ts       # selection, tool, zoom, draft, mode (edit | preview), grid display, clipboard — not undoable
     playback-store.ts # time, playing, loop
     editor-stores.ts  # createEditorStores(): one set of stores per editor (tests make their own)
     react.tsx         # EditorStoresProvider + useDocument / useUi / usePlayback hooks
@@ -122,10 +123,11 @@ src/
     pointer.ts        # client -> artboard coordinates
     keymap.ts         # shortcut table
     commands.ts       # runAction: shortcuts and toolbar buttons share one implementation
+    clipboard.ts      # copy / cut / paste through the browser's clipboard events
   components/
     BrowserOnlyEditor.tsx  Editor.tsx
     canvas/   Canvas.tsx SceneView.tsx SvgNodeView.tsx overlays.tsx (grid, hit, selection, draft, handles) PathOverlays.tsx (pen, point editing)
-    panels/   Toolbar.tsx LayersPanel.tsx Inspector.tsx ArtboardSettings.tsx fields.tsx ProjectMenu.tsx ExportDialog.tsx
+    panels/   Toolbar.tsx LayersPanel.tsx Inspector.tsx AlignSection.tsx ArtboardSettings.tsx fields.tsx ProjectMenu.tsx ExportDialog.tsx
     timeline/ Timeline.tsx TrackRow.tsx KeyframeMarker.tsx TimingForm.tsx EasingEditor.tsx PresetMenu.tsx Transport.tsx
     preview/  useAnimationClock.ts
 scripts/

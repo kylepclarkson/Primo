@@ -1,12 +1,13 @@
 /**
- * Project files and stored projects: `{ format, version, document }`.
+ * Project files and stored projects: `{ format, version, document }`. Layers
+ * on the clipboard use the same envelope with their own `format`.
  *
  * `parseProject` is the only way untrusted JSON becomes a document. It parses,
  * migrates old versions forward, validates with zod and the structural
  * checks, and returns a Result rather than throwing, with a message a user can
  * read.
  */
-import { PROJECT_FILE_EXTENSION, PROJECT_FILE_FORMAT } from "../brand";
+import { NODES_CLIPBOARD_FORMAT, PROJECT_FILE_EXTENSION, PROJECT_FILE_FORMAT } from "../brand";
 import { fileBaseFor } from "../export";
 import { isCssSafeId, newProjectId } from "../model/ids";
 import type { PrimoDocument } from "../model/types";
@@ -118,6 +119,14 @@ export function serializeProject(doc: PrimoDocument): string {
   );
 }
 
+/**
+ * The clipboard text for copied layers: a document holding only them (from
+ * `copyNodes`), marked with its own format so it can't be opened as a
+ * project, or a project pasted as layers.
+ */
+export const serializeNodes = (clip: PrimoDocument): string =>
+  JSON.stringify({ format: NODES_CLIPBOARD_FORMAT, version: CURRENT_VERSION, document: clip });
+
 /** Run the migrations from `version` up to the current version. */
 export function migrate(document: unknown, version: number): unknown {
   let doc = document;
@@ -137,13 +146,31 @@ export function parseProject(
   text: string,
   registry: ShapeRegistry = shapes,
 ): Result<PrimoDocument, ProjectError> {
+  return parseEnvelope(text, PROJECT_FILE_FORMAT, registry);
+}
+
+/**
+ * Layers copied with `serializeNodes`, from this tab or another, checked as
+ * strictly as a project file. Null for anything else: clipboard text from
+ * elsewhere isn't an error.
+ */
+export function parseNodes(text: string, registry: ShapeRegistry = shapes): PrimoDocument | null {
+  const result = parseEnvelope(text, NODES_CLIPBOARD_FORMAT, registry);
+  return result.ok ? result.value : null;
+}
+
+function parseEnvelope(
+  text: string,
+  format: string,
+  registry: ShapeRegistry,
+): Result<PrimoDocument, ProjectError> {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     return fail("invalid-json", "This file isn't valid JSON.");
   }
-  if (!isRecord(data) || data.format !== PROJECT_FILE_FORMAT) {
+  if (!isRecord(data) || data.format !== format) {
     return fail("wrong-format", "This isn't a Primo project file.");
   }
   const { version } = data;

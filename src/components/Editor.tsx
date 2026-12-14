@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { startAutosave } from "@/store/autosave";
 import type { StorageAdapter } from "@/store/storage";
+import { createClipboardHandler, isClipboardAction } from "@/editor/clipboard";
 import { runAction } from "@/editor/commands";
 import { controlOwnsKey, resolveShortcut } from "@/editor/keymap";
 import {
@@ -186,13 +187,25 @@ function Shortcuts() {
   const stores = useEditorStores();
   const tools = useMemo(() => toolList(), []);
   useEffect(() => {
+    const clipboard = createClipboardHandler(stores);
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || controlOwnsKey(e.target, e.key)) return;
       const action = resolveShortcut(e, tools);
-      if (action && runAction(action, stores)) e.preventDefault();
+      if (!action) return;
+      // Not cancelled: the browser's copy, cut or paste event comes next.
+      if (isClipboardAction(action)) clipboard.onShortcut(action);
+      else if (runAction(action, stores)) e.preventDefault();
     };
+    const clipboardEvents = ["copy", "cut", "paste"] as const;
+    const pressEvents = ["pointerdown", "mousedown"] as const;
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    for (const type of clipboardEvents) window.addEventListener(type, clipboard.onEvent);
+    for (const type of pressEvents) window.addEventListener(type, clipboard.onPress);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      for (const type of clipboardEvents) window.removeEventListener(type, clipboard.onEvent);
+      for (const type of pressEvents) window.removeEventListener(type, clipboard.onPress);
+    };
   }, [stores, tools]);
   return null;
 }

@@ -69,6 +69,24 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 - Gradients turn and scale with the shape, and with its animation.
 - Each change is one undo step. Stroke gradients aren't supported yet.
 
+## Copying and lining up
+
+- **Copy** (Ctrl/⌘+C), **Cut** (Ctrl/⌘+X) and **Paste** (Ctrl/⌘+V) work on the selected layers, with everything
+  inside them: geometry, style and animation. Paste goes just above the topmost selected layer, in its group, or at the
+  top with nothing selected, and selects what it pasted. Each paste steps 10 units further from the original;
+  **Ctrl/⌘+Shift+V** pastes in place. After a cut, the first paste goes back where the layers were.
+- Copied layers keep their place on the artboard wherever they're pasted, even out of or into a rotated or scaled
+  group, and their moves (translate keyframes) go the same way on the artboard. Rotate and scale keyframes are kept
+  as they are. The animation of a group they were taken out of doesn't come with them, but its hidden or locked state
+  does.
+- Copied layers also go on the system clipboard, so they can be pasted into Primo in another tab. Once
+  something else has been copied, Ctrl/⌘+V pastes no layers. In Safari, copying may stay within the tab.
+- Locked layers can be copied but aren't cut.
+- The Inspector's **Align** buttons line up the selected layers' left edges, centers, right edges, tops, middles or
+  bottoms, by what you see (rotated shapes and groups by their outline on the artboard). One layer aligns to the
+  artboard. With three or more, **Distribute** spaces them so the gaps between them are equal, keeping the outermost
+  two in place. Locked layers don't move, though when aligning they still count towards the selection's edges.
+
 ## Combining shapes
 
 - Select two or more shapes (or a group: its visible, unlocked shapes count) and open **Combine** in the Layers
@@ -218,6 +236,12 @@ timeline or export. Start from a new project (_Project → New project_).
       in one step, asks first if an animation would be lost, and says so if nothing would be left.
 - [ ] The pen draws a closed shape and an open line; double-clicking a custom shape edits its points (see
       [Drawing custom shapes](#drawing-custom-shapes)).
+- [ ] Ctrl/⌘+C then Ctrl/⌘+V pastes an animated shape, and a group, 10 units off with the same look and animation;
+      pasting again steps further, Ctrl/⌘+Shift+V pastes in place, and Ctrl/⌘+X then Ctrl/⌘+V puts it back. A shape
+      copied out of a rotated group pastes where it was. Copying in one tab and pasting in another works. Ctrl/⌘+C in
+      a text field, or with page text selected, still copies the text.
+- [ ] **Align** lines up two shapes of different sizes on each edge and middle, rotated shapes by their outline; one
+      shape aligns to the artboard. **Distribute** gives equal gaps. Locked layers stay put.
 - [ ] Ctrl/⌘+G groups and Ctrl/⌘+Shift+G ungroups. A group moves, scales and rotates as one, and its shapes keep their
       look after ungrouping.
 - [ ] The layers panel reorders layers (drag, or **[** and **]**): a higher layer paints over a lower one. Hide and lock

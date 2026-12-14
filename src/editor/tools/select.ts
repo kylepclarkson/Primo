@@ -67,7 +67,7 @@ export function enterTarget(
 }
 
 /** False if the node sits inside a group scaled to zero, where pointer positions can't be mapped. */
-function hasUsableParent(doc: PrimoDocument, id: NodeId): boolean {
+export function hasUsableParent(doc: PrimoDocument, id: NodeId): boolean {
   const m = parentWorldMatrix(doc, id);
   const det = m.a * m.d - m.b * m.c;
   return det !== 0 && Number.isFinite(det);

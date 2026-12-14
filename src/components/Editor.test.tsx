@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createEditorStores } from "@/store/editor-stores";
 import { emptyDoc, withShape } from "@/core/testing";
@@ -320,6 +320,31 @@ describe("Inspector", () => {
     const node = doc().nodes.a;
     expect(node.transform).toMatchObject({ x: 120, y: 80, rotation: 10 });
     expect(node.kind === "shape" && node.geometry).toMatchObject({ width: 50, points: 7 });
+  });
+
+  it("aligns one layer to the artboard, and several to their bounds, one undo step each", () => {
+    let start = withShape(emptyDoc(), "a", { transform: { x: 100, y: 100 } });
+    start = withShape(start, "b", { transform: { x: 300, y: 250 } });
+    start = withShape(start, "c", { transform: { x: 200, y: 400 } });
+    const { stores, doc, undoSteps } = selected(start);
+    const align = () => within(screen.getByRole("group", { name: "Align" }));
+    // The example rect is 80×50.
+    fireEvent.click(align().getByRole("button", { name: "Align left edges to the artboard" }));
+    expect(doc().nodes.a.transform.x).toBe(40);
+    expect(align().queryByRole("button", { name: "Distribute horizontally" })).toBeNull();
+
+    act(() => stores.ui.getState().select(["a", "b"]));
+    expect(align().getByRole("button", { name: "Distribute horizontally" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.click(align().getByRole("button", { name: "Align bottom edges" }));
+    expect(doc().nodes.a.transform.y).toBe(250);
+
+    act(() => stores.ui.getState().select(["a", "b", "c"]));
+    fireEvent.click(align().getByRole("button", { name: "Distribute horizontally" }));
+    expect(doc().nodes.c.transform.x).toBe(170);
+    expect(undoSteps()).toBe(3);
   });
 
   it("the size arrows step by whole units (100 → 99, not 99.001)", () => {
@@ -660,6 +685,31 @@ describe("keyboard shortcuts", () => {
     expect(doc().nodes.a).toBeDefined();
     fireEvent.keyDown(window, { key: "r" });
     expect(stores.ui.getState().tool).toBe("rect");
+  });
+
+  it("copy and paste: the keys wait for the clipboard event, and work without one", () => {
+    vi.useFakeTimers();
+    try {
+      const { stores, doc } = setup(withShape(emptyDoc(), "a"));
+      act(() => stores.ui.getState().select(["a"]));
+      // Not cancelled, so the browser goes on to send its copy event.
+      expect(fireEvent.keyDown(window, { key: "c", ctrlKey: true })).toBe(true);
+      const copy = new Event("copy", { bubbles: true, cancelable: true }) as ClipboardEvent;
+      let written = "";
+      Object.defineProperty(copy, "clipboardData", {
+        value: { setData: (_: string, text: string) => (written = text) },
+      });
+      act(() => void window.dispatchEvent(copy));
+      expect(copy.defaultPrevented).toBe(true);
+      expect(written).toContain('"primo/nodes"');
+
+      // jsdom sends no paste event, so the key falls back to this tab's clipboard.
+      fireEvent.keyDown(window, { key: "v", ctrlKey: true });
+      act(() => void vi.runAllTimers());
+      expect(doc().root).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

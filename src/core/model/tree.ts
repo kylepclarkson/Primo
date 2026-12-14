@@ -12,6 +12,7 @@ import { produce, type Draft } from "immer";
 import { GROUP_ANIM_PROPS } from "../animation/types";
 import { center, union } from "../geometry/bbox";
 import {
+  applyLinear,
   fromTransform,
   IDENTITY,
   invert,
@@ -24,6 +25,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { clampName, emptyAnimation } from "./defaults";
 import { newNodeId, type IdGenerator } from "./ids";
 import {
+  ancestors,
   boundsIn,
   descendants,
   drawOrder,
@@ -35,6 +37,7 @@ import {
   worldMatrix,
 } from "./selectors";
 import type { NodeId, Placement, PrimoDocument, SceneNode, Transform } from "./types";
+import type { Vec2 } from "../geometry/vec";
 
 export { TreeError } from "./selectors";
 
@@ -323,11 +326,53 @@ export function ungroup(
   return { doc: next, childIds };
 }
 
+/**
+ * Copy the subtree at `id` from `source` into `draft` under `parent`, with new
+ * ids for every node and keyframe. The copy isn't put in any list; the caller
+ * does that. Returns the copy's id.
+ */
+function cloneSubtree(
+  draft: DraftDoc,
+  source: PrimoDocument,
+  id: NodeId,
+  parent: NodeId | null,
+  newId: IdGenerator,
+): NodeId {
+  const node = getNode(source, id);
+  const copyId = newId();
+  if (copyId in draft.nodes) throw new TreeError(`Node "${copyId}" already exists`);
+  const copy = structuredClone(node) as Draft<SceneNode>;
+  copy.id = copyId;
+  copy.parent = parent;
+  copy.animation.tracks.forEach((track) => track.keyframes.forEach((kf) => (kf.id = newId())));
+  draft.nodes[copyId] = copy;
+  if (copy.kind === "group" && node.kind === "group") {
+    copy.children = node.children.map((child) => cloneSubtree(draft, source, child, copyId, newId));
+  }
+  return copyId;
+}
+
+/**
+ * Carry a node's translate keyframes into a new parent space, given the
+ * matrix from the old one to the new one, so it still moves the same way on
+ * the artboard. Rotate and scale keyframes are kept as they are: under a
+ * group that rotates and scales unevenly they can't be carried exactly.
+ */
+function rebaseMotion(node: Draft<SceneNode>, oldToNew: Mat2D): void {
+  for (const track of node.animation.tracks) {
+    if (track.prop !== "translate") continue;
+    for (const kf of track.keyframes) kf.value = applyLinear(oldToNew, kf.value as Vec2);
+  }
+}
+
 export interface DuplicateOptions {
   newId?: IdGenerator;
   /** Added to each copy's position, in its parent's space. Default 10, 10. */
   offset?: { x: number; y: number };
 }
+
+/** How far each duplicate or paste moves from its source, in artboard units. */
+export const COPY_OFFSET = { x: 10, y: 10 } as const;
 
 /**
  * Copy nodes (with everything inside them). Each copy gets new ids, including
@@ -340,29 +385,14 @@ export function duplicate(
   options: DuplicateOptions = {},
 ): { doc: PrimoDocument; ids: NodeId[] } {
   const newId = options.newId ?? newNodeId;
-  const offset = options.offset ?? { x: 10, y: 10 };
+  const offset = options.offset ?? COPY_OFFSET;
   const originals = byDrawOrder(doc, topLevelSelection(doc, ids));
   const copies: NodeId[] = [];
 
   const next = produce(doc, (draft) => {
-    const cloneSubtree = (id: NodeId, parent: NodeId | null): NodeId => {
-      const source = getNode(doc, id);
-      const copyId = newId();
-      if (copyId in draft.nodes) throw new TreeError(`Node "${copyId}" already exists`);
-      const copy = structuredClone(source) as Draft<SceneNode>;
-      copy.id = copyId;
-      copy.parent = parent;
-      copy.animation.tracks.forEach((track) => track.keyframes.forEach((kf) => (kf.id = newId())));
-      draft.nodes[copyId] = copy;
-      if (copy.kind === "group" && source.kind === "group") {
-        copy.children = source.children.map((child) => cloneSubtree(child, copyId));
-      }
-      return copyId;
-    };
-
     for (const id of originals) {
       const source = getNode(doc, id);
-      const copyId = cloneSubtree(id, source.parent);
+      const copyId = cloneSubtree(draft, doc, id, source.parent, newId);
       const copy = draft.nodes[copyId];
       copy.name = clampName(`${source.name} copy`);
       copy.transform.x += offset.x;
@@ -373,4 +403,73 @@ export function duplicate(
     }
   });
   return { doc: next, ids: copies };
+}
+
+/**
+ * The nodes (with everything inside them) as a document of their own, for
+ * the clipboard. They become top-level nodes in paint order, each keeping its
+ * place on the artboard: a group's transform is baked into the nodes taken
+ * out of it, and into their translate keyframes, and a hidden or locked
+ * group passes that state on, as ungrouping would. The animation of groups
+ * above them isn't kept. Ids are unchanged; `pasteNodes` gives the copies new
+ * ones. Returns null if none of the ids exist.
+ */
+export function copyNodes(doc: PrimoDocument, ids: readonly NodeId[]): PrimoDocument | null {
+  const roots = byDrawOrder(doc, topLevelSelection(doc, ids));
+  if (roots.length === 0) return null;
+  const nodes: Record<NodeId, SceneNode> = {};
+  for (const id of roots) {
+    const above = ancestors(doc, id).map((a) => doc.nodes[a]);
+    nodes[id] = produce(doc.nodes[id], (node) => {
+      node.parent = null;
+      node.transform = toTransform(worldMatrix(doc, id));
+      rebaseMotion(node, parentWorldMatrix(doc, id));
+      if (above.some((g) => !g.visible)) node.visible = false;
+      if (above.some((g) => g.locked)) node.locked = true;
+    });
+    for (const d of descendants(doc, id)) nodes[d] = doc.nodes[d];
+  }
+  return { ...doc, root: roots, nodes };
+}
+
+export interface PasteOptions extends Partial<Placement> {
+  newId?: IdGenerator;
+  /** Added to each pasted node's position on the artboard. Default 0, 0. */
+  offset?: { x: number; y: number };
+}
+
+/**
+ * Insert copies of `clip`'s top-level nodes (from `copyNodes`) at
+ * `placement`, keeping their place (and the way they move) on the artboard,
+ * plus `offset`. Everything
+ * gets new ids, including keyframes. Defaults to the top of the top level.
+ * Returns the new top-level ids, bottom to top.
+ */
+export function pasteNodes(
+  doc: PrimoDocument,
+  clip: PrimoDocument,
+  options: PasteOptions = {},
+): { doc: PrimoDocument; ids: NodeId[] } {
+  const newId = options.newId ?? newNodeId;
+  const parent = options.parent ?? null;
+  const offset = options.offset ?? { x: 0, y: 0 };
+  const toParent = invertSpace(
+    parent === null ? IDENTITY : worldMatrix(doc, getGroup(doc, parent).id),
+  );
+  const shift = translation(offset.x, offset.y);
+  const pasted: NodeId[] = [];
+
+  const next = produce(doc, (draft) => {
+    const list = listOf(draft, parent);
+    let index = clampIndex(options.index ?? Infinity, list.length);
+    for (const id of clip.root) {
+      const copyId = cloneSubtree(draft, clip, id, parent, newId);
+      const world = multiply(shift, fromTransform(getNode(clip, id).transform));
+      draft.nodes[copyId].transform = toTransform(multiply(toParent, world));
+      rebaseMotion(draft.nodes[copyId], toParent);
+      list.splice(index++, 0, copyId);
+      pasted.push(copyId);
+    }
+  });
+  return { doc: next, ids: pasted };
 }
