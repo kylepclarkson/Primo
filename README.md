@@ -120,11 +120,21 @@ Primo runs entirely in your browser. Projects are autosaved to `localStorage`, a
 
 ## Exporting
 
-Press **Export…** in the toolbar. Choose a format (P0 has one: SVG + CSS), a file name, and whether to include a
-`prefers-reduced-motion` block (on by default: visitors who ask for less motion see the still, resting pose). The
-dialog previews each file; copy it or download it, or download both at once.
+Press **Export…** in the toolbar. Choose a format, a file name, and whether to include a `prefers-reduced-motion` block
+(on by default: visitors who ask for less motion see the still, resting pose). The dialog previews each file; copy it or
+download it.
 
-To use the files, paste the SVG markup **inline** where the drawing should appear and load the CSS on the same page:
+**Animated SVG (single file)**, the default, is one `.svg` with its animation in a `<style>` inside it. It animates on
+its own: open it in a browser, or use it wherever an image goes:
+
+```html
+<img src="my-logo.svg" alt="My logo" />
+```
+
+It works the same in `<object>` or pasted inline into HTML. A drawing with nothing animated is a plain SVG.
+
+**SVG + CSS** writes the same SVG and its CSS as two files, for keeping the animation in your own stylesheet. Paste the
+SVG markup **inline** where the drawing should appear and load the CSS on the same page:
 
 ```html
 <link rel="stylesheet" href="my-logo.css" />
@@ -133,8 +143,8 @@ To use the files, paste the SVG markup **inline** where the drawing should appea
 ```
 
 An external stylesheet can't reach an SVG loaded with `<img src>` or CSS `background-image`, so the drawing would show
-its resting pose and never animate. In React, paste the markup into a component (renaming attributes such as `class` to
-`className`, or using `dangerouslySetInnerHTML`) and import the CSS file.
+its resting pose and never animate: use the single file there. In React, paste the markup into a component (renaming
+attributes such as `class` to `className`, or using `dangerouslySetInnerHTML`) and import the CSS file.
 
 Class and keyframe names start with `primo-<project id>-`, so exports from different projects can share a page. Use
 _Import as copy_ (below) to give a copy of a project its own names.
@@ -239,8 +249,10 @@ timeline or export. Start from a new project (_Project → New project_).
 
 **Exporting and saving**
 
-- [ ] **Export…** previews both files. Turning reduced motion off removes the `prefers-reduced-motion` block. Changing
-      the file name renames both files. Copy and both kinds of download work.
+- [ ] **Export…** previews one `.svg` by default, and both files for SVG + CSS. Turning reduced motion off removes the
+      `prefers-reduced-motion` block. Changing the file name renames the files. Copy and both kinds of download work.
+- [ ] The default single-file `.svg`, opened directly and in an `<img>`, plays the same animation as the preview in
+      every browser, and shows the resting pose with the system's reduce-motion setting on.
 - [ ] Pasting the exported SVG inline into a plain HTML page with the CSS linked plays the same animation as the
       preview, in every browser. With the system's reduce-motion setting on, it shows the resting pose.
 - [ ] Gradients (linear, radial, animated) look the same in Chrome, Firefox and Safari: the `gradient-*` examples
@@ -250,8 +262,8 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] `pnpm build`, then serving `out/` with any static file server, runs the same app.
 
 The export fixtures are a quicker cross-browser check of the exported CSS alone: with `pnpm dev` running, open
-http://localhost:3000/examples (also part of the built site). [`examples/`](examples/) holds the same pages as plain
-files.
+http://localhost:3000/examples (also part of the built site), which links to a page without CSS and a page with each
+fixture's single-file export in an `<img>`. [`examples/`](examples/) holds the same pages as plain files.
 
 ## Docs
 

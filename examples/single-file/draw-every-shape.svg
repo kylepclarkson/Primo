@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 240" width="520" height="240" class="primo-draw" role="img">
+  <title>Draw on</title>
+  <style>
+    /* Primo export: primo-draw */
+
+    .primo-draw-n0 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n0-draw;
+      animation-duration: 1500ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n0-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n1 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n1-draw;
+      animation-duration: 1500ms;
+      animation-delay: 200ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n1-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n2 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n2-draw;
+      animation-duration: 1500ms;
+      animation-delay: 400ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n2-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n3 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n3-draw;
+      animation-duration: 1500ms;
+      animation-delay: 600ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n3-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n4 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n4-draw;
+      animation-duration: 1500ms;
+      animation-delay: 800ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n4-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n5 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n5-draw;
+      animation-duration: 1500ms;
+      animation-delay: 1000ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n5-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n6 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n6-draw;
+      animation-duration: 1500ms;
+      animation-delay: 1200ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n6-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n7 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n7-draw;
+      animation-duration: 1500ms;
+      animation-delay: 1400ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n7-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n8 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n8-draw;
+      animation-duration: 1500ms;
+      animation-delay: 1600ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n8-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .primo-draw-n9 {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      stroke-dasharray: 1 2;
+      animation-name: primo-draw-n9-draw;
+      animation-duration: 1500ms;
+      animation-delay: 1800ms;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-draw-n9-draw {
+      0% {
+        stroke-dashoffset: 1.001;
+      }
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .primo-draw-n0,
+      .primo-draw-n1,
+      .primo-draw-n2,
+      .primo-draw-n3,
+      .primo-draw-n4,
+      .primo-draw-n5,
+      .primo-draw-n6,
+      .primo-draw-n7,
+      .primo-draw-n8,
+      .primo-draw-n9 {
+        animation: none;
+      }
+    }
+  </style>
+  <rect width="520" height="240" fill="#f8fafc"/>
+  <g transform="translate(60 60)">
+    <rect class="primo-draw-n0" x="-40" y="-25" width="80" height="50" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(160 60)">
+    <ellipse class="primo-draw-n1" cx="0" cy="0" rx="40" ry="25" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(260 60)">
+    <circle class="primo-draw-n2" cx="0" cy="0" r="30" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(360 60)">
+    <polygon class="primo-draw-n3" points="0,-30 35,30 -35,30" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(460 60)">
+    <line class="primo-draw-n4" x1="-40" y1="20" x2="40" y2="-20" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(60 175)">
+    <polygon class="primo-draw-n5" points="0,-35 35,-17.5 35,17.5 0,35 -35,17.5 -35,-17.5" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(160 175)">
+    <polygon class="primo-draw-n6" points="0,-35 10.816,-11.957 35,-8.262 17.5,9.674 21.631,35 0,23.043 -21.631,35 -17.5,9.674 -35,-8.262 -10.816,-11.957" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(260 175)">
+    <path class="primo-draw-n7" d="M -30 -31 A 30 9 0 1 0 30 -31 A 30 9 0 1 0 -30 -31 L -30 31 A 30 9 0 0 0 30 31 L 30 -31" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(360 175)">
+    <path class="primo-draw-n8" d="M0 -30 L35 30 L-10 10 L-35 20 Z" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+  <g transform="translate(460 175)">
+    <path class="primo-draw-n9" d="M-35 20 L-10 -20 L10 20 L35 -20" fill="none" stroke="#4f46e5" stroke-width="4" pathLength="1"/>
+  </g>
+</svg>

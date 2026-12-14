@@ -9,7 +9,7 @@
   section { border-top: 1px solid #e4e4e7; padding: 1rem 0 1.5rem; }
   h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; margin-bottom: .25rem; }
   code { background: #f4f4f5; padding: 0 .25rem; border-radius: 3px; }
-  svg { display: block; max-width: 100%; height: auto; border: 1px solid #e4e4e7; }
+  svg, img { display: block; max-width: 100%; height: auto; border: 1px solid #e4e4e7; }
   ul { margin: .5rem 0 1rem; } button { font: inherit; padding: .35rem .8rem; }
 </style>
 <link rel="stylesheet" href="static-shapes.css">
@@ -42,6 +42,7 @@ them. Check each item in current Chrome, Firefox and Safari (or WebKit). Also:</
 <ul>
   <li>Turn on your OS "reduce motion" setting and reload: every animation stops at its resting pose.</li>
   <li>Open <a href="no-css.html" target="_top">the page without CSS</a>: each SVG shows its resting frame.</li>
+  <li>Open <a href="single-file.html" target="_top">the single-file page</a>: each single-file SVG, loaded with <code>&lt;img&gt;</code>, animates as it does here.</li>
   <li>All fixtures share this page: no animation affects another (class names are project-prefixed).</li>
 </ul>
 <p><button type="button" onclick="document.getAnimations().forEach(a => { a.cancel(); a.play(); })">Restart all animations</button></p>

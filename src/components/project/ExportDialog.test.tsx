@@ -17,8 +17,14 @@ afterEach(() => {
 /** An animated project with one shape. */
 const doc = () => ({ ...getFixture("multi-track").doc(), projectId: "test01", name: "My Logo" });
 
+/** Open the dialog, switched to `format` (a radio label) if given. */
 function setup(
-  options: { emitters?: readonly Emitter[]; env?: ExportDialogEnv; withEditor?: boolean } = {},
+  options: {
+    emitters?: readonly Emitter[];
+    env?: ExportDialogEnv;
+    withEditor?: boolean;
+    format?: string;
+  } = {},
 ) {
   const stores = createEditorStores(doc());
   const download = vi.fn();
@@ -32,10 +38,13 @@ function setup(
       />
     </EditorStoresProvider>,
   );
+  if (options.format) fireEvent.click(screen.getByRole("radio", { name: options.format }));
   const preview = (name: string) =>
     within(screen.getByRole("region", { name })).getByLabelText(`${name} contents`).textContent;
   return { stores, download, onClose, preview };
 }
+
+const SVG_CSS = "SVG + CSS";
 
 /** A second format, as a P1 React emitter would register itself. */
 const fakeEmitter: Emitter = {
@@ -57,20 +66,51 @@ describe("<ExportDialog />", () => {
     expect(formats.map((r) => r.closest("label")?.textContent)).toEqual(
       EMITTERS.map((e) => e.label),
     );
-    expect((screen.getByRole("radio", { name: "SVG + CSS" }) as HTMLInputElement).checked).toBe(
-      true,
+    expect(
+      (screen.getByRole("radio", { name: "Animated SVG (single file)" }) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+  });
+
+  it("exports one self-contained .svg by default", () => {
+    const { preview, download } = setup();
+    const svg = preview("my-logo.svg");
+    expect(svg).toMatch(/^<svg [^]*<style>[^]*\.primo-test01-[^]*<\/style>/);
+    expect(svg).toContain("prefers-reduced-motion");
+    expect(screen.queryByRole("region", { name: "my-logo.css" })).toBeNull();
+    expect(screen.getByText(/Saved as my-logo.svg$/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /reduced motion/ }));
+    expect(preview("my-logo.svg")).not.toContain("prefers-reduced-motion");
+
+    fireEvent.click(screen.getByRole("button", { name: "Download file" }));
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(download).toHaveBeenCalledWith("my-logo.svg", preview("my-logo.svg"), "image/svg+xml");
+    expect(screen.queryByText(/may ask before saving more than one file/)).toBeNull();
+  });
+
+  it("explains that the single file works in <img>", () => {
+    setup();
+    const usage = screen.getByRole("region", { name: "Using the file" });
+    expect(usage.textContent).toContain('<img src="my-logo.svg" alt="…">');
+    expect(screen.queryByRole("region", { name: "Using the files" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: SVG_CSS }));
+    expect(screen.queryByRole("region", { name: "Using the file" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Using the files" }).textContent).toContain(
+      "For an <img>, export an Animated SVG (single file).",
     );
   });
 
   it("previews the .svg and the .css, named after the project", () => {
-    const { preview } = setup();
+    const { preview } = setup({ format: SVG_CSS });
     expect(preview("my-logo.svg")).toMatch(/^<svg /);
     expect(preview("my-logo.css")).toContain("primo-test01");
     expect(screen.getByText(/Saved as my-logo.svg and my-logo.css/)).toBeTruthy();
   });
 
   it("includes the reduced-motion block until it is turned off", () => {
-    const { preview } = setup();
+    const { preview } = setup({ format: SVG_CSS });
     expect(preview("my-logo.css")).toContain("prefers-reduced-motion");
     fireEvent.click(screen.getByRole("checkbox", { name: /reduced motion/ }));
     expect(preview("my-logo.css")).not.toContain("prefers-reduced-motion");
@@ -78,7 +118,7 @@ describe("<ExportDialog />", () => {
 
   it("names the files after the file-name field, made safe on blur", () => {
     vi.useFakeTimers();
-    const { download } = setup();
+    const { download } = setup({ format: SVG_CSS });
     const field = screen.getByLabelText("File name");
     fireEvent.change(field, { target: { value: "Hero Banner!" } });
     expect(screen.getByRole("region", { name: "hero-banner.svg" })).toBeTruthy();
@@ -101,7 +141,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("downloads one file", () => {
-    const { download, preview } = setup();
+    const { download, preview } = setup({ format: SVG_CSS });
     fireEvent.click(screen.getByRole("button", { name: "Download my-logo.css" }));
     expect(download).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledWith("my-logo.css", preview("my-logo.css"), "text/css");
@@ -124,7 +164,7 @@ describe("<ExportDialog />", () => {
 
   it("explains a failed copy, and clears messages after a while", async () => {
     vi.useFakeTimers();
-    setup({ env: { copy: () => Promise.reject(new Error("denied")) } });
+    setup({ format: SVG_CSS, env: { copy: () => Promise.reject(new Error("denied")) } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Copy my-logo.css" }));
     });
@@ -135,7 +175,7 @@ describe("<ExportDialog />", () => {
 
   it("shows a repeated message for the full time again", async () => {
     vi.useFakeTimers();
-    setup({ env: { copy: () => Promise.resolve() } });
+    setup({ format: SVG_CSS, env: { copy: () => Promise.resolve() } });
     const copySvg = async () =>
       act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Copy my-logo.svg" }));
@@ -150,7 +190,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("warns that saving both files may need the browser's permission", () => {
-    setup();
+    setup({ format: SVG_CSS });
     const note = screen.getByText(/may ask before saving more than one file/);
     expect(
       screen.getByRole("button", { name: "Download both files" }).getAttribute("aria-describedby"),
@@ -158,7 +198,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("renames the files after a project that replaces this one", () => {
-    const { stores } = setup();
+    const { stores } = setup({ format: SVG_CSS });
     fireEvent.change(screen.getByLabelText("File name"), { target: { value: "custom" } });
     act(() => {
       stores.documents.getState().reset({ ...doc(), projectId: "other1", name: "Second Logo" });
@@ -174,7 +214,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("explains how to use the files, and that <img> won't animate", () => {
-    setup();
+    setup({ format: SVG_CSS });
     const usage = screen.getByRole("region", { name: "Using the files" });
     expect(usage.textContent).toContain('<link rel="stylesheet" href="my-logo.css">');
     expect(usage.textContent).toMatch(
@@ -190,7 +230,7 @@ describe("<ExportDialog />", () => {
     expect(preview("my-logo.txt")).toBe("svg reduced:false");
     // The SVG + CSS how-to doesn't apply to it.
     expect(screen.queryByRole("region", { name: "Using the files" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Download files" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download file" }));
     expect(download).toHaveBeenCalledWith("my-logo.txt", "svg reduced:false", "text/plain");
   });
 
@@ -221,7 +261,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("keeps Tab inside the dialog", () => {
-    setup();
+    setup({ format: SVG_CSS });
     const close = screen.getByRole("button", { name: "Close" });
     expect(document.activeElement).toBe(close);
     fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
@@ -239,7 +279,7 @@ describe("<ExportDialog />", () => {
   });
 
   it("brings Tab back from outside, from either end", () => {
-    setup();
+    setup({ format: SVG_CSS });
     const close = screen.getByRole("button", { name: "Close" });
     const last = screen.getByRole("button", { name: "Download both files" });
     for (const from of [document.body, screen.getByRole("dialog")]) {
