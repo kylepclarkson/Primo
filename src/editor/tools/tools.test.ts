@@ -11,6 +11,7 @@ import { createTools, createToolContext, toolList, type Tool, type ToolPointerEv
 import { clientToArtboard } from "../pointer";
 import { CLICK_SLOP } from "./draw";
 import { runAction } from "../commands";
+import { keyMove } from "../auto-key";
 import {
   enterTarget,
   handleTarget,
@@ -453,6 +454,114 @@ describe("select tool: handles", () => {
     h.stores.ui.getState().select(["r", "s"]);
     h.drag(h.tool(SELECT_TOOL), [150, 100], [250, 100], { handle: "e" });
     expect(geometry(h)).toMatchObject({ width: 100 });
+  });
+});
+
+describe("select tool: auto-key", () => {
+  /** A 100×60 rectangle centered at (100, 100), selected, auto-key on, the playhead at 0.5 s. */
+  const setup = () => {
+    let doc = withShape(emptyDoc(), "r", { transform: { x: 100, y: 100 } });
+    doc = updateNode(doc, "r", { geometry: { width: 100, height: 60, rx: 0 } });
+    const h = harness(doc);
+    h.stores.ui.getState().select(["r"]);
+    h.stores.ui.getState().setAutoKey(true);
+    h.stores.playback.getState().setTime(500);
+    return h;
+  };
+  const keys = (h: ReturnType<typeof harness>, prop: string) =>
+    h
+      .doc()
+      .nodes.r.animation.tracks.find((t) => t.prop === prop)
+      ?.keyframes.map((k) => [k.offset, k.value]);
+
+  it("dragging keys translate at the playhead, leaving the resting pose, in one undo step", () => {
+    const h = setup();
+    h.drag(h.tool(SELECT_TOOL), [100, 100], [161, 79], { hit: "r" });
+    // The posed origin snaps to the grid: (160, 80).
+    expect(keys(h, "translate")).toEqual([
+      [0, { x: 0, y: 0 }],
+      [0.5, { x: 60, y: -20 }],
+    ]);
+    expect(h.doc().nodes.r.transform).toMatchObject({ x: 100, y: 100 });
+    expect(h.undoSteps()).toBe(1);
+    h.stores.documents.getState().undo();
+    expect(h.doc().nodes.r.animation.tracks).toEqual([]);
+  });
+
+  it("a second drag starts from the pose at the playhead", () => {
+    const h = setup();
+    h.drag(h.tool(SELECT_TOOL), [100, 100], [160, 100], { hit: "r" });
+    h.drag(h.tool(SELECT_TOOL), [160, 100], [160, 130], { hit: "r" });
+    expect(keys(h, "translate")?.at(-1)).toEqual([0.5, { x: 60, y: 30 }]);
+  });
+
+  it("the knob keys rotate, past half a turn without wrapping", () => {
+    const h = setup();
+    const select = h.tool(SELECT_TOOL);
+    // From above the center, round through the right, bottom and left: 270°.
+    select.onPointerDown(h.ev(100, 40, { handle: "rotate" }), h.ctx);
+    for (const [x, y] of [
+      [160, 100],
+      [100, 160],
+      [40, 100],
+    ]) {
+      select.onPointerMove(h.ev(x, y, { handle: "rotate" }), h.ctx);
+    }
+    select.onPointerUp(h.ev(40, 100, { handle: "rotate" }), h.ctx);
+    const [, value] = keys(h, "rotate")!.at(-1)!;
+    expect(value).toBeCloseTo(270, 9);
+    expect(h.doc().nodes.r.transform.rotation).toBe(0);
+    expect(h.undoSteps()).toBe(1);
+  });
+
+  it("the handles key scale about the center; the geometry stays as it is", () => {
+    const h = setup();
+    h.drag(h.tool(SELECT_TOOL), [150, 100], [200, 100], { handle: "e" });
+    expect(keys(h, "scale")?.at(-1)).toEqual([0.5, { x: 2, y: 1 }]);
+    const r = h.doc().nodes.r;
+    expect(r.kind === "shape" && r.geometry).toMatchObject({ width: 100, height: 60 });
+    expect(h.undoSteps()).toBe(1);
+  });
+
+  it("the marquee selects shapes where they're drawn at the playhead", () => {
+    const h = setup();
+    h.stores.ui.getState().select([]);
+    h.stores.documents
+      .getState()
+      .apply((d) => keyMove(d, ["r"], { x: 200, y: 200 }, 500, sequentialIds("k")));
+    h.drag(h.tool(SELECT_TOOL), [20, 20], [180, 180]);
+    expect(h.selection()).toEqual([]);
+    h.drag(h.tool(SELECT_TOOL), [240, 280], [320, 320]);
+    expect(h.selection()).toEqual(["r"]);
+  });
+
+  it("Shift snaps the angle drawn, resting rotation included", () => {
+    const h = setup();
+    h.stores.documents
+      .getState()
+      .apply((d) => updateNode(d, "r", { transform: { ...d.nodes.r.transform, rotation: 10 } }));
+    const select = h.tool(SELECT_TOOL);
+    const knob = { x: 100 + 60 * Math.sin(Math.PI / 18), y: 100 - 60 * Math.cos(Math.PI / 18) };
+    h.drag(select, [knob.x, knob.y], [161, 104], { handle: "rotate", shift: true });
+    const [, value] = keys(h, "rotate")!.at(-1)!;
+    expect(((value as number) + 10) % 15).toBeCloseTo(0, 9);
+  });
+
+  it("double-clicking a path to edit its points shows the resting pose, where the points are", () => {
+    const h = harness(withShape(emptyDoc(), "p", { shape: "path", transform: { x: 100, y: 100 } }));
+    h.stores.ui.getState().select(["p"]);
+    h.stores.ui.getState().setAutoKey(true);
+    expect(h.stores.ui.getState().mode).toBe("preview");
+    h.tool(SELECT_TOOL).onDoubleClick!(h.ev(100, 100, { hit: "p" }), h.ctx);
+    expect(h.stores.ui.getState()).toMatchObject({ tool: "path-edit", mode: "edit" });
+  });
+
+  it("with auto-key off, the same drag moves the resting pose", () => {
+    const h = setup();
+    h.stores.ui.getState().setAutoKey(false);
+    h.drag(h.tool(SELECT_TOOL), [100, 100], [160, 80], { hit: "r" });
+    expect(h.doc().nodes.r.transform).toMatchObject({ x: 160, y: 80 });
+    expect(h.doc().nodes.r.animation.tracks).toEqual([]);
   });
 });
 

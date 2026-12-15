@@ -35,6 +35,29 @@ describe("document store", () => {
     expect(doc().root).toEqual(["a", "b"]);
   });
 
+  it("applyMerged joins a run of changes with the same key into one undo step", () => {
+    const { docs, history, doc } = setup();
+    const move = (x: number) => (d: ReturnType<typeof doc>) =>
+      updateNode(d, "a", { transform: { ...d.nodes.a.transform, x } });
+    docs.getState().apply((d) => addNode(d, rect("a")));
+    docs.getState().applyMerged("nudge", move(1));
+    docs.getState().applyMerged("nudge", move(2));
+    expect(history().pastStates).toHaveLength(2);
+    // Another key, or anything else changing the document in between, starts a new step.
+    docs.getState().applyMerged("other", move(3));
+    expect(history().pastStates).toHaveLength(3);
+    docs.getState().apply(move(4));
+    docs.getState().applyMerged("other", move(5));
+    expect(history().pastStates).toHaveLength(5);
+    // After undo, the same key doesn't join the undone step.
+    docs.getState().undo();
+    docs.getState().applyMerged("other", move(6));
+    expect(history().pastStates).toHaveLength(5);
+    expect(history().futureStates).toHaveLength(0);
+    docs.getState().undo();
+    expect(doc().nodes.a.transform.x).toBe(4);
+  });
+
   it("ignores recipes that return the same document", () => {
     const { docs, history } = setup();
     docs.getState().apply((d) => d);
@@ -123,6 +146,14 @@ describe("document store", () => {
 });
 
 describe("ui store", () => {
+  it("auto-key on shows the frame at the playhead; off goes back to the resting pose", () => {
+    const { stores } = setup();
+    stores.ui.getState().setAutoKey(true);
+    expect(stores.ui.getState()).toMatchObject({ autoKey: true, mode: "preview" });
+    stores.ui.getState().setAutoKey(false);
+    expect(stores.ui.getState()).toMatchObject({ autoKey: false, mode: "edit" });
+  });
+
   it("is never part of the undo history", () => {
     const { stores, history } = setup();
     stores.ui.getState().select(["x"]);

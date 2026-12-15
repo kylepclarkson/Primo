@@ -16,6 +16,12 @@ export interface DocumentState {
    */
   apply(recipe: Recipe): void;
   /**
+   * Like `apply`, but a change right after another with the same `key`
+   * (nothing else having changed the document in between) joins its undo
+   * step, e.g. repeated arrow-key nudges keying the same frame.
+   */
+  applyMerged(key: string, recipe: Recipe): void;
+  /**
    * Start a gesture (a drag, or a focused input). Changes until `endGesture`
    * become a single undo step. Nested calls are ignored.
    */
@@ -40,6 +46,8 @@ export type DocumentStore = StoreApi<DocumentState> & { temporal: History };
  */
 export function createDocumentStore(initial: PrimoDocument = createDocument()): DocumentStore {
   let gestureStart: PrimoDocument | null = null;
+  /** The last `applyMerged` change: its key, and the document it left. */
+  let lastMerge: { key: string; doc: PrimoDocument } | null = null;
 
   const store = createStore<DocumentState>()(
     temporal(
@@ -56,6 +64,21 @@ export function createDocumentStore(initial: PrimoDocument = createDocument()): 
           apply(recipe) {
             const next = recipe(get().doc);
             if (next !== get().doc) set({ doc: next });
+          },
+          applyMerged(key, recipe) {
+            const current = get().doc;
+            const next = recipe(current);
+            if (next === current) return;
+            const joins = lastMerge?.key === key && lastMerge.doc === current && !gestureStart;
+            if (joins) {
+              // Replace the document without recording a step: the earlier one covers it.
+              history().getState().pause();
+              set({ doc: next });
+              history().getState().resume();
+            } else {
+              set({ doc: next });
+            }
+            lastMerge = { key, doc: next };
           },
           beginGesture() {
             if (gestureStart) return;
@@ -80,14 +103,17 @@ export function createDocumentStore(initial: PrimoDocument = createDocument()): 
           },
           inGesture: () => gestureStart !== null,
           undo() {
+            lastMerge = null;
             get().endGesture();
             history().getState().undo();
           },
           redo() {
+            lastMerge = null;
             get().endGesture();
             history().getState().redo();
           },
           reset(doc) {
+            lastMerge = null;
             gestureStart = null;
             history().getState().pause();
             set({ doc });

@@ -99,6 +99,35 @@ describe("<Canvas />", () => {
     expect(stores.ui.getState().selection).toEqual(["a"]);
   });
 
+  it("auto-key: a drag at 0.5 s stays on that frame, keys translate and shows handles on the pose", () => {
+    const { stores, artboard, drag, doc } = setup(
+      withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }),
+    );
+    act(() => {
+      stores.ui.getState().setAutoKey(true);
+      stores.playback.getState().setTime(500);
+    });
+    drag(artboard.querySelector('[data-node-id="a"]')!, [50, 50], [80, 70]);
+    expect(stores.ui.getState().mode).toBe("preview");
+    expect(screen.queryByText(POSE_CUE)).toBeNull();
+    expect(doc().nodes.a.transform).toMatchObject({ x: 50, y: 50 });
+    const keys = doc().nodes.a.animation.tracks[0];
+    expect(keys.prop).toBe("translate");
+    expect(keys.keyframes.map((k) => [k.offset, k.value])).toEqual([
+      [0, { x: 0, y: 0 }],
+      [0.5, { x: 30, y: 20 }],
+    ]);
+    // The handles are on the shape where it is at 0.5 s, around (80, 70).
+    const handles = artboard.querySelector('[data-overlay="handles"]')!;
+    const knob = handles.querySelector('[data-handle="rotate"]')!;
+    expect(Number(knob.getAttribute("cx"))).toBeCloseTo(80, 6);
+    expect(artboard.querySelectorAll('[data-overlay="selection"] polygon')).toHaveLength(1);
+    // Playing hides them again.
+    act(() => stores.playback.getState().setPlaying(true));
+    expect(artboard.querySelector('[data-overlay="handles"]')).toBeNull();
+    act(() => stores.playback.getState().setPlaying(false));
+  });
+
   it("says when a press leaves a mid-animation preview to edit the resting pose", () => {
     let doc = withShape(withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }), "b", {
       transform: { x: 150, y: 50 },

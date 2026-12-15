@@ -1,6 +1,6 @@
 import { fromPoints, intersects, type Rect } from "@/core/geometry/bbox";
 import { rotateFromPointer, type HandleId } from "@/core/geometry/handles";
-import { apply, applyLinear, invert } from "@/core/geometry/matrix";
+import { apply, applyLinear, invert, normalizeDegrees } from "@/core/geometry/matrix";
 import { add, sub, type Vec2 } from "@/core/geometry/vec";
 import {
   ancestors,
@@ -9,10 +9,12 @@ import {
   isClickable,
   parentWorldMatrix,
 } from "@/core/model/selectors";
+import { posedBounds } from "@/core/animation/pose";
 import { resizeNode, rotateNode, rotationPivot } from "@/core/model/transform-node";
 import { updateNode } from "@/core/model/tree";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { SELECT_TOOL } from "@/store/ui-store";
+import { keyAt, keyMove, keyResize, poseOf, poseOrigin } from "../auto-key";
 import { withinClickSlop } from "./draw";
 import { entersPathEdit } from "./path-edit";
 import type { Tool, ToolContext, ToolPointerEvent } from "./types";
@@ -95,11 +97,14 @@ export function moveBy(doc: PrimoDocument, ids: readonly NodeId[], delta: Vec2):
   }, doc);
 }
 
-/** Top-level, visible, unlocked nodes whose artboard bounds touch `rect` (the marquee). */
-export function nodesInRect(doc: PrimoDocument, rect: Rect): NodeId[] {
+/**
+ * Top-level, visible, unlocked nodes whose artboard bounds touch `rect` (the
+ * marquee). With `time` (auto-key), their bounds as drawn at that moment.
+ */
+export function nodesInRect(doc: PrimoDocument, rect: Rect, time: number | null = null): NodeId[] {
   return doc.root.filter((id) => {
     if (!isClickable(doc, id)) return false;
-    const bounds = boundsIn(doc, id);
+    const bounds = time === null ? boundsIn(doc, id) : posedBounds(doc, id, time);
     return bounds !== null && intersects(bounds, rect);
   });
 }
@@ -123,16 +128,29 @@ type Drag =
       /** On a click without movement, select only this node (clicking one of several selected nodes). */
       collapseTo: NodeId | null;
       moved: boolean;
+      /** With auto-key, the playhead time the drag keys; null to move the resting pose. */
+      time: number | null;
     }
-  | { kind: "resize"; startDoc: PrimoDocument; id: NodeId; handle: HandleId }
+  | { kind: "resize"; startDoc: PrimoDocument; id: NodeId; handle: HandleId; time: number | null }
   | {
       kind: "rotate";
       startDoc: PrimoDocument;
       id: NodeId;
-      /** Pivot, start pointer and start rotation, in the node's parent space. */
+      /**
+       * Pivot, start pointer and start rotation (as drawn: with auto-key, the
+       * resting rotation plus the animated one), in the node's (posed) parent space.
+       */
       pivot: Vec2;
       pointerStart: Vec2;
       rotation: number;
+      time: number | null;
+      /**
+       * With auto-key, the rotation keyed last, not wrapped to ±180°: a key
+       * is a turn to animate through, so 190° must not become -170°.
+       */
+      turned: number;
+      /** The resting rotation, which auto-key leaves alone (0 without auto-key). */
+      rest: number;
     }
   | { kind: "marquee"; start: Vec2; base: NodeId[] };
 
@@ -151,6 +169,11 @@ const toParent = (doc: PrimoDocument, id: NodeId, p: Vec2): Vec2 =>
  *   ratio) and the knob rotates (Shift snaps to 15°).
  * Alt turns snapping off. Each drag is one undo step. Double-clicking a
  * selected path (or pressing Enter) switches to editing its points.
+ *
+ * With auto-key on (`ToolContext.autoKeyTime`), the same gestures work on
+ * the pose at the playhead and key it: moving keys translate, the knob keys
+ * rotate and the handles key scale (about the node's origin, as the
+ * animation scales), each drag one undo step with any track it creates.
  */
 export function createSelectTool(): Tool {
   let drag: Drag | null = null;
@@ -159,7 +182,23 @@ export function createSelectTool(): Tool {
     const doc = ctx.doc();
     const id = event.handle ? handleTarget(doc, ctx.selection()) : null;
     if (!event.handle || id === null) return false;
-    if (event.handle === "rotate") {
+    const time = ctx.autoKeyTime();
+    if (event.handle === "rotate" && time !== null) {
+      // The animated rotation turns about the node's origin, in its posed parent's space.
+      const pose = poseOf(doc, id, time, ctx.registry);
+      drag = {
+        kind: "rotate",
+        startDoc: doc,
+        id,
+        pivot: add(pose.position, pose.move),
+        pointerStart: apply(invert(pose.parent), event.point),
+        // Shift snaps the angle drawn, so the resting rotation counts.
+        rotation: doc.nodes[id].transform.rotation + pose.rotate,
+        time,
+        turned: pose.rotate,
+        rest: doc.nodes[id].transform.rotation,
+      };
+    } else if (event.handle === "rotate") {
       drag = {
         kind: "rotate",
         startDoc: doc,
@@ -167,9 +206,12 @@ export function createSelectTool(): Tool {
         pivot: rotationPivot(doc, id),
         pointerStart: toParent(doc, id, event.point),
         rotation: doc.nodes[id].transform.rotation,
+        time,
+        turned: 0,
+        rest: 0,
       };
     } else {
-      drag = { kind: "resize", startDoc: doc, id, handle: event.handle };
+      drag = { kind: "resize", startDoc: doc, id, handle: event.handle, time };
     }
     ctx.beginGesture();
     return true;
@@ -206,15 +248,21 @@ export function createSelectTool(): Tool {
       const ids = movableNodes(doc, ctx.selection());
       if (ids.length === 0) return;
       const t = doc.nodes[ids[0]].transform;
+      const time = ctx.autoKeyTime();
       drag = {
         kind: "move",
         startDoc: doc,
         ids,
-        anchor: apply(parentWorldMatrix(doc, ids[0]), { x: t.x, y: t.y }),
+        // With auto-key, the origin where it's drawn at the playhead snaps.
+        anchor:
+          time === null
+            ? apply(parentWorldMatrix(doc, ids[0]), { x: t.x, y: t.y })
+            : poseOrigin(poseOf(doc, ids[0], time, ctx.registry)),
         pointerStart: event.point,
         applied: { x: 0, y: 0 },
         collapseTo,
         moved: false,
+        time,
       };
       ctx.beginGesture();
     },
@@ -225,7 +273,9 @@ export function createSelectTool(): Tool {
         const { start, base } = drag;
         const rect = fromPoints([start, event.point]);
         ctx.setMarquee(rect);
-        const hits = nodesInRect(ctx.doc(), rect).filter((id) => !base.includes(id));
+        const hits = nodesInRect(ctx.doc(), rect, ctx.autoKeyTime()).filter(
+          (id) => !base.includes(id),
+        );
         ctx.select([...base, ...hits]);
         return;
       }
@@ -238,17 +288,34 @@ export function createSelectTool(): Tool {
       const { startDoc } = drag;
 
       if (drag.kind === "resize") {
-        const { id, handle } = drag;
-        const pointer = toParent(startDoc, id, ctx.snap(event.point, event));
-        ctx.apply(() => resizeNode(startDoc, id, { handle, pointer, keepAspect: event.shift }));
+        const { id, handle, time } = drag;
+        const snapped = ctx.snap(event.point, event);
+        const keepAspect = event.shift;
+        if (time !== null) {
+          const input = { handle, pointer: snapped, keepAspect };
+          ctx.apply(() => keyResize(startDoc, id, input, time, ctx.newId, ctx.registry));
+          return;
+        }
+        const pointer = toParent(startDoc, id, snapped);
+        ctx.apply(() => resizeNode(startDoc, id, { handle, pointer, keepAspect }));
         return;
       }
       if (drag.kind === "rotate") {
-        const { id, pivot, pointerStart, rotation } = drag;
-        const pointer = toParent(startDoc, id, event.point);
+        const { id, pivot, pointerStart, rotation, time } = drag;
+        const pointer =
+          time === null
+            ? toParent(startDoc, id, event.point)
+            : apply(invert(poseOf(startDoc, id, time, ctx.registry).parent), event.point);
         const angle = rotateFromPointer(pivot, pointerStart, pointer, rotation, {
           snap: event.shift,
         });
+        if (time !== null) {
+          // The turn nearest the last one: the pointer sweeps round continuously.
+          const turned = drag.turned + normalizeDegrees(angle - drag.rest - drag.turned);
+          drag.turned = turned;
+          ctx.apply(() => keyAt(startDoc, id, "rotate", turned, time, ctx.newId));
+          return;
+        }
         ctx.apply(() => rotateNode(startDoc, id, angle));
         return;
       }
@@ -260,8 +327,12 @@ export function createSelectTool(): Tool {
       const delta = sub(ctx.snap(moved, event), drag.anchor);
       if (delta.x === drag.applied.x && delta.y === drag.applied.y) return;
       drag.applied = delta;
-      const { ids } = drag;
-      ctx.apply(() => moveBy(startDoc, ids, delta));
+      const { ids, time } = drag;
+      ctx.apply(() =>
+        time === null
+          ? moveBy(startDoc, ids, delta)
+          : keyMove(startDoc, ids, delta, time, ctx.newId),
+      );
     },
 
     onPointerUp(event, ctx) {

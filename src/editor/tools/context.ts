@@ -6,7 +6,7 @@ import type { ToolContext } from "./types";
 
 /** The ToolContext the canvas gives tools, backed by the editor stores. */
 export function createToolContext(
-  { documents, ui }: EditorStores,
+  { documents, ui, playback }: EditorStores,
   options: { registry?: ShapeRegistry; newId?: IdGenerator } = {},
 ): ToolContext {
   return {
@@ -28,6 +28,7 @@ export function createToolContext(
     setMarquee: (marquee) => ui.getState().setMarquee(marquee),
     tool: () => ui.getState().tool,
     setTool: (tool) => ui.getState().setTool(tool),
+    autoKeyTime: () => (ui.getState().autoKey ? playback.getState().time : null),
     zoom: () => ui.getState().zoom,
     snap(point, event) {
       const { grid } = documents.getState().doc;

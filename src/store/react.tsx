@@ -36,6 +36,16 @@ export const useUi = <T,>(selector: (s: UiState) => T): T =>
 export const usePlayback = <T,>(selector: (s: PlaybackState) => T): T =>
   useStore(useEditorStores().playback, selector);
 
+/**
+ * The playhead time while auto-key shows the selection posed there (on, in
+ * preview, paused), or null. Overlays and the Inspector then follow the pose at that time.
+ */
+export function usePoseTime(): number | null {
+  const autoKey = useUi((s) => s.autoKey && s.mode === "preview");
+  const time = usePlayback((s) => (s.playing ? null : s.time));
+  return autoKey ? time : null;
+}
+
 /** Whether undo / redo is possible. Re-renders only when that changes. */
 export function useHistoryAvailability(): { canUndo: boolean; canRedo: boolean } {
   const { temporal } = useEditorStores().documents;
