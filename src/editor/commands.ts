@@ -34,11 +34,15 @@ import { SELECT_TOOL } from "@/store/ui-store";
 import type { EditorAction } from "./keymap";
 import { goToStart, togglePlay } from "./animation";
 import { hasUsableParent, movableNodes, moveBy } from "./tools/select";
+import { keyMove } from "./auto-key";
+import { newNodeId, type IdGenerator } from "@/core/model/ids";
 
 /** Things commands need from outside the stores. Tests pass their own. */
 export interface CommandEnv {
   /** Ask the user a yes/no question. Defaults to `window.confirm`. */
   confirm?: (message: string) => boolean;
+  /** Ids for new keyframes (auto-key nudges). Defaults to `newNodeId`. */
+  newId?: IdGenerator;
 }
 
 const defaultConfirm = (message: string): boolean =>
@@ -146,7 +150,21 @@ export function runAction(
     case "nudge": {
       const ids = movableNodes(docs.doc, selection);
       if (ids.length === 0) return false;
-      docs.apply((doc) => moveBy(doc, ids, { x: action.dx, y: action.dy }));
+      const delta = { x: action.dx, y: action.dy };
+      if (view.autoKey) {
+        // Key translate at the playhead; a run of nudges there is one undo step.
+        // Key the frame on screen: stop there first, as a press on the canvas does.
+        const playback = stores.playback.getState();
+        if (playback.playing) playback.setPlaying(false);
+        const time = stores.playback.getState().time;
+        view.setMode("preview");
+        const newId = env.newId ?? newNodeId;
+        docs.applyMerged(`nudge:${time}:${ids.join(",")}`, (doc) =>
+          keyMove(doc, ids, delta, time, newId),
+        );
+        return true;
+      }
+      docs.apply((doc) => moveBy(doc, ids, delta));
       return true;
     }
     case "zoomIn":

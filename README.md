@@ -140,8 +140,21 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
   it).
 - The Inspector's **Animation timing** section sets duration, delay, iterations, direction, fill mode and easing
   (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
-- **Space** plays and pauses, when it comes back up (held down, it pans the canvas instead). The preview runs the same CSS that export writes, in your browser. While editing (any
-  press on the canvas, or picking a tool) shapes show their resting pose, so handles match what you see.
+- **Auto-key** (the red ● button next to Loop) lets you animate by posing: move the playhead, then drag the selected
+  layer where it should be. The canvas stays on that frame and the handles sit on the shape as it is drawn there.
+  Moving keys the move track, the rotate knob keys rotate, and the resize handles key scale (about the layer's center,
+  as the animation scales, so both sides move). Arrow keys key the move track too; a run of them at one moment is one
+  undo step. With a shape selected, the Inspector's fill, stroke and opacity show that frame, and changing them keys
+  fill, stroke and opacity. Opacity keys scale the resting opacity, so they can only lower it. Stroke width, size,
+  position fields and gradient fills still change the resting pose. A property with no track yet gets one starting from
+  the resting value at 0%, so the motion starts there. Each drag or field edit is one undo step, track included. Groups
+  work the same for move, rotate and scale. Before the delay or after the end, it keys the first or last frame (the one
+  the canvas shows), and right at the end of a cycle it keys 100%. Auto-key isn't saved, and the export is the same CSS
+  as for keyframes added by hand. On a layer with a resting rotation, animated scale stretches along the screen's axes
+  (see above), so the handles show an upright box.
+- **Space** plays and pauses, when it comes back up (held down, it pans the canvas instead). The preview runs the same
+  CSS that export writes, in your browser. With Auto-key off, editing (any press on the canvas, or picking a tool)
+  shows the resting pose, so handles match what you see.
 - **⏮** (or **Home**) goes back to 0 s. While paused it shows the first frame; while playing, the animation restarts
   from the beginning and keeps playing.
 - Drag the timeline's top edge to make it taller or shorter (or focus the edge and use ↑ and ↓). Collapse it to its
@@ -262,6 +275,10 @@ timeline or export. Start from a new project (_Project → New project_).
       in one step, asks first if an animation would be lost, and says so if nothing would be left.
 - [ ] The pen draws a closed shape and an open line; double-clicking a custom shape edits its points (see
       [Drawing custom shapes](#drawing-custom-shapes)).
+- [ ] With **Auto-key** on and the playhead at 0.5 s of a 1 s animation, dragging a shape keys its move at 50%;
+      playing passes through the dropped spot, and the exported SVG does the same. The knob and handles key rotate and
+      scale, fill/stroke/opacity in the Inspector key those tracks, and one undo removes a key with the track it made.
+      With Auto-key off, a press shows the resting pose as before.
 - [ ] Dragging while placing 4 pen points and clicking the first draws a smooth closed blob, and the exported SVG
       looks the same. Double-clicking a point in point editing makes it smooth and then a corner again; Alt-dragging
       a handle breaks the link and Alt-dragging an edge bends it.

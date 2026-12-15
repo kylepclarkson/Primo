@@ -137,6 +137,12 @@ export interface UiState {
   marquee: Rect | null;
   /** In edit mode animations are off, so the canvas shows each node's resting pose. */
   mode: "edit" | "preview";
+  /**
+   * Auto-key: posing the selection on the canvas, and editing its colours
+   * and opacity, keys the animation at the playhead instead of changing the
+   * resting pose. Editor state only: never saved or exported.
+   */
+  autoKey: boolean;
   /** Show the grid on the canvas (snapping is a document setting). */
   showGrid: boolean;
   /** The selected keyframe. Cleared when its node leaves the selection or the keyframe is removed. */
@@ -170,6 +176,8 @@ export interface UiState {
   setPathJoin(join: VertexRef | null): void;
   setMarquee(marquee: Rect | null): void;
   setMode(mode: "edit" | "preview"): void;
+  /** Turn auto-key on (showing the frame at the playhead) or off (back to the resting pose). */
+  setAutoKey(on: boolean): void;
   setShowGrid(show: boolean): void;
   /**
    * The Layers panel, the Inspector and the timeline: their sizes and whether
@@ -223,6 +231,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     pathEdit: null,
     marquee: null,
     mode: "edit",
+    autoKey: false,
     showGrid: true,
     panels: initialPanels(),
     keyframe: null,
@@ -293,6 +302,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     },
     setMarquee: (marquee) => set({ marquee }),
     setMode: (mode) => set({ mode }),
+    // Off again, the canvas goes back to the resting pose, where the handles are.
+    setAutoKey: (autoKey) => set({ autoKey, mode: autoKey ? "preview" : "edit" }),
     setShowGrid: (showGrid) => set({ showGrid }),
     setPanelSize(panel, size) {
       const { min, max } = PANEL_LIMITS[panel];

@@ -3,8 +3,10 @@
 import { createElement, useId } from "react";
 import { reactPropName, SvgNodeView } from "./SvgNodeView";
 import { formatPoints } from "@/core/geometry/num";
-import { apply, invert } from "@/core/geometry/matrix";
-import { center, corners } from "@/core/geometry/bbox";
+import { apply, invert, type Mat2D } from "@/core/geometry/matrix";
+import { center, corners, type Rect } from "@/core/geometry/bbox";
+import { posedWorldMatrix } from "@/core/animation/pose";
+import { poseFrame, poseOf } from "@/editor/auto-key";
 import { HANDLE_DIRECTIONS, HANDLE_IDS, type HandleId } from "@/core/geometry/handles";
 import { sub, type Vec2 } from "@/core/geometry/vec";
 import { boundsIn, drawOrder, worldMatrix } from "@/core/model/selectors";
@@ -13,7 +15,7 @@ import { handleTarget, isClickable } from "@/editor/tools/select";
 import { defaultStyle } from "@/core/model/defaults";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { shapes } from "@/core/shapes";
-import { useDocument, useUi } from "@/store/react";
+import { useDocument, usePoseTime, useUi } from "@/store/react";
 
 /**
  * Overlays are drawn in artboard units but with `non-scaling-stroke`, so
@@ -21,6 +23,16 @@ import { useDocument, useUi } from "@/store/react";
  * events: clicks go through to the scene.
  */
 const overlay = { pointerEvents: "none" } as const;
+
+/** The box auto-key's handles act on, and the matrix that maps it to the artboard. */
+function posedBox(
+  doc: PrimoDocument,
+  id: NodeId,
+  time: number,
+): { box: Rect; world: Mat2D } | null {
+  const pose = poseOf(doc, id, time);
+  return pose.box && { box: pose.box, world: poseFrame(pose) };
+}
 
 /** Grid lines are hidden when they'd be closer than this on screen (px). */
 const MIN_GRID_SPACING = 6;
@@ -62,14 +74,20 @@ export function SelectionOverlay() {
   const selection = useUi((s) => s.selection);
   const mode = useUi((s) => s.mode);
   const editing = useUi((s) => s.pathEdit?.id);
-  // Outlines follow the resting pose, so they'd be wrong while shapes animate.
-  if (mode === "preview") return null;
+  const time = usePoseTime();
+  // Outlines follow the resting pose, so they'd be wrong while shapes animate
+  // (unless auto-key draws them on the pose at the playhead).
+  if (mode === "preview" && time === null) return null;
   return (
     <g style={overlay} data-overlay="selection">
       {selection.map((id) => {
         // A path whose points are being edited shows its outline instead.
         if (!(id in doc.nodes) || id === editing) return null;
-        const points = nodeOutline(doc, id);
+        const posed = time === null ? null : posedBox(doc, id, time);
+        const points =
+          time === null
+            ? nodeOutline(doc, id)
+            : posed && formatPoints(corners(posed.box).map((p) => apply(posed.world, p)));
         return points ? (
           <polygon
             key={id}
@@ -96,6 +114,7 @@ const HIT_STROKE = 12;
 export function HitOverlay() {
   const id = useId();
   const doc = useDocument((s) => s.doc);
+  const time = usePoseTime();
   const { width, height } = doc.artboard;
   // The canvas lets handles reach past the artboard, but the scene is clipped
   // to it, so the hit areas are too.
@@ -114,7 +133,8 @@ export function HitOverlay() {
         const def = shapes.get(node.shape);
         if (!def.schema.safeParse(node.geometry).success) return null;
         const { tag, attrs } = def.toElement(node.geometry);
-        const { a, b, c, d, e, f } = worldMatrix(doc, node.id);
+        const { a, b, c, d, e, f } =
+          time === null ? worldMatrix(doc, node.id) : posedWorldMatrix(doc, node.id, time);
         const props: Record<string, string | number> = {};
         for (const [k, v] of Object.entries(attrs)) props[reactPropName(k)] = v;
         return createElement(tag, {
@@ -215,8 +235,25 @@ export interface HandleLayout {
  */
 export function handleLayout(doc: PrimoDocument, id: NodeId, zoom: number): HandleLayout | null {
   const b = localBounds(doc, id);
-  if (!b) return null;
-  const world = worldMatrix(doc, id);
+  return b && boxHandleLayout(b, worldMatrix(doc, id), zoom);
+}
+
+/**
+ * Handles on the pose at `time`, for auto-key: on the box the animated scale
+ * stretches (see `poseOf`), turned by the animated rotation.
+ */
+export function posedHandleLayout(
+  doc: PrimoDocument,
+  id: NodeId,
+  time: number,
+  zoom: number,
+): HandleLayout | null {
+  const posed = posedBox(doc, id, time);
+  return posed && boxHandleLayout(posed.box, posed.world, zoom);
+}
+
+/** Handles on box `b`, which `world` maps to the artboard. */
+function boxHandleLayout(b: Rect, world: Mat2D, zoom: number): HandleLayout {
   const c = center(b);
   const at = (d: Vec2) =>
     apply(world, { x: c.x + (d.x * b.width) / 2, y: c.y + (d.y * b.height) / 2 });
@@ -246,7 +283,8 @@ export function handleLayout(doc: PrimoDocument, id: NodeId, zoom: number): Hand
 /**
  * Resize handles and the rotate knob for a single selection. They stay the
  * same size on screen at every zoom, and carry `data-handle` so the canvas
- * can tell the select tool which one was grabbed. Hidden in preview mode.
+ * can tell the select tool which one was grabbed. Hidden in preview mode,
+ * except with auto-key, which puts them on the pose at the playhead.
  */
 export function HandlesOverlay() {
   const doc = useDocument((s) => s.doc);
@@ -254,8 +292,13 @@ export function HandlesOverlay() {
   const zoom = useUi((s) => s.zoom);
   const mode = useUi((s) => s.mode);
   const editingPoints = useUi((s) => s.pathEdit !== null);
+  const time = usePoseTime();
   const id = handleTarget(doc, selection);
-  const layout = id && mode === "edit" && !editingPoints ? handleLayout(doc, id, zoom) : null;
+  let layout: HandleLayout | null = null;
+  if (id && !editingPoints) {
+    if (time !== null) layout = posedHandleLayout(doc, id, time, zoom);
+    else if (mode === "edit") layout = handleLayout(doc, id, zoom);
+  }
   if (!layout) return null;
   const size = HANDLE_SIZE / zoom;
   const common = {

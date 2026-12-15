@@ -1,6 +1,7 @@
 "use client";
 
 import { normalizeDegrees } from "@/core/geometry/matrix";
+import { newNodeId } from "@/core/model/ids";
 import { updateNode, type NodePatch } from "@/core/model/tree";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
 import { minNodes } from "@/core/geometry/path-data";
@@ -8,7 +9,8 @@ import { shapes } from "@/core/shapes";
 import { isGradient, paintKind, type PaintKind } from "@/core/model/paint";
 import { fillKeyframesLostBy, setFillKind, setGradient } from "@/editor/fill";
 import { setPathClosed } from "@/editor/tools/path-edit";
-import { useDocument, useEditorStores, useUi } from "@/store/react";
+import { keyStyle, shownStyle, type KeyedStyle } from "@/editor/auto-key";
+import { useDocument, useEditorStores, usePoseTime, useUi } from "@/store/react";
 import { KeyframeEditor } from "../timeline/KeyframeEditor";
 import { TimingForm } from "../timeline/TimingForm";
 import { AlignSection } from "./AlignSection";
@@ -178,8 +180,21 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
   const apply = useApply();
   const ids = nodes.map((n) => n.id);
   const style = nodes[0].style;
+  // With auto-key, colours and opacity show (and key) the frame the canvas shows.
+  const time = usePoseTime();
+  const doc = useDocument((s) => s.doc);
+  const shown = time === null ? null : shownStyle(doc, nodes[0].id, time);
   const set = (patch: Partial<Style>) =>
     apply((d) => patchNodes(d, ids, (n) => (n.kind === "shape" ? { style: patch } : null)));
+  /** Set, or with auto-key key, a colour or the opacity. */
+  const setKeyed = (patch: KeyedStyle) => {
+    const now = stores.ui.getState().autoKey ? stores.playback.getState().time : null;
+    if (now === null) return set(patch);
+    // Key the frame on screen: stop there, and show it.
+    if (stores.playback.getState().playing) stores.playback.getState().setPlaying(false);
+    stores.ui.getState().setMode("preview");
+    apply((d) => keyStyle(d, ids, patch, now, newNodeId));
+  };
 
   const setKind = (kind: PaintKind) => {
     const doc = stores.documents.getState().doc;
@@ -218,9 +233,17 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
           onChange={(after, remap) => apply((d) => setGradient(d, ids, after, remap))}
         />
       ) : (
-        <ColorField label="Fill" value={style.fill} onChange={(fill) => set({ fill })} />
+        <ColorField
+          label="Fill"
+          value={shown?.fill ?? style.fill}
+          onChange={(fill) => setKeyed({ fill })}
+        />
       )}
-      <ColorField label="Stroke" value={style.stroke} onChange={(stroke) => set({ stroke })} />
+      <ColorField
+        label="Stroke"
+        value={shown?.stroke ?? style.stroke}
+        onChange={(stroke) => setKeyed({ stroke })}
+      />
       <NumberField
         label="Stroke width"
         value={style.strokeWidth}
@@ -231,12 +254,12 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
       />
       <RangeField
         label="Opacity"
-        value={style.opacity}
+        value={shown?.opacity ?? style.opacity}
         min={0}
         max={1}
         step={0.01}
         format={(v) => `${Math.round(v * 100)}%`}
-        onChange={(opacity) => set({ opacity })}
+        onChange={(opacity) => setKeyed({ opacity })}
       />
     </Section>
   );

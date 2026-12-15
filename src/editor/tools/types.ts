@@ -52,6 +52,11 @@ export interface ToolContext {
   /** The active tool's id. */
   tool(): string;
   setTool(tool: string): void;
+  /**
+   * The playhead time while auto-key is on: the select tool then keys the
+   * pose there instead of moving the resting pose. Null when it's off.
+   */
+  autoKeyTime(): number | null;
   /** Current zoom (CSS pixels per artboard unit), for distances measured on screen. */
   zoom(): number;
   /** Snap an artboard point to the grid, unless snapping is off or Alt is held. */

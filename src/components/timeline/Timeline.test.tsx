@@ -296,6 +296,49 @@ describe("playhead and modes", () => {
     expect(artboard.querySelector("[data-handle]")).toBeNull();
   });
 
+  it("auto-key: the toggle turns red-pressed and shows the frame; colour and opacity edits key it", () => {
+    const { timeline, inspector, stores, animation, undoSteps } = setup();
+    const toggle = timeline.getByRole("button", { name: /Auto-key/ });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(stores.ui.getState()).toMatchObject({ autoKey: true, mode: "preview" });
+    act(() => stores.playback.getState().setTime(500));
+
+    const swatch = inspector.getByLabelText("Fill swatch");
+    fireEvent.focus(swatch);
+    fireEvent.change(swatch, { target: { value: "#00ff00" } });
+    fireEvent.change(swatch, { target: { value: "#0000ff" } });
+    fireEvent.blur(swatch);
+    const node = stores.documents.getState().doc.nodes.a;
+    const fill = animation().tracks.find((t) => t.prop === "fill")!;
+    expect(fill.keyframes.map((k) => [k.offset, k.value])).toEqual([
+      [0, node.kind === "shape" && node.style.fill],
+      [0.5, "#0000ff"],
+    ]);
+    // The field shows the frame at the playhead; one undo step covers the key and its new track.
+    expect((inspector.getByLabelText("Fill") as HTMLInputElement).value).toBe("#0000ff");
+    expect(undoSteps()).toBe(1);
+
+    fireEvent.change(inspector.getByLabelText("Opacity"), { target: { value: "0.25" } });
+    const opacity = animation().tracks.find((t) => t.prop === "opacity")!;
+    expect(opacity.keyframes.at(-1)).toMatchObject({ offset: 0.5, value: 0.25 });
+
+    // When the canvas shows the resting pose, so do the fields.
+    act(() => stores.ui.getState().setMode("edit"));
+    expect((inspector.getByLabelText("Fill") as HTMLInputElement).value).toBe(
+      node.kind === "shape" ? node.style.fill : "",
+    );
+    act(() => stores.ui.getState().setMode("preview"));
+
+    act(() => stores.documents.getState().undo());
+    act(() => stores.documents.getState().undo());
+    expect(animation().tracks.map((t) => t.prop)).toEqual(["rotate"]);
+
+    fireEvent.click(toggle);
+    expect(stores.ui.getState().autoKey).toBe(false);
+  });
+
   it("transport: play and pause, loop, and a length override", () => {
     const { timeline, stores } = setup();
     fireEvent.click(timeline.getByRole("button", { name: "Play" }));

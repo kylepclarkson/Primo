@@ -6,6 +6,7 @@ import { boundsIn, worldMatrix } from "@/core/model/selectors";
 import { addNode } from "@/core/model/tree";
 import { createShapeNode } from "@/core/model/defaults";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
+import { sequentialIds } from "@/core/model/ids";
 import { updateNode } from "@/core/model/tree";
 import { createEditorStores } from "@/store/editor-stores";
 import { SELECT_TOOL } from "@/store/ui-store";
@@ -155,6 +156,35 @@ describe("runAction", () => {
     expect(nodes.a.transform).toMatchObject({ x: 20, y: 9 });
     expect(nodes.c.transform).toMatchObject({ x: 0, y: 0 });
     expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  it("with auto-key, nudges key translate at the playhead, a run of them one undo step", () => {
+    const stores = setup();
+    stores.ui.getState().select(["a"]);
+    stores.ui.getState().setAutoKey(true);
+    stores.playback.getState().setTime(500);
+    const env = { newId: sequentialIds("k") };
+    runAction({ type: "nudge", dx: 1, dy: 0 }, stores, env);
+    runAction({ type: "nudge", dx: 0, dy: 10 }, stores, env);
+    const node = () => stores.documents.getState().doc.nodes.a;
+    expect(node().transform).toMatchObject({ x: 10, y: 10 });
+    expect(node().animation.tracks[0].keyframes.map((k) => [k.offset, k.value])).toEqual([
+      [0, { x: 0, y: 0 }],
+      [0.5, { x: 1, y: 10 }],
+    ]);
+    expect(stores.ui.getState().mode).toBe("preview");
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+    // During playback, a nudge stops it first and keys the frame it stopped on.
+    stores.playback.getState().setPlaying(true);
+    runAction({ type: "nudge", dx: 1, dy: 0 }, stores, env);
+    expect(stores.playback.getState()).toMatchObject({ playing: false, time: 500 });
+    // At another time, a new step.
+    stores.playback.getState().setTime(250);
+    runAction({ type: "nudge", dx: 1, dy: 0 }, stores, env);
+    expect(stores.documents.temporal.getState().pastStates).toHaveLength(2);
+    runAction({ type: "undo" }, stores);
+    runAction({ type: "undo" }, stores);
+    expect(node().animation.tracks).toEqual([]);
   });
 
   it("deletes the selection, and undo brings it back", () => {

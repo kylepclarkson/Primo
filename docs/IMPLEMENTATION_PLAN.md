@@ -28,7 +28,7 @@ A browser-only editor for drawing primitive SVG shapes, animating them with CSS 
 
 - "Copy as React component" emitter (plugs into the emitter registry; see §6.4).
 - Deployment (Next `output: 'export'` is set from day one, so the app is static-hostable).
-- Handles that follow a shape's animated pose; multi-project list.
+- Multi-project list (done: decision 19). Handles that follow the animated pose came with Auto-key (decision 20).
 
 ### Non-goals for P0
 
@@ -1101,6 +1101,28 @@ after M9) needs all three, and settling the format here means it changes once.
       fails, the old project opens under that record id with the warning, and is moved in by its first save.
     - **Thumbnails** are the export IR's static SVG (no animation CSS), skipped above 32 KB.
     - **Two tabs:** last write wins; no cross-tab warning yet.
+
+20. **Auto-key (issue #30):**
+    - **Editor state only.** `ui.autoKey` is never saved or exported; turning it on shows the frame at the playhead
+      (preview). With it on, a press with the select tool keeps that frame (pausing playback) instead of going back to
+      the resting pose, and the selection outline, handles, hit areas and marquee follow the pose (`usePoseTime`).
+      Turning it off goes back to the resting pose. Nudges and Inspector edits pause playback before keying, like a
+      press on the canvas, so a key never lands on a passing frame.
+    - **Cycle boundaries:** a node's own values are read where keys are written (`authoringOffsetAtTime`), so at the
+      end of a cycle a drag adds to the 100% value rather than to the next cycle's 0% that is drawn there.
+      Shift-rotate snaps the angle drawn (resting plus animated).
+    - **Pure key writers** (`editor/auto-key.ts`): `keyAt` keys a property at `authoringOffsetAtTime` (so the end of a
+      cycle is 100%, and before the delay or after the end it keys the frame shown), giving a new track a 0% key at the
+      resting value. Drags recompute from the document they started with, so a drag is one undo step, track included.
+    - **Moves** key translate in the posed parent's space (the posed origin snaps to the grid). **Rotation** keys the
+      turn about the origin, unwrapped through the drag, so 270° stays 270° rather than -90°. **Resize** keys scale
+      about the origin, as CSS scales: the handles sit on the box the scale stretches (the local bounds through the
+      resting rotation and scale), so on a rotated shape they show an upright box (decision 18).
+    - **Inspector:** fill, stroke and opacity show and key the frame at the playhead. Opacity keys are a share of the
+      resting opacity, capped at 1; a resting opacity of 0 is set instead. Gradient fills, stroke width, size and the
+      position fields still edit the resting pose.
+    - **Nudges** key translate through `applyMerged`, which joins a run of changes with the same key (time and
+      selection) into one undo step, as long as nothing else changed the document in between.
 
 ### Open
 

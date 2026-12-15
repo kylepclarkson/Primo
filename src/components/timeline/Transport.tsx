@@ -8,18 +8,22 @@ import {
   timelineLength,
 } from "@/core/animation/sample";
 import { goToStart, togglePlay } from "@/editor/animation";
-import { useDocument, useEditorStores, usePlayback } from "@/store/react";
+import { useDocument, useEditorStores, usePlayback, useUi } from "@/store/react";
 import { keepFocus } from "../ui/focus";
 import { formatSeconds } from "./labels";
 
 const button =
   "grid h-7 min-w-7 place-items-center rounded px-2 text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-accent aria-pressed:text-white aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent";
 
-/** Go to start, play or pause, loop, the playhead time, and the timeline length (automatic or set). */
+/**
+ * Go to start, play or pause, loop, auto-key, the playhead time, and the
+ * timeline length (automatic or set).
+ */
 export function Transport() {
   const stores = useEditorStores();
   const playing = usePlayback((s) => s.playing);
   const loop = usePlayback((s) => s.loop);
+  const autoKey = useUi((s) => s.autoKey);
   // A boolean, so this doesn't re-render on every frame while playing.
   const atStart = usePlayback((s) => s.time === 0 && !s.playing);
   return (
@@ -64,6 +68,17 @@ export function Transport() {
         onClick={() => stores.playback.getState().setLoop(!loop)}
       >
         ⟲
+      </button>
+      <button
+        type="button"
+        // Red while on, as recording is: every pose on the canvas becomes a keyframe.
+        className={`${button.replace("aria-pressed:bg-accent", "aria-pressed:bg-red-600")} gap-1`}
+        onMouseDown={keepFocus}
+        aria-pressed={autoKey}
+        title="Auto-key: posing the selection on the canvas, or changing its colours and opacity, sets keyframes at the playhead"
+        onClick={() => stores.ui.getState().setAutoKey(!autoKey)}
+      >
+        <span aria-hidden="true">●</span> Auto-key
       </button>
       <TimeReadout />
       <LengthField />

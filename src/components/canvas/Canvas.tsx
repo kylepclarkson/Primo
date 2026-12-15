@@ -92,7 +92,8 @@ const CANVAS_NOTE = "rounded bg-foreground/80 px-2 py-1 text-center text-xs text
  * Shown when a press leaves the preview of an animation: the canvas now
  * shows, and edits, the node's resting pose rather than the animated frame.
  */
-export const POSE_CUE = "Editing the resting pose. To animate, add keyframes in the timeline.";
+export const POSE_CUE =
+  "Editing the resting pose. To animate, turn on Auto-key in the timeline, or add keyframes there.";
 
 /**
  * True if, at `time`, the animation of the node or of a group it is in moves
@@ -398,12 +399,20 @@ export function Canvas() {
     const event = toToolEvent(e);
     if (!event) return;
     e.preventDefault();
-    setPoseCue(
-      stores.ui.getState().mode === "preview" &&
-        event.hit !== null &&
-        posedAt(stores.documents.getState().doc, event.hit, stores.playback.getState().time),
-    );
-    stores.ui.getState().setMode("edit");
+    const ui = stores.ui.getState();
+    const playback = stores.playback.getState();
+    if (ui.autoKey && ui.tool === SELECT_TOOL) {
+      // Auto-key poses the frame at the playhead: stay on it, and stop there.
+      if (playback.playing) playback.setPlaying(false);
+      ui.setMode("preview");
+    } else {
+      setPoseCue(
+        ui.mode === "preview" &&
+          event.hit !== null &&
+          posedAt(stores.documents.getState().doc, event.hit, playback.time),
+      );
+      ui.setMode("edit");
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     lastHit.current = event.hit;
     lastVertex.current = event.vertex;
