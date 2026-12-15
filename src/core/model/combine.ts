@@ -59,7 +59,7 @@ function* reachedShapes(doc: PrimoDocument, ids: readonly NodeId[]): Generator<S
 /**
  * The shapes a combine would use, bottom to top: the selected shapes and the
  * visible, unlocked shapes inside selected groups, leaving out those with no
- * area (lines, unfilled paths with no closed piece).
+ * area (lines, text, unfilled paths with no closed piece).
  */
 export function combinableShapes(
   doc: PrimoDocument,

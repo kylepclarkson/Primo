@@ -4,7 +4,7 @@ import type { Vec2 } from "@/core/geometry/vec";
 import type { PathNode } from "@/core/geometry/path-data";
 import type { AnimProp } from "@/core/animation/types";
 import type { NodeId, PrimoDocument } from "@/core/model/types";
-import { editablePath } from "@/core/model/selectors";
+import { editablePath, textEditable } from "@/core/model/selectors";
 import { shapes, type ShapeRegistry } from "@/core/shapes";
 import type { VertexRef } from "@/core/shapes/types";
 import type { DocumentStore } from "./document-store";
@@ -130,6 +130,15 @@ export interface UiState {
    */
   spacePan: { used: boolean } | null;
   draft: Draft | null;
+  /** The shape whose text is being edited on the canvas, if any (see `ShapeDefinition.textParam`). */
+  textEdit: NodeId | null;
+  /**
+   * Text being typed for a shape, on the canvas or in the Inspector, while
+   * it's typed. It can differ from the document, which can't hold blank
+   * text: the Inspector shows the canvas's draft, and the canvas hides text
+   * whose draft is blank (it's deleted when the typing ends).
+   */
+  textDraft: { nodeId: NodeId; text: string } | null;
   pen: PenDraft | null;
   /** Set while the path edit tool is active. */
   pathEdit: PathEdit | null;
@@ -167,6 +176,10 @@ export interface UiState {
   frameRect(rect: Rect): void;
   setSpacePan(spacePan: { used: boolean } | null): void;
   setDraft(draft: Draft | null): void;
+  /** Select the shape and edit its text on the canvas, showing the resting pose. */
+  enterTextEdit(id: NodeId): void;
+  exitTextEdit(): void;
+  setTextDraft(draft: { nodeId: NodeId; text: string } | null): void;
   setPen(pen: PenDraft | null): void;
   /** Select the path and switch to the path edit tool. */
   enterPathEdit(id: NodeId): void;
@@ -227,6 +240,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     frame: null,
     spacePan: null,
     draft: null,
+    textEdit: null,
+    textDraft: null,
     pen: null,
     pathEdit: null,
     marquee: null,
@@ -242,10 +257,12 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
 
     select(ids) {
       const selection = [...new Set(ids)];
-      const { keyframe, pathEdit } = get();
+      const { keyframe, pathEdit, textEdit } = get();
       set({
         selection,
         keyframe: keyframe && selection.includes(keyframe.nodeId) ? keyframe : null,
+        // Selecting anything else ends text editing.
+        textEdit: selection.length === 1 && selection[0] === textEdit ? textEdit : null,
       });
       // Selecting anything but the path being edited ends path editing.
       if (pathEdit && !(selection.length === 1 && selection[0] === pathEdit.id)) {
@@ -260,6 +277,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
         marquee: null,
         mode: "edit",
         pathEdit: tool === PATH_EDIT_TOOL ? s.pathEdit : null,
+        textEdit: null,
+        textDraft: null,
       })),
     setZoom: (zoom) => set({ zoom: clampZoom(zoom), zoomToFit: false }),
     zoomIn() {
@@ -275,6 +294,12 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     frameRect: (rect) => set((s) => ({ frame: { rect, request: (s.frame?.request ?? 0) + 1 } })),
     setSpacePan: (spacePan) => set({ spacePan }),
     setDraft: (draft) => set({ draft }),
+    enterTextEdit(id) {
+      get().select([id]);
+      set({ textEdit: id, textDraft: null, mode: "edit", draft: null, pen: null, marquee: null });
+    },
+    exitTextEdit: () => set({ textEdit: null, textDraft: null }),
+    setTextDraft: (textDraft) => set({ textDraft }),
     setPen: (pen) => set({ pen }),
     enterPathEdit(id) {
       get().select([id]);
@@ -334,6 +359,13 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
 
   documents.subscribe((state, previous) => {
     if (state.doc === previous.doc) return;
+    // The text being edited went away (undo, delete) or can't be edited now.
+    const { textEdit } = store.getState();
+    if (textEdit && !textEditable(state.doc, textEdit, registry)) {
+      store.setState({ textEdit: null, textDraft: null });
+    }
+    const { textDraft } = store.getState();
+    if (textDraft && !(textDraft.nodeId in state.doc.nodes)) store.setState({ textDraft: null });
     const { selection, keyframe } = store.getState();
     const kept = selection.filter((id) => id in state.doc.nodes);
     if (kept.length !== selection.length) store.setState({ selection: kept });

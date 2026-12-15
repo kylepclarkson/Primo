@@ -49,6 +49,8 @@ export interface ToolContext {
   /** Show (or clear) the end a drag would join onto. */
   setPathJoin(join: VertexRef | null): void;
   setMarquee(marquee: Rect | null): void;
+  /** Edit a shape's text on the canvas (see `ShapeDefinition.textParam`). */
+  enterTextEdit(id: NodeId): void;
   /** The active tool's id. */
   tool(): string;
   setTool(tool: string): void;

@@ -22,6 +22,7 @@ const V1_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v1.json"), "ut
 const V2_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v2.json"), "utf8");
 const V3_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v3.json"), "utf8");
 const V4_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v4.json"), "utf8");
+const V5_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v5.json"), "utf8");
 
 /** A file around `document`, which tests may break in any way. */
 const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
@@ -145,6 +146,35 @@ describe("v4 fixture (kept forever)", () => {
     const [, css] = exportProject(doc, "svg-css", { fileBase: "f" });
     expect(css.content).toMatch(/50% \{\s*scale: 1 0\.3;/);
     expect(css.content).toMatch(/100% \{\s*scale: 1\.5;/);
+  });
+});
+
+describe("v5 fixture (kept forever)", () => {
+  const result = parseProject(V5_FIXTURE);
+
+  it("loads, with text in every font, weight and anchor, escaped on export", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const doc = result.value;
+    assertDocument(doc);
+    expect(doc.projectId).toBe("fixv5");
+    const [svg, css] = exportProject(doc, "svg-css", { fileBase: "f" });
+    expect(svg.content).toContain("&gt;</text>");
+    expect(svg.content).toContain("Primo &amp; &lt;friends&gt;");
+    expect(svg.content).toContain('font-weight="bold"');
+    expect(svg.content).toContain('text-anchor="end"');
+    expect(svg.content).toContain('font-family="serif"');
+    expect(svg.content).toContain(
+      'font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"',
+    );
+    expect(css.content).toContain("@keyframes primo-fixv5-n3-rotate");
+  });
+
+  it("refuses text that is empty or more than one line", () => {
+    for (const content of ["line one\nline two", "  ", ""]) {
+      const file = JSON.parse(V5_FIXTURE);
+      file.document.nodes.n1.geometry.content = content;
+      expectError(JSON.stringify(file), "invalid-document", /content/);
+    }
   });
 });
 

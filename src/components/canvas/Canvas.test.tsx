@@ -5,6 +5,7 @@
  * (OFFSET + x * ZOOM, OFFSET + y * ZOOM).
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { boundsIn } from "@/core/model/selectors";
 import { updateNode } from "@/core/model/tree";
@@ -21,6 +22,7 @@ import {
 } from "@/store/ui-store";
 import { createShapeNode } from "@/core/model/defaults";
 import { addNode } from "@/core/model/tree";
+import { shapes } from "@/core/shapes";
 import { Canvas, POSE_CUE } from "./Canvas";
 
 const ZOOM = 2;
@@ -97,6 +99,117 @@ describe("<Canvas />", () => {
     expect(hit.getAttribute("pointer-events")).toBe("stroke");
     drag(hit, [0, 0], [0, 0]);
     expect(stores.ui.getState().selection).toEqual(["a"]);
+  });
+
+  it("gives text a hit box over its whole bounds, filled or not, so a click between letters selects it", () => {
+    const { stores, artboard, drag } = setup(
+      withShape(emptyDoc(), "a", { shape: "text", transform: { x: 100, y: 80 } }),
+    );
+    const hit = artboard.querySelector('[data-overlay="hit"] rect[data-node-id="a"]')!;
+    expect(hit.getAttribute("pointer-events")).toBe("all");
+    const box = shapes.get("text").bounds(shapes.get("text").example());
+    expect(Number(hit.getAttribute("width"))).toBeCloseTo(box.width, 9);
+    expect(Number(hit.getAttribute("x"))).toBeCloseTo(box.x, 9);
+    drag(hit, [100, 80], [100, 80]);
+    expect(stores.ui.getState().selection).toEqual(["a"]);
+  });
+
+  describe("editing text on the canvas", () => {
+    const textAt = () =>
+      setup(withShape(emptyDoc(), "t", { shape: "text", transform: { x: 100, y: 80 } }));
+    const content = (doc: ReturnType<ReturnType<typeof textAt>["doc"]>) =>
+      (doc.nodes.t as { geometry: { content: string } }).geometry.content;
+    const steps = (stores: ReturnType<typeof textAt>["stores"]) =>
+      stores.documents.temporal.getState().pastStates.length;
+
+    it("a double-click on text opens a field over it, its text selected, the text itself hidden", () => {
+      const { stores, artboard, drag } = textAt();
+      const hit = artboard.querySelector('[data-overlay="hit"] [data-node-id="t"]')!;
+      drag(hit, [100, 80], [100, 80]);
+      fireEvent.doubleClick(hit, at(100, 80));
+      expect(stores.ui.getState().textEdit).toBe("t");
+      const input = screen.getByRole("textbox", { name: "Edit text" }) as HTMLInputElement;
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 4]);
+      expect(input.style.textAlign).toBe("center");
+      expect(input.style.fontSize).toBe("32px");
+      const overlay = artboard.querySelector('[data-overlay="text-edit"]')!;
+      expect(overlay.getAttribute("transform")).toBe("matrix(1 0 0 1 100 80)");
+      expect(overlay.querySelector("style")?.textContent).toContain('text[data-node-id="t"]');
+    });
+
+    it("stays open under Strict Mode, which mounts the editor twice in development", () => {
+      const stores = createEditorStores(
+        withShape(emptyDoc(), "t", { shape: "text", transform: { x: 100, y: 80 } }),
+      );
+      render(
+        <StrictMode>
+          <EditorStoresProvider stores={stores}>
+            <Canvas />
+          </EditorStoresProvider>
+        </StrictMode>,
+      );
+      act(() => stores.ui.getState().enterTextEdit("t"));
+      expect(stores.ui.getState().textEdit).toBe("t");
+      const input = screen.getByRole("textbox", { name: "Edit text" });
+      expect(document.activeElement).toBe(input);
+      fireEvent.change(input, { target: { value: "Strict" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(stores.documents.temporal.getState().pastStates).toHaveLength(1);
+      expect(stores.documents.getState().inGesture()).toBe(false);
+    });
+
+    it("typing changes the text as you go, and Enter keeps it as one undo step", () => {
+      const { stores, artboard, doc } = textAt();
+      act(() => stores.ui.getState().enterTextEdit("t"));
+      const input = screen.getByRole("textbox", { name: "Edit text" });
+      fireEvent.change(input, { target: { value: "Hi" } });
+      expect(content(doc())).toBe("Hi");
+      fireEvent.change(input, { target: { value: "Hi there" } });
+      // Empty text isn't kept: the last good text stays.
+      fireEvent.change(input, { target: { value: "" } });
+      expect(content(doc())).toBe("Hi there");
+      fireEvent.change(input, { target: { value: "Hello" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(stores.ui.getState().textEdit).toBeNull();
+      expect(artboard.querySelector('[data-overlay="text-edit"]')).toBeNull();
+      expect(content(doc())).toBe("Hello");
+      expect(steps(stores)).toBe(1);
+    });
+
+    it("Escape takes the typing back, leaving no undo step", () => {
+      const { stores, doc } = textAt();
+      act(() => stores.ui.getState().enterTextEdit("t"));
+      const input = screen.getByRole("textbox", { name: "Edit text" });
+      fireEvent.change(input, { target: { value: "oops" } });
+      fireEvent.keyDown(input, { key: "Escape" });
+      expect(content(doc())).toBe("Text");
+      expect(steps(stores)).toBe(0);
+      expect(stores.ui.getState().textEdit).toBeNull();
+    });
+
+    it("a press elsewhere on the canvas keeps the text, before that press does anything", () => {
+      const { stores, artboard, drag, doc } = textAt();
+      act(() => stores.ui.getState().enterTextEdit("t"));
+      fireEvent.change(screen.getByRole("textbox", { name: "Edit text" }), {
+        target: { value: "Kept" },
+      });
+      // A marquee from an empty spot: its own change (none) comes after the edit closed.
+      drag(artboard, [300, 200], [310, 210]);
+      expect(stores.ui.getState().textEdit).toBeNull();
+      expect(content(doc())).toBe("Kept");
+      expect(steps(stores)).toBe(1);
+      expect(stores.documents.getState().inGesture()).toBe(false);
+    });
+
+    it("presses in the field don't reach the canvas's tools", () => {
+      const { stores } = textAt();
+      act(() => stores.ui.getState().enterTextEdit("t"));
+      const input = screen.getByRole("textbox", { name: "Edit text" });
+      fireEvent.pointerDown(input, { button: 0, pointerId: 1, ...at(100, 80) });
+      expect(stores.ui.getState().textEdit).toBe("t");
+      expect(stores.ui.getState().marquee).toBeNull();
+    });
   });
 
   it("auto-key: a drag at 0.5 s stays on that frame, keys translate and shows handles on the pose", () => {

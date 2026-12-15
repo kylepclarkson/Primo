@@ -58,6 +58,48 @@ exports[`path data snapshots > star with 7 points, inner ratio 0.6 1`] = `
 }
 `;
 
+exports[`path data snapshots > text anchored at the end 1`] = `
+{
+  "attrs": {
+    "font-family": "serif",
+    "font-size": 20,
+    "font-weight": "bold",
+    "text-anchor": "end",
+    "x": 27.5,
+    "y": 6.8,
+  },
+  "tag": "text",
+  "text": "Hello",
+}
+`;
+
+exports[`path data snapshots > text anchored at the middle 1`] = `
+{
+  "attrs": {
+    "font-family": "serif",
+    "font-size": 20,
+    "text-anchor": "middle",
+    "x": 0,
+    "y": 6.8,
+  },
+  "tag": "text",
+  "text": "Hello",
+}
+`;
+
+exports[`path data snapshots > text anchored at the start 1`] = `
+{
+  "attrs": {
+    "font-family": "serif",
+    "font-size": 20,
+    "x": -25,
+    "y": 6.8,
+  },
+  "tag": "text",
+  "text": "Hello",
+}
+`;
+
 exports[`path data snapshots > triangle 1`] = `
 {
   "attrs": {

@@ -9,6 +9,7 @@ import { polygon } from "./polygon";
 import { rect } from "./rect";
 import { createShapeRegistry, type ShapeRegistry } from "./registry";
 import { star } from "./star";
+import { text } from "./text";
 import { triangle } from "./triangle";
 import type { AnyShapeDefinition } from "./types";
 
@@ -25,6 +26,7 @@ export const BUILT_IN_SHAPES: readonly AnyShapeDefinition[] = [
   polygon,
   star,
   cylinder,
+  text,
   path,
 ];
 

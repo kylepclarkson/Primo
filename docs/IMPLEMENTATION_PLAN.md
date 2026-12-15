@@ -454,8 +454,8 @@ interface Emitter {
 
 ## 7. Persistence
 
-- File envelope: `{ "format": "primo-project", "version": 4, "document": { ... } }` (version 2 since M8, see decision 14; 3 with
-  gradients; 4 with scale per axis, see decision 18).
+- File envelope: `{ "format": "primo-project", "version": 5, "document": { ... } }` (version 2 since M8, see decision 14; 3 with
+  gradients; 4 with scale per axis, see decision 18; 5 with text, see decision 21).
 - `parseProject(text)` runs JSON.parse, then `migrate` (a chain of pure `vN -> vN+1` functions), then zod validation, and returns
   `Result<Document, ProjectError>`. A newer version is rejected with "made with a newer version". Every id is checked with `isCssSafeId`, so imported ids
   cannot inject CSS or markup.
@@ -1123,6 +1123,51 @@ after M9) needs all three, and settling the format here means it changes once.
       position fields still edit the resting pose.
     - **Nudges** key translate through `applyMerged`, which joins a run of changes with the same key (time and
       selection) into one undo step, as long as nothing else changed the document in between.
+
+21. **Text (issue #31):**
+    - **One line, centered like any shape.** Geometry is `{ content, fontSize, fontFamily, fontWeight, anchor, width,
+ascent, descent }`, with generic font families only (sans serif, serif, monospace, system UI), since exports
+      don't embed fonts. The bounds are the line's advance width by the font's ascent plus descent; `toElement`
+      places the baseline and the anchor (`x` at the start, middle or end of that box) so the box is centered on
+      (0, 0). Content must hold something besides spaces and tabs, be one line, and contain only characters XML
+      allows.
+    - **Stored size (review fix):** `width`, `ascent` and `descent` are measured when the text is made or edited
+      (`measureText`, through the shape's `refresh` after Inspector edits, and in `resize` and `fromDrag`) and saved,
+      not measured on each render. Fonts measure differently in each browser and in Node, so a measured-on-render
+      size would move a start- or end-anchored line between them. Stored, the anchored end and the baseline stay
+      where they were put everywhere; only the selection box can be slightly off where the fonts differ, until the
+      next edit measures again. Rendering never depends on the measurer, so web fonts loading late can't leave the
+      canvas stale.
+    - **Measuring:** `core/shapes/text.ts` asks a pluggable measurer (`setTextMeasurer`) for the size at the text's
+      font size (browsers round the ascent and descent at each size, so scaling one measurement drifts by up to half a
+      unit). The editor installs `browserTextMeasurer` (`getBBox` on a hidden SVG `<text>`, cached by font, size and
+      content, cleared when web fonts load) before it opens a project. Without a browser (tests, Node exports) an
+      estimate from the character count stands in, so snapshots don't depend on the machine's fonts.
+    - **Placing:** a click places "Text" at 32; a drag fits it to the box, a flat drag (one grid row) sizes it by its
+      width, and a drag too small for 8 units places the default.
+    - **Clicking:** text is hit over its whole box (`hitBounds`: a transparent rect in the hit layer), so a click
+      between letters selects it. The hit layer is above the scene, so that box also wins over shapes drawn above
+      the text, as the wide stroke of an unfilled shape already does.
+    - **Sizing:** `fixedAspect` (resizing scales the font evenly), and the Inspector has a Font size field instead of
+      Size (`sizeFields: false`). Inspector edits keep the anchored end and the baseline still (`editShift`).
+    - **Params** can now be text and choice fields as well as numbers (`ParamField.kind`), so the Inspector stays
+      driven by the registry. Escape in the Inspector's text field takes back the edit.
+    - **Editing on the canvas:** a shape's `textParam` (text's content) is typed right on the canvas: on placing
+      it, on a double-click once it's selected, or with Enter. `ui.textEdit` names the shape; `TextEditOverlay` lays
+      an `<input>` in a `<foreignObject>` over it with the node's world matrix, font, size, alignment and colour, and
+      hides the scene's text while it shows. Each keystroke goes through `setShapeParam` (the Inspector's path:
+      validate, measure, keep the anchored end still); text that isn't valid (empty) isn't applied. The edit is one
+      gesture: Enter, a blur or a press on the canvas ends it, Escape cancels it. It ends synchronously when
+      `textEdit` changes (selection, tool, the shape going away), so a press that ends it starts its own change
+      after the edit's undo step has closed. It always edits the resting pose (`mode: "edit"`).
+    - **Blank text** can't be stored (it would show nothing), so typing it blank, on the canvas or in the
+      Inspector's Text field, deletes the shape when the typing ends (`removeIfBlank`), in the same undo step;
+      Escape still restores it. Meanwhile `ui.textDraft` carries what's typed: the Inspector shows the canvas's
+      draft, and the canvas hides text whose draft is blank, so the two never disagree.
+    - **Not supported:** draw-on (`supportsDraw: false`) and Combine (no `outline`). Multi-line text (`<tspan>`) is
+      left for later.
+    - **File version 5:** a no-op migration from 4, so older builds refuse files with text as newer rather than
+      damaged. `project.v5.json` is its fixture.
 
 ### Open
 

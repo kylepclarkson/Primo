@@ -32,10 +32,17 @@ export function useGestureProps() {
     open.current = true;
     documents.getState().beginGesture();
   };
+  /** Undo everything this control changed since it opened the gesture, and close it. */
+  const cancel = () => {
+    if (!open.current) return;
+    open.current = false;
+    documents.getState().cancelGesture();
+  };
   // A control removed while focused gets no blur (e.g. its shape was deleted):
   // close its gesture so history doesn't stay paused.
   useEffect(() => end, [end]);
   return {
+    cancel,
     onFocus: begin,
     onBlur: end,
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
@@ -163,6 +170,75 @@ export function NumberField({
   );
 }
 
+/**
+ * A one-line text input. It keeps what you type while you type, and reports
+ * each change that `accept` allows; otherwise it shows the stored value again
+ * when you leave it (unless `onLeave` deals with it). Typing in it, until it
+ * loses focus, is one undo step; Escape takes it all back.
+ */
+export function TextField({
+  label,
+  value,
+  onChange,
+  accept = () => true,
+  maxLength,
+  onDraft,
+  onLeave,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  accept?: (value: string) => boolean;
+  maxLength?: number;
+  /** What's typed, on each change, and null once the field is left. */
+  onDraft?: (text: string | null) => void;
+  /** The field is left with `text` typed (not by Escape), within the same undo step. */
+  onLeave?: (text: string) => void;
+}) {
+  const id = useId();
+  const gesture = useGestureProps();
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false);
+  /** Set by Escape, so leaving the field then doesn't count as finishing the typing. */
+  const cancelled = useRef(false);
+  return (
+    <Row label={label} htmlFor={id}>
+      <input
+        id={id}
+        type="text"
+        className={inputClass}
+        value={editing ? text : value}
+        maxLength={maxLength}
+        aria-invalid={editing && !accept(text)}
+        onFocus={() => {
+          setEditing(true);
+          setText(value);
+          cancelled.current = false;
+          gesture.onFocus();
+        }}
+        onBlur={() => {
+          setEditing(false);
+          onDraft?.(null);
+          if (!cancelled.current) onLeave?.(text);
+          gesture.onBlur();
+        }}
+        onChange={(e) => {
+          setText(e.target.value);
+          onDraft?.(e.target.value);
+          if (e.target.value !== value && accept(e.target.value)) onChange(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            cancelled.current = true;
+            gesture.cancel();
+          }
+          if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+        }}
+      />
+    </Row>
+  );
+}
+
 /** A slider with its value shown beside it. Each drag is one undo step. */
 export function RangeField({
   label,
@@ -193,7 +269,9 @@ export function RangeField({
         max={max}
         step={step}
         value={value}
-        {...gesture}
+        onFocus={gesture.onFocus}
+        onBlur={gesture.onBlur}
+        onPointerDown={gesture.onPointerDown}
         onChange={(e) => onChange(Number(e.target.value))}
       />
       <output htmlFor={id} className="w-10 text-right tabular-nums">

@@ -26,6 +26,7 @@ export function createToolContext(
     setPathVertex: (vertex) => ui.getState().setPathVertex(vertex),
     setPathJoin: (join) => ui.getState().setPathJoin(join),
     setMarquee: (marquee) => ui.getState().setMarquee(marquee),
+    enterTextEdit: (id) => ui.getState().enterTextEdit(id),
     tool: () => ui.getState().tool,
     setTool: (tool) => ui.getState().setTool(tool),
     autoKeyTime: () => (ui.getState().autoKey ? playback.getState().time : null),

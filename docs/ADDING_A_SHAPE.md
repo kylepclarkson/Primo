@@ -21,10 +21,13 @@ pnpm check     # typecheck, lint and tests should all pass before you change any
 - **Geometry is local and centered.** A shape's geometry describes it in its own frame, centered on (0, 0). Position,
   rotation and scale belong to the node's transform, never to the geometry. `bounds(g)` must be centered for any
   geometry the shape creates.
-- **Geometry is plain JSON numbers.** It is saved in project files, so keep it to numbers (and, if you must, arrays or
-  objects of numbers). Every field gets a zod schema.
+- **Geometry is plain JSON.** It is saved in project files, so keep it to numbers (and, if you must, arrays or
+  objects of numbers, or strings from a fixed set, like a font). Every field gets a zod schema.
 - **`src/core` is pure.** No React, Next or DOM APIs: ESLint rejects them. `toElement` returns a description of an SVG
-  element (`{ tag, attrs }`), not a DOM node.
+  element (`{ tag, attrs }`), not a DOM node. Text is the one shape whose size needs a browser: `text.ts` measures
+  through `setTextMeasurer`, which the editor points at a hidden SVG `<text>` (`src/editor/text-measure.ts`), and
+  falls back to an estimate from the number of characters in tests and in Node. It measures only when the text is
+  made or edited and stores the result in the geometry, so it's drawn the same everywhere.
 - **Resizing changes geometry, not scale.** `resize(g, width, height)` returns geometry of that size, so strokes stay
   crisp.
 
@@ -92,16 +95,21 @@ What each field does:
 | `type`             | Stored in project files and used in exported markup. Lowercase, unique, and never renamed once released (old project files would stop loading).                                                                                         |
 | `label`, `icon`    | Shown in the toolbar and the Inspector.                                                                                                                                                                                                 |
 | `schema`           | Validates geometry read from storage and imported files. Use `z.strictObject` so unknown keys are rejected, and `length()` from `common.ts` for sizes.                                                                                  |
-| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `p`, `r`, `o` and `l` are taken) and `defaults` that are merged over `fromDrag`'s result.                                      |
-| `fixedAspect`      | `true` if width and height can't differ (like the circle). The Inspector then shows one Size field.                                                                                                                                     |
+| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `h`, `p`, `r`, `o`, `l` and `t` are taken) and `defaults` that are merged over `fromDrag`'s result.                            |
+| `fixedAspect`      | `true` if the shape keeps its proportions (the circle; text). Resizing is then uniform and the Inspector shows one Size field.                                                                                                          |
 | `example()`        | A typical, valid geometry. The contract tests and the Inspector tests use it.                                                                                                                                                           |
 | `fromDrag`         | Geometry from a drag of `dx × dy` (signed). With `shift`, constrain it (`dragSize` squares it up).                                                                                                                                      |
 | `bounds`, `resize` | Local bounding box, and geometry with a given size.                                                                                                                                                                                     |
-| `toElement`        | One SVG element: `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline` or `path`. The helpers in `src/core/geometry/` format numbers (3 decimals) so exports diff cleanly.                                                         |
+| `toElement`        | One SVG element: `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, `path` or `text` (with its content in `text`). The helpers in `src/core/geometry/` format numbers (3 decimals) so exports diff cleanly.                    |
 | `outline`          | Optional. The area as closed subpaths (curves allowed) in the same frame as `toElement`, for **Combine**; `filled` says whether the shape has a fill. Leave it out for shapes with no area. The contract tests check it fills `bounds`. |
 | `supportsDraw`     | Whether the draw-on animation applies. It works on any element with a stroke; set `false` only if it would look wrong.                                                                                                                  |
 | `defaultStyle`     | Optional style for new shapes. The line uses it to start with no fill.                                                                                                                                                                  |
-| `params`           | Extra number fields for the Inspector, each naming a numeric geometry key. Keep `min`, `max` and `step` in line with the schema.                                                                                                        |
+| `params`           | Extra Inspector fields, each naming a geometry key: numbers by default (keep `min`, `max` and `step` in line with the schema), or `kind: "text"` and `kind: "choice"` for string fields.                                                |
+| `sizeFields`       | Optional. `false` hides the Inspector's size fields, for a shape sized by one of its params (text, by its font size).                                                                                                                   |
+| `refresh`          | Optional. Brings values derived from the others up to date after an Inspector edit (text measures itself again).                                                                                                                        |
+| `hitBounds`        | Optional. `true` makes the shape clickable anywhere in its bounds, whatever its fill (text, between its letters).                                                                                                                       |
+| `editShift`        | Optional. How far the center moves when an Inspector field changes the geometry, so the right part stays put (text keeps its anchored end).                                                                                             |
+| `textParam`        | Optional. A `kind: "text"` param typed right on the canvas: when the shape is placed, on a double-click, or with Enter (text's content).                                                                                                |
 | `vertices`         | Point-level editing. Only the pen's custom shape has it; leave it out.                                                                                                                                                                  |
 
 ## 2. Register it

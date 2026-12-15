@@ -226,10 +226,13 @@ describe("combineShapes", () => {
 
   it("combines every kind of shape with an area", () => {
     let d = emptyDoc();
+    // Every shape has an area except these, which are left out of combining.
+    const noArea = ["line", "text"];
+    for (const type of noArea) expect(shapes.get(type).outline, type).toBeUndefined();
     const types = shapes
       .all()
       .map((def) => def.type)
-      .filter((t) => t !== "line");
+      .filter((t) => !noArea.includes(t));
     types.forEach((type, i) => {
       d = withShape(d, type, { shape: type, transform: { x: i * 20, y: i * 5 } });
     });

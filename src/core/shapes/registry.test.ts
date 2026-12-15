@@ -6,13 +6,43 @@ import { path } from "./path";
 import { rect } from "./rect";
 import type { AnyShapeDefinition } from "./types";
 
-const ELEMENT_TAGS = ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path"];
+const ELEMENT_TAGS = ["rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "text"];
+/** String attributes that name something (text's font settings), so needn't contain numbers. */
+const NAMING_ATTRS = new Set(["font-family", "font-weight", "text-anchor"]);
 const NUMBER = /-?\d+(\.\d+)?(e-?\d+)?/g;
 
 const expectCentered = (def: AnyShapeDefinition, g: unknown) => {
   const b = def.bounds(g);
   expect(b.x).toBeCloseTo(-b.width / 2, 9);
   expect(b.y).toBeCloseTo(-b.height / 2, 9);
+};
+
+/**
+ * `g`'s bounds fill a `width × height` box: exactly, or for a fixed-aspect
+ * shape, keeping its proportions (`aspect`, width / height), as large as fits.
+ */
+const expectFills = (
+  def: AnyShapeDefinition,
+  g: unknown,
+  width: number,
+  height: number,
+  aspect: number,
+) => {
+  const b = def.bounds(g);
+  if (!def.fixedAspect) {
+    expect(b.width).toBeCloseTo(width, 9);
+    expect(b.height).toBeCloseTo(height, 9);
+    return;
+  }
+  const h = Math.min(height, width / aspect);
+  expect(b.width).toBeCloseTo(h * aspect, 9);
+  expect(b.height).toBeCloseTo(h, 9);
+};
+
+/** Width over height of a shape's example. */
+const aspectOf = (def: AnyShapeDefinition) => {
+  const b = def.bounds(def.example());
+  return b.width / b.height;
 };
 
 const expectValid = (def: AnyShapeDefinition, g: unknown) => {
@@ -46,7 +76,9 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
           expect(Number.isFinite(value), key).toBe(true);
         } else {
           expect(value, key).not.toMatch(/NaN|Infinity|undefined/);
-          expect(value.match(NUMBER)?.length ?? 0, key).toBeGreaterThan(0);
+          if (!NAMING_ATTRS.has(key)) {
+            expect(value.match(NUMBER)?.length ?? 0, key).toBeGreaterThan(0);
+          }
         }
       }
     });
@@ -67,14 +99,7 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
       const g = def.resize(def.example(), 120, 40);
       expectValid(def, g);
       expectCentered(def, g);
-      const b = def.bounds(g);
-      if (def.fixedAspect) {
-        expect(b.width).toBeCloseTo(40, 9);
-        expect(b.height).toBeCloseTo(40, 9);
-      } else {
-        expect(b.width).toBeCloseTo(120, 9);
-        expect(b.height).toBeCloseTo(40, 9);
-      }
+      expectFills(def, g, 120, 40, aspectOf(def));
     });
 
     it.runIf(def.fromDrag)("fromDrag fills the drag box, centered, in any direction", () => {
@@ -87,11 +112,7 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
         const g = def.fromDrag!(dx, dy, { shift: false });
         expectValid(def, g);
         expectCentered(def, g);
-        const b = def.bounds(g);
-        const w = Math.abs(dx);
-        const h = Math.abs(dy);
-        expect(b.width).toBeCloseTo(def.fixedAspect ? Math.min(w, h) : w, 9);
-        expect(b.height).toBeCloseTo(def.fixedAspect ? Math.min(w, h) : h, 9);
+        expectFills(def, g, Math.abs(dx), Math.abs(dy), aspectOf(def));
       }
     });
 
@@ -146,9 +167,31 @@ describe.each(shapes.all().map((def) => [def.type, def] as const))(
       }
     });
 
-    it("params refer to numeric geometry fields", () => {
+    it("params refer to geometry fields of their kind, and every choice is valid", () => {
       const example = def.example() as Record<string, unknown>;
-      for (const param of def.params) expect(typeof example[param.key], param.key).toBe("number");
+      for (const param of def.params) {
+        const value = example[param.key];
+        if (param.kind === "text") {
+          expect(typeof value, param.key).toBe("string");
+          expect(
+            def.schema.safeParse({ ...example, [param.key]: "x".repeat(param.maxLength + 1) })
+              .success,
+          ).toBe(false);
+        } else if (param.kind === "choice") {
+          expect(
+            param.options.map((o) => o.value),
+            param.key,
+          ).toContain(value);
+          for (const { value: v } of param.options)
+            expectValid(def, { ...example, [param.key]: v });
+        } else {
+          expect(typeof value, param.key).toBe("number");
+        }
+      }
+    });
+
+    it.runIf(def.textParam)("edits one of its text params on the canvas", () => {
+      expect(def.params.find((p) => p.key === def.textParam)?.kind).toBe("text");
     });
   },
 );
@@ -164,6 +207,7 @@ describe("shape registry", () => {
       "polygon",
       "star",
       "cylinder",
+      "text",
       "path",
     ]);
     const toolIds = shapes.tools().map((t) => t.tool.id);

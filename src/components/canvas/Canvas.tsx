@@ -52,6 +52,7 @@ import {
   SelectionOverlay,
 } from "./overlays";
 import { PathEditOverlay, PenOverlay } from "./PathOverlays";
+import { TextEditOverlay } from "./TextEditOverlay";
 import { SceneView } from "./SceneView";
 
 /** `"subpath:index"`, as path overlays write it in `data-segment`. */
@@ -396,6 +397,8 @@ export function Canvas() {
     if (e.button !== 0 || gesture.current || pan.current) return;
     // Finish any Inspector edit first, so its undo step closes before this one starts.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // Likewise text being typed on the canvas, even if its field had lost focus.
+    if (stores.ui.getState().textEdit) stores.ui.getState().exitTextEdit();
     const event = toToolEvent(e);
     if (!event) return;
     e.preventDefault();
@@ -529,6 +532,7 @@ export function Canvas() {
             <PathEditOverlay />
             <MarqueeOverlay />
             <HandlesOverlay />
+            <TextEditOverlay />
           </svg>
         </div>
       </div>

@@ -1,0 +1,247 @@
+{
+  "format": "primo-project",
+  "version": 5,
+  "document": {
+    "version": 1,
+    "projectId": "fixv5",
+    "name": "Fixture v5: text",
+    "artboard": {
+      "width": 400,
+      "height": 200,
+      "background": "#ffffff"
+    },
+    "grid": {
+      "size": 10,
+      "snap": true
+    },
+    "root": ["n1", "n2", "n3", "n4"],
+    "nodes": {
+      "n1": {
+        "kind": "shape",
+        "id": "n1",
+        "name": "Title",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 200,
+          "y": 40,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "text",
+        "geometry": {
+          "content": "Primo & <friends>",
+          "fontSize": 32,
+          "fontFamily": "sans-serif",
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "width": 329.12,
+          "ascent": 28.8,
+          "descent": 7.04
+        },
+        "style": {
+          "fill": "#1e1b4b",
+          "stroke": "none",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      },
+      "n2": {
+        "kind": "shape",
+        "id": "n2",
+        "name": "Caption",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 20,
+          "y": 100,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "text",
+        "geometry": {
+          "content": "Left  aligned",
+          "fontSize": 16,
+          "fontFamily": "serif",
+          "fontWeight": "normal",
+          "anchor": "start",
+          "width": 96,
+          "ascent": 14.4,
+          "descent": 3.52
+        },
+        "style": {
+          "fill": "#6366f1",
+          "stroke": "#1e1b4b",
+          "strokeWidth": 0.5,
+          "opacity": 0.8
+        }
+      },
+      "n3": {
+        "kind": "shape",
+        "id": "n3",
+        "name": "Code",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 380,
+          "y": 140,
+          "rotation": -10,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "r0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "r1",
+                  "offset": 1,
+                  "value": 10
+                }
+              ]
+            },
+            {
+              "prop": "fill",
+              "keyframes": [
+                {
+                  "id": "f0",
+                  "offset": 0.5,
+                  "value": "#be185d"
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "text",
+        "geometry": {
+          "content": "x = 1;",
+          "fontSize": 20,
+          "fontFamily": "monospace",
+          "fontWeight": "normal",
+          "anchor": "end",
+          "width": 72,
+          "ascent": 18,
+          "descent": 4.4
+        },
+        "style": {
+          "fill": "#1e1b4b",
+          "stroke": "none",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      },
+      "n4": {
+        "kind": "shape",
+        "id": "n4",
+        "name": "System",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 200,
+          "y": 180,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "o0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "o1",
+                  "offset": 1,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "text",
+        "geometry": {
+          "content": "System UI",
+          "fontSize": 14,
+          "fontFamily": "system-ui",
+          "fontWeight": "normal",
+          "anchor": "middle",
+          "width": 69.3,
+          "ascent": 12.6,
+          "descent": 3.08
+        },
+        "style": {
+          "fill": "#1e1b4b",
+          "stroke": "none",
+          "strokeWidth": 2,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

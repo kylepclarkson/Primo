@@ -7,6 +7,7 @@ import { removeNodes, updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
 import type { PrimoDocument, ShapeNode } from "@/core/model/types";
 import type { PathGeometry } from "@/core/shapes/path";
+import { estimateText, type TextGeometry } from "@/core/shapes/text";
 import { Editor } from "./Editor";
 
 const shapeAt = (doc: PrimoDocument, id: string): ShapeNode => {
@@ -257,6 +258,8 @@ describe("Inspector", () => {
     return h;
   };
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+  /** A text shape's Text field (the toolbar's Text tool has the same name). */
+  const textBox = () => screen.getByRole("textbox", { name: "Text" }) as HTMLInputElement;
 
   it("shows artboard settings when nothing is selected, and they change the document", () => {
     const { doc, undoSteps } = setup();
@@ -377,6 +380,140 @@ describe("Inspector", () => {
     expect(screen.queryByLabelText("Width")).toBeNull();
     typeInto(field("Size"), "30");
     expect(shapeAt(doc(), "a").geometry).toEqual({ r: 15 });
+  });
+
+  it("a text shape edits its text, size, font, weight and anchor, keeping its anchored end still", () => {
+    const start = withShape(emptyDoc(), "a", { shape: "text", transform: { x: 100, y: 100 } });
+    const { doc, undoSteps } = selected(
+      updateNode(start, "a", { geometry: { ...shapes.get("text").example(), anchor: "start" } }),
+    );
+    expect(screen.queryByLabelText("Size")).toBeNull();
+    expect(screen.queryByLabelText("Width")).toBeNull();
+    const left = () => {
+      const node = shapeAt(doc(), "a");
+      return node.transform.x + shapes.get("text").bounds(node.geometry).x;
+    };
+    const before = left();
+    typeInto(textBox(), "A longer label");
+    expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "A longer label" });
+    expect(left()).toBeCloseTo(before, 9);
+    typeInto(field("Font size"), "48");
+    fireEvent.change(field("Font"), { target: { value: "monospace" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("radio", { name: "End" }));
+    expect(shapeAt(doc(), "a").geometry).toMatchObject({
+      content: "A longer label",
+      fontSize: 48,
+      fontFamily: "monospace",
+      fontWeight: "bold",
+      anchor: "end",
+    });
+    expect(left()).toBeCloseTo(before, 9);
+    // Each edit measured it again.
+    const g = shapeAt(doc(), "a").geometry as TextGeometry;
+    expect(g.width).toBe(estimateText(g).width);
+    expect(undoSteps()).toBe(5);
+  });
+
+  describe("the Inspector's Text field typed blank", () => {
+    const blanked = () => {
+      const h = selected(withShape(emptyDoc(), "a", { shape: "text" }));
+      const input = textBox();
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: "Hi" } });
+      fireEvent.change(input, { target: { value: " \t " } });
+      return { ...h, input };
+    };
+    const hidden = () =>
+      [...document.querySelectorAll("style")].some((el) =>
+        el.textContent?.includes('text[data-node-id="a"]'),
+      );
+
+    it("hides the text on the canvas meanwhile, then deletes it once left, as one undo step", () => {
+      const { stores, doc, undoSteps, input } = blanked();
+      expect(hidden()).toBe(true);
+      fireEvent.blur(input);
+      expect("a" in doc().nodes).toBe(false);
+      expect(stores.ui.getState()).toMatchObject({ selection: [], textDraft: null });
+      expect(hidden()).toBe(false);
+      expect(undoSteps()).toBe(1);
+      act(() => stores.documents.getState().undo());
+      expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "Text" });
+    });
+
+    it("deletes it on Enter too", () => {
+      const { doc, input } = blanked();
+      fireEvent.keyDown(input, { key: "Enter" });
+      fireEvent.blur(input); // Enter blurs the field in a browser
+      expect("a" in doc().nodes).toBe(false);
+    });
+
+    it("Escape brings the old text back, shown again on the canvas, with no undo step", () => {
+      const { doc, undoSteps, input } = blanked();
+      fireEvent.keyDown(input, { key: "Escape" });
+      fireEvent.blur(input);
+      expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "Text" });
+      expect(hidden()).toBe(false);
+      expect(undoSteps()).toBe(0);
+    });
+  });
+
+  describe("text typed on the canvas", () => {
+    const editing = () => {
+      const h = selected(withShape(emptyDoc(), "a", { shape: "text" }));
+      act(() => h.stores.ui.getState().enterTextEdit("a"));
+      const canvasField = screen.getByRole("textbox", { name: "Edit text" });
+      return { ...h, canvasField };
+    };
+
+    it("shows in the Inspector as it's typed, blank included", () => {
+      const { canvasField } = editing();
+      fireEvent.change(canvasField, { target: { value: "Hi" } });
+      expect(textBox().value).toBe("Hi");
+      fireEvent.change(canvasField, { target: { value: " " } });
+      expect(textBox().value).toBe(" ");
+    });
+
+    it("left blank, deletes the text when it's finished, as one undo step that undo takes back", () => {
+      const { stores, doc, undoSteps, canvasField } = editing();
+      fireEvent.change(canvasField, { target: { value: "Hi" } });
+      fireEvent.change(canvasField, { target: { value: "  " } });
+      fireEvent.keyDown(canvasField, { key: "Enter" });
+      expect("a" in doc().nodes).toBe(false);
+      expect(stores.ui.getState()).toMatchObject({ textEdit: null, selection: [] });
+      expect(undoSteps()).toBe(1);
+      act(() => stores.documents.getState().undo());
+      expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "Text" });
+    });
+
+    it("left blank, is deleted when the field loses focus too", () => {
+      const { doc, canvasField } = editing();
+      fireEvent.change(canvasField, { target: { value: " " } });
+      fireEvent.blur(canvasField);
+      expect("a" in doc().nodes).toBe(false);
+    });
+
+    it("left blank, Escape still brings the old text back", () => {
+      const { doc, undoSteps, canvasField } = editing();
+      fireEvent.change(canvasField, { target: { value: " " } });
+      fireEvent.keyDown(canvasField, { key: "Escape" });
+      expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "Text" });
+      expect(textBox().value).toBe("Text");
+      expect(undoSteps()).toBe(0);
+    });
+  });
+
+  it("Escape in the Text field takes back what was typed, leaving no undo step", () => {
+    const { doc, undoSteps } = selected(withShape(emptyDoc(), "a", { shape: "text" }));
+    const input = textBox();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "oops" } });
+    expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "oops" });
+    fireEvent.keyDown(input, { key: "Escape" });
+    fireEvent.blur(input);
+    expect(shapeAt(doc(), "a").geometry).toMatchObject({ content: "Text" });
+    expect(undoSteps()).toBe(0);
+    expect(input.value).toBe("Text");
   });
 
   it("a custom shape has a Closed box per piece, one undo step each; too few points disable it", () => {

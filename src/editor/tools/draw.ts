@@ -92,6 +92,8 @@ export function createDrawTool(registered: RegisteredTool): Tool {
       ctx.apply((doc) => addNode(doc, node));
       ctx.select([node.id]);
       ctx.setTool(SELECT_TOOL);
+      // Text starts out being typed.
+      if (def.textParam) ctx.enterTextEdit(node.id);
     },
 
     cancel(ctx) {

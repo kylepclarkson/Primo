@@ -21,6 +21,7 @@ import type { BooleanOp } from "../geometry/boolean";
 import { combineShapes } from "../model/combine";
 import type { NodeId, PrimoDocument, Style, Transform } from "../model/types";
 import { shapes } from "../shapes";
+import { measureText, type TextGeometry } from "../shapes/text";
 
 export interface ExportFixture {
   /** File-name-safe name; also the snapshot and example file name. */
@@ -794,6 +795,79 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
       );
       const d = s.shape("rect", { x: 490, y: 115 }, { geometry: { width: 70, height: 70, rx: 0 } });
       s.combine([c, d], "exclude");
+      return s.doc;
+    },
+  },
+  {
+    name: "text",
+    title: "Text: fonts, weights, anchors and animation",
+    checks: [
+      "Top: a bold sans-serif title, centered, that fades in. The ampersand and the angle brackets show as written.",
+      "Left column: serif, monospace and system-UI lines, each starting at the same left edge (anchored at the start).",
+      "Right: a line ending at the right edge (anchored at the end), outlined in dark blue over a light fill.",
+      "Bottom: a word that spins about its center and changes colour, and one that grows and shrinks.",
+      "Fonts are the viewer's own, so letter shapes may differ between browsers; the positions shouldn't.",
+    ],
+    doc: () => {
+      const s = new Scene("text", "Text", 480, 260);
+      const ink: Partial<Style> = { fill: "#1e1b4b", stroke: "none" };
+      const line = (
+        content: string,
+        transform: Partial<Transform>,
+        font: Partial<TextGeometry>,
+        style: Partial<Style> = ink,
+      ) =>
+        s.shape("text", transform, {
+          geometry: measureText({ ...shapes.get("text").example(), content, ...font }),
+          style,
+        });
+      const title = line("Primo & <text>", { x: 240, y: 36 }, { fontSize: 32, fontWeight: "bold" });
+      s.preset(title, "fade-in");
+      // Start-anchored: geometry is centered, so each line's center is half its width right of x = 30.
+      for (const [i, fontFamily] of (["serif", "monospace", "system-ui"] as const).entries()) {
+        const g: TextGeometry = measureText({
+          ...shapes.get("text").example(),
+          content: `A ${fontFamily} line`,
+          fontSize: 18,
+          fontFamily,
+          anchor: "start",
+        });
+        line(g.content, { x: 30 + shapes.get("text").bounds(g).width / 2, y: 90 + i * 32 }, g);
+      }
+      const end: TextGeometry = measureText({
+        ...shapes.get("text").example(),
+        content: "Ends here",
+        fontSize: 28,
+        anchor: "end",
+      });
+      line(end.content, { x: 450 - shapes.get("text").bounds(end).width / 2, y: 130 }, end, {
+        fill: "#c7d2fe",
+        stroke: "#1e1b4b",
+        strokeWidth: 1,
+      });
+      const spin = line("Spin", { x: 140, y: 210, rotation: -10 }, { fontSize: 36 });
+      s.animate(spin, {
+        timing: timing({ duration: 3000 }),
+        tracks: [
+          {
+            prop: "rotate",
+            keyframes: [
+              { id: s.kf(), offset: 0, value: 0 },
+              { id: s.kf(), offset: 1, value: 360 },
+            ],
+          },
+          {
+            prop: "fill",
+            keyframes: [
+              { id: s.kf(), offset: 0, value: "#1e1b4b" },
+              { id: s.kf(), offset: 0.5, value: "#be185d" },
+              { id: s.kf(), offset: 1, value: "#1e1b4b" },
+            ],
+          },
+        ],
+      });
+      const grow = line("Grow", { x: 340, y: 210 }, { fontSize: 36, fontFamily: "serif" });
+      s.preset(grow, "pulse");
       return s.doc;
     },
   },

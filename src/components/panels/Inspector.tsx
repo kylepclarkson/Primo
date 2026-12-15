@@ -10,6 +10,7 @@ import { isGradient, paintKind, type PaintKind } from "@/core/model/paint";
 import { fillKeyframesLostBy, setFillKind, setGradient } from "@/editor/fill";
 import { setPathClosed } from "@/editor/tools/path-edit";
 import { keyStyle, shownStyle, type KeyedStyle } from "@/editor/auto-key";
+import { removeIfBlank, setShapeGeometry } from "@/editor/shape-edit";
 import { useDocument, useEditorStores, usePoseTime, useUi } from "@/store/react";
 import { KeyframeEditor } from "../timeline/KeyframeEditor";
 import { TimingForm } from "../timeline/TimingForm";
@@ -22,6 +23,8 @@ import {
   RangeField,
   Section,
   SegmentedField,
+  SelectField,
+  TextField,
 } from "./fields";
 import { GradientEditor } from "./GradientEditor";
 
@@ -101,20 +104,22 @@ function TransformSection({ node }: { node: SceneNode }) {
 
 function ShapeSection({ node }: { node: ShapeNode }) {
   const apply = useApply();
+  const { ui } = useEditorStores();
+  const textEdit = useUi((s) => s.textEdit);
+  const textDraft = useUi((s) => s.textDraft);
   const def = shapes.get(node.shape);
   const box = def.bounds(node.geometry);
-  /** Apply a geometry change only if the shape's schema accepts it. */
+  const valid = (geometry: unknown) => def.schema.safeParse(geometry).success;
   const setGeometry = (geometry: unknown) => {
-    if (!def.schema.safeParse(geometry).success) return;
-    apply((d) => updateNode(d, node.id, { geometry }));
+    if (valid(geometry)) apply((d) => setShapeGeometry(d, node.id, geometry));
   };
   const resize = (width: number, height: number) =>
     setGeometry(def.resize(node.geometry, width, height));
-  const g = node.geometry as Record<string, number>;
+  const g = node.geometry as Record<string, unknown>;
 
   return (
     <Section title={def.label}>
-      {def.fixedAspect ? (
+      {def.sizeFields === false ? null : def.fixedAspect ? (
         <NumberField
           label="Size"
           value={box.width}
@@ -140,18 +145,65 @@ function ShapeSection({ node }: { node: ShapeNode }) {
           />
         </>
       )}
-      {def.params.map((field) => (
-        <NumberField
-          key={field.key}
-          label={field.label}
-          value={g[field.key]}
-          min={field.min}
-          max={field.max}
-          step={field.step}
-          integer={field.integer}
-          onChange={(v) => setGeometry({ ...g, [field.key]: v })}
-        />
-      ))}
+      {def.params.map((field) => {
+        const set = (v: unknown) => setGeometry({ ...g, [field.key]: v });
+        switch (field.kind) {
+          case "text": {
+            const isTextParam = field.key === def.textParam;
+            return (
+              <TextField
+                key={field.key}
+                label={field.label}
+                // While it's typed on the canvas, show what's typed there.
+                value={
+                  isTextParam && textEdit === node.id && textDraft?.nodeId === node.id
+                    ? textDraft.text
+                    : String(g[field.key])
+                }
+                // Typed blank: hidden on the canvas meanwhile, and deleted once left.
+                onDraft={
+                  isTextParam
+                    ? (text) =>
+                        ui.getState().setTextDraft(text === null ? null : { nodeId: node.id, text })
+                    : undefined
+                }
+                onLeave={
+                  isTextParam ? (text) => apply((d) => removeIfBlank(d, node.id, text)) : undefined
+                }
+                maxLength={field.maxLength}
+                accept={(v) => valid({ ...g, [field.key]: v })}
+                onChange={set}
+              />
+            );
+          }
+          case "choice": {
+            // A few short choices fit in a row of buttons.
+            const Choice = field.options.length <= 3 ? SegmentedField : SelectField;
+            return (
+              <Choice
+                key={field.key}
+                label={field.label}
+                value={String(g[field.key])}
+                options={field.options}
+                onChange={set}
+              />
+            );
+          }
+          default:
+            return (
+              <NumberField
+                key={field.key}
+                label={field.label}
+                value={g[field.key] as number}
+                min={field.min}
+                max={field.max}
+                step={field.step}
+                integer={field.integer}
+                onChange={set}
+              />
+            );
+        }
+      })}
       {def.vertices?.subpaths(node.geometry).map((s, i, all) => {
         const canClose = s.closed || s.nodes.length >= minNodes(true);
         return (

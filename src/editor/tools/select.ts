@@ -8,7 +8,9 @@ import {
   isAncestorOf,
   isClickable,
   parentWorldMatrix,
+  textEditable,
 } from "@/core/model/selectors";
+import { shapes, type ShapeRegistry } from "@/core/shapes";
 import { posedBounds } from "@/core/animation/pose";
 import { resizeNode, rotateNode, rotationPivot } from "@/core/model/transform-node";
 import { updateNode } from "@/core/model/tree";
@@ -66,6 +68,21 @@ export function enterTarget(
   const chain = chainOf(doc, hit);
   const level = chain.findLastIndex((id) => selection.includes(id));
   return chain[Math.min(level + 1, chain.length - 1)];
+}
+
+/** True if `hit` is the only selected node and its text can be edited on the canvas. */
+export function entersTextEdit(
+  doc: PrimoDocument,
+  hit: NodeId | null,
+  selection: readonly NodeId[],
+  registry: ShapeRegistry = shapes,
+): hit is NodeId {
+  return (
+    hit !== null &&
+    selection.length === 1 &&
+    selection[0] === hit &&
+    textEditable(doc, hit, registry) !== null
+  );
 }
 
 /** False if the node sits inside a group scaled to zero, where pointer positions can't be mapped. */
@@ -354,21 +371,20 @@ export function createSelectTool(): Tool {
     onDoubleClick(event, ctx) {
       const doc = ctx.doc();
       const target = enterTarget(doc, event.hit, ctx.selection());
-      // Double-clicking a selected path edits its points.
+      // Double-clicking a selected path edits its points, and selected text its text.
       if (entersPathEdit(doc, target, ctx.selection(), ctx.registry)) ctx.enterPathEdit(target);
+      else if (entersTextEdit(doc, target, ctx.selection(), ctx.registry))
+        ctx.enterTextEdit(target);
       else if (target !== null) ctx.select([target]);
     },
 
     onKey(key, ctx) {
       const selection = ctx.selection();
-      if (
-        key !== "Enter" ||
-        drag ||
-        !entersPathEdit(ctx.doc(), selection[0] ?? null, selection, ctx.registry)
-      ) {
-        return false;
-      }
-      ctx.enterPathEdit(selection[0]);
+      const one = selection[0] ?? null;
+      if (key !== "Enter" || drag) return false;
+      if (entersPathEdit(ctx.doc(), one, selection, ctx.registry)) ctx.enterPathEdit(one);
+      else if (entersTextEdit(ctx.doc(), one, selection, ctx.registry)) ctx.enterTextEdit(one);
+      else return false;
       return true;
     },
 

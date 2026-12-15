@@ -109,7 +109,8 @@ const HIT_STROKE = 12;
 /**
  * Unfilled shapes (lines, outlines) can only be clicked on their stroke. This
  * layer gives each one an invisible, wide stroke that carries the same
- * `data-node-id`, so they're easy to click. Editor-only: not part of the scene.
+ * `data-node-id`, so they're easy to click, and shapes hit over their whole
+ * box (`hitBounds`: text) an invisible box. Editor-only: not part of the scene.
  */
 export function HitOverlay() {
   const id = useId();
@@ -127,21 +128,36 @@ export function HitOverlay() {
       </defs>
       {drawOrder(doc).map((id) => {
         const node = doc.nodes[id];
-        if (node.kind !== "shape" || node.style.fill !== "none" || !isClickable(doc, id)) {
-          return null;
-        }
+        if (node.kind !== "shape" || !isClickable(doc, id)) return null;
         const def = shapes.get(node.shape);
+        if (!def.hitBounds && node.style.fill !== "none") return null;
         if (!def.schema.safeParse(node.geometry).success) return null;
-        const { tag, attrs } = def.toElement(node.geometry);
         const { a, b, c, d, e, f } =
           time === null ? worldMatrix(doc, node.id) : posedWorldMatrix(doc, node.id, time);
+        const common = {
+          key: node.id,
+          "data-node-id": node.id,
+          transform: `matrix(${a} ${b} ${c} ${d} ${e} ${f})`,
+        };
+        if (def.hitBounds) {
+          // The whole box, so a click between letters still lands.
+          const box = def.bounds(node.geometry);
+          return createElement("rect", {
+            ...common,
+            x: box.x,
+            y: box.y,
+            width: box.width,
+            height: box.height,
+            fill: "transparent",
+            pointerEvents: "all",
+          });
+        }
+        const { tag, attrs } = def.toElement(node.geometry);
         const props: Record<string, string | number> = {};
         for (const [k, v] of Object.entries(attrs)) props[reactPropName(k)] = v;
         return createElement(tag, {
           ...props,
-          key: node.id,
-          "data-node-id": node.id,
-          transform: `matrix(${a} ${b} ${c} ${d} ${e} ${f})`,
+          ...common,
           fill: "none",
           stroke: "transparent",
           strokeWidth: HIT_STROKE,
@@ -160,7 +176,7 @@ export function DraftOverlay() {
   const { width, height } = useDocument((s) => s.doc.artboard);
   if (!draft) return null;
   const def = shapes.get(draft.shape);
-  const { tag, attrs } = def.toElement(draft.geometry);
+  const { tag, attrs, text } = def.toElement(draft.geometry);
   const style = { ...defaultStyle(), ...def.defaultStyle?.(draft.geometry) };
   const node = {
     tag,
@@ -172,6 +188,7 @@ export function DraftOverlay() {
       "stroke-width": style.strokeWidth,
     },
     children: [],
+    text,
   };
   // Clipped to the artboard, as the finished shape will be.
   return (

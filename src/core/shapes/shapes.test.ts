@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { apply, fromTransform, shiftOrigin } from "../geometry/matrix";
 import { formatPathData, isSmooth, segmentAt, type Subpath } from "../geometry/path-data";
 import { cubicAt } from "../geometry/bezier";
@@ -9,6 +9,14 @@ import { centeredPath, path, pathFromPoints, type PathGeometry } from "./path";
 import { polygon } from "./polygon";
 import { rect } from "./rect";
 import { star } from "./star";
+import {
+  estimateText,
+  measureText,
+  setTextMeasurer,
+  text,
+  type TextFont,
+  type TextGeometry,
+} from "./text";
 import { triangle } from "./triangle";
 
 describe("path data snapshots", () => {
@@ -33,6 +41,20 @@ describe("path data snapshots", () => {
     { width: 100, height: 40, capHeight: 0 },
   ])("cylinder %o", (g) => {
     expect(cylinderPath(g)).toMatchSnapshot();
+  });
+
+  it.each(["start", "middle", "end"] as const)("text anchored at the %s", (anchor) => {
+    expect(
+      text.toElement(
+        measureText({
+          content: "Hello",
+          fontSize: 20,
+          fontFamily: "serif",
+          fontWeight: anchor === "end" ? "bold" : "normal",
+          anchor,
+        }),
+      ),
+    ).toMatchSnapshot();
   });
 });
 
@@ -587,5 +609,114 @@ describe("path", () => {
     expect(wide.y).toBeCloseTo(-15, 9);
     expect(wide.width).toBeCloseTo(80, 9);
     expect(wide.height).toBeCloseTo(30, 9);
+  });
+});
+
+describe("text", () => {
+  /** A measurer with round numbers: per unit of font size, 0.5 wide per character, ascent 0.8, descent 0.2. */
+  const measure = () =>
+    setTextMeasurer(({ content, fontSize }) => ({
+      width: content.length * 0.5 * fontSize,
+      ascent: 0.8 * fontSize,
+      descent: 0.2 * fontSize,
+    }));
+  afterEach(() => setTextMeasurer(null));
+  const font: Omit<TextGeometry, "width" | "ascent" | "descent"> = {
+    content: "Hello",
+    fontSize: 20,
+    fontFamily: "sans-serif",
+    fontWeight: "normal",
+    anchor: "start",
+  };
+  /** "Hello" at 20, measured with `measure`: 50 × 20. */
+  const hello = (): TextGeometry => {
+    measure();
+    return measureText(font);
+  };
+  /** Edited as the Inspector does: the change, then measured again. */
+  const edit = (g: TextGeometry, patch: Partial<TextGeometry>) => text.refresh!({ ...g, ...patch });
+
+  it("is as big as the measured text, with the baseline placed to center it", () => {
+    const g = hello();
+    expect(g).toMatchObject({ width: 50, ascent: 16, descent: 4 });
+    expect(text.bounds(g)).toEqual({ x: -25, y: -10, width: 50, height: 20 });
+    // Baseline at ascent − height / 2 = 16 − 10.
+    expect(text.toElement(g).attrs).toMatchObject({ x: -25, y: 6 });
+    expect(text.toElement({ ...g, anchor: "middle" }).attrs).toMatchObject({ x: 0 });
+    expect(text.toElement({ ...g, anchor: "end" }).attrs).toMatchObject({ x: 25 });
+    expect(text.toElement(g).text).toBe("Hello");
+  });
+
+  it("is drawn from its stored size, so it stays put wherever the fonts measure differently", () => {
+    const g = hello();
+    // Another browser (here, the estimate) measures differently: nothing moves.
+    setTextMeasurer(null);
+    expect(text.bounds(g)).toEqual({ x: -25, y: -10, width: 50, height: 20 });
+    expect(text.toElement(g).attrs).toMatchObject({ x: -25, y: 6 });
+    // Until it's edited, when it's measured again.
+    expect(edit(g, { content: "Hi" }).width).toBe(estimateText({ ...font, content: "Hi" }).width);
+  });
+
+  it("resizes and drags out by font size, keeping its proportions", () => {
+    const g = hello();
+    expect(text.resize(g, 100, 1000)).toMatchObject({ fontSize: 40, width: 100 });
+    expect(text.resize(g, 1000, 10).fontSize).toBe(10);
+    // "Text" is 2 × 4 = 80 wide at size 40.
+    expect(text.fromDrag!(-100, 40, { shift: false })).toMatchObject({ fontSize: 40, width: 80 });
+  });
+
+  it("sizes a flat drag by its width, and a tiny one at the default size", () => {
+    measure();
+    // Snapped to one grid row: no height at all.
+    expect(text.fromDrag!(200, 0, { shift: false }).fontSize).toBe(100);
+    expect(text.fromDrag!(160, 3, { shift: false }).fontSize).toBe(80);
+    expect(text.fromDrag!(10, 0, { shift: false }).fontSize).toBe(32);
+    expect(text.fromDrag!(0, 0, { shift: false }).fontSize).toBe(32);
+  });
+
+  it("keeps its anchored end and its baseline still when an Inspector edit changes its size", () => {
+    const g = hello();
+    const longer = (h: TextGeometry) => edit(h, { content: "Hello there" }); // 60 wider
+    expect(text.editShift!(g, longer(g))).toEqual({ x: 30, y: 0 });
+    const end: TextGeometry = { ...g, anchor: "end" };
+    expect(text.editShift!(end, longer(end))).toEqual({ x: -30, y: 0 });
+    const middle: TextGeometry = { ...g, anchor: "middle" };
+    expect(text.editShift!(middle, longer(middle))).toEqual({ x: 0, y: 0 });
+    // Twice the size: the left end and the baseline stay (both were 25 and 6 from the center).
+    expect(text.editShift!(g, edit(g, { fontSize: 40 }))).toEqual({ x: 25, y: -6 });
+    // Changing only the anchor moves nothing.
+    expect(text.editShift!(g, edit(g, { anchor: "end" }))).toEqual({ x: 0, y: 0 });
+  });
+
+  it("estimates a size without a browser, collapsing only the spaces SVG collapses", () => {
+    const width = (content: string, f: Partial<TextFont> = {}) =>
+      estimateText({ ...font, ...f, content }).width;
+    expect(width("  a \t  b ")).toBe(width("a b"));
+    expect(width("a b")).toBeGreaterThan(0);
+    expect(width("a b", { fontWeight: "bold" })).toBeGreaterThan(width("a b"));
+    // A non-breaking space is drawn, not collapsed.
+    expect(width("a\u00a0\u00a0b")).toBeGreaterThan(width("a b"));
+  });
+
+  it("refuses content that is empty, more than one line, or not something XML can hold", () => {
+    const g = text.example();
+    const ok = (content: string) => text.schema.safeParse({ ...g, content }).success;
+    expect(ok("a\tb")).toBe(true);
+    expect(ok("\u00a0")).toBe(true); // a non-breaking space shows
+    expect(ok("😀 ok")).toBe(true);
+    for (const bad of [
+      "",
+      " \t ",
+      "a\nb",
+      "a\rb",
+      "a\u000cb",
+      "a\u0000b",
+      "a\u000bb",
+      "\ud800x",
+      "x\udc00",
+      "\uffff",
+    ]) {
+      expect(ok(bad), JSON.stringify(bad)).toBe(false);
+    }
   });
 });
