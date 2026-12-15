@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { apply } from "@/core/geometry/matrix";
 import { sequentialIds } from "@/core/model/ids";
 import { worldMatrix } from "@/core/model/selectors";
-import { updateNode } from "@/core/model/tree";
+import { removeNodes, updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
@@ -69,6 +69,27 @@ describe("draw tool", () => {
     expect(h.stores.ui.getState().tool).toBe(SELECT_TOOL);
     expect(h.stores.ui.getState().draft).toBeNull();
     expect(h.undoSteps()).toBe(1);
+  });
+
+  it("a click with the text tool places text there, ready to type on the canvas", () => {
+    const h = harness();
+    const tool = h.tool("text");
+    tool.onPointerDown(h.ev(100, 60), h.ctx);
+    tool.onPointerUp(h.ev(100, 60), h.ctx);
+    const node = h.doc().nodes.new0;
+    expect(node).toMatchObject({ kind: "shape", shape: "text", name: "Text" });
+    expect(node.transform).toMatchObject({ x: 100, y: 60 });
+    expect(node.kind === "shape" && node.geometry).toMatchObject({ content: "Text" });
+    expect(node.kind === "shape" && node.style.stroke).toBe("none");
+    expect(h.stores.ui.getState().textEdit).toBe("new0");
+    expect(h.selection()).toEqual(["new0"]);
+    expect(toolList().find((t) => t.id === "text")?.shortcut).toBe("t");
+  });
+
+  it("other shapes don't start text editing", () => {
+    const h = harness();
+    h.drag(h.tool("rect"), [20, 30], [120, 90]);
+    expect(h.stores.ui.getState().textEdit).toBeNull();
   });
 
   it("works in every drag direction", () => {
@@ -562,6 +583,54 @@ describe("select tool: auto-key", () => {
     h.drag(h.tool(SELECT_TOOL), [100, 100], [160, 80], { hit: "r" });
     expect(h.doc().nodes.r.transform).toMatchObject({ x: 160, y: 80 });
     expect(h.doc().nodes.r.animation.tracks).toEqual([]);
+  });
+});
+
+describe("select tool: editing text", () => {
+  const textDoc = () =>
+    withGroup(withShape(emptyDoc(), "t", { shape: "text", transform: { x: 100, y: 100 } }), "g");
+
+  it("double-clicking selected text edits it on the canvas, in the resting pose", () => {
+    const h = harness(textDoc());
+    const select = h.tool(SELECT_TOOL);
+    // Not selected yet (on the canvas, the press before it selects it): it only selects.
+    select.onDoubleClick!(h.ev(100, 100, { hit: "t" }), h.ctx);
+    expect(h.selection()).toEqual(["t"]);
+    expect(h.stores.ui.getState().textEdit).toBeNull();
+    h.stores.ui.getState().setAutoKey(true);
+    select.onDoubleClick!(h.ev(100, 100, { hit: "t" }), h.ctx);
+    expect(h.stores.ui.getState()).toMatchObject({
+      textEdit: "t",
+      mode: "edit",
+      tool: SELECT_TOOL,
+    });
+  });
+
+  it("Enter edits the one selected text; not with others selected, or locked", () => {
+    const h = harness(textDoc());
+    const select = h.tool(SELECT_TOOL);
+    h.stores.ui.getState().select(["t", "g"]);
+    expect(select.onKey!("Enter", h.ctx)).toBe(false);
+    h.stores.ui.getState().select(["t"]);
+    expect(select.onKey!("Enter", h.ctx)).toBe(true);
+    expect(h.stores.ui.getState().textEdit).toBe("t");
+    h.stores.ui.getState().exitTextEdit();
+    h.stores.documents.getState().apply((d) => updateNode(d, "t", { locked: true }));
+    expect(select.onKey!("Enter", h.ctx)).toBe(false);
+  });
+
+  it("ends when the text is deselected, deleted, or another tool is picked", () => {
+    const h = harness(textDoc());
+    const ui = () => h.stores.ui.getState();
+    ui().enterTextEdit("t");
+    ui().select(["g"]);
+    expect(ui().textEdit).toBeNull();
+    ui().enterTextEdit("t");
+    ui().setTool("rect");
+    expect(ui().textEdit).toBeNull();
+    ui().enterTextEdit("t");
+    h.stores.documents.getState().apply((d) => removeNodes(d, ["t"]));
+    expect(ui().textEdit).toBeNull();
   });
 });
 

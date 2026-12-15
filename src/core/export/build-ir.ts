@@ -164,7 +164,7 @@ function shapeElement(
   const parsed = def.schema.safeParse(node.geometry);
   if (!parsed.success) throw new ExportError(`Node "${node.id}": invalid ${node.shape} geometry`);
 
-  const { tag, attrs } = def.toElement(parsed.data);
+  const { tag, attrs, text } = def.toElement(parsed.data);
   const { style } = node;
   const where = `Node "${node.id}"`;
   let fill: string;
@@ -184,7 +184,9 @@ function shapeElement(
   if (stroke !== "none" || strokeAnimated) out["stroke-width"] = style.strokeWidth;
   if (style.opacity !== 1) out.opacity = style.opacity;
   if (animation?.tracks.some((t) => t.prop === "draw")) out.pathLength = 1;
-  return el(tag, out);
+  const element = el(tag, out);
+  if (text !== undefined) element.text = text;
+  return element;
 }
 
 /** A gradient fill's element, in the shape's own coordinates (`box` is its bounds). */

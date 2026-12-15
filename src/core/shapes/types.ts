@@ -6,12 +6,15 @@ import type { Style } from "../model/types";
 
 /** A framework-free description of one SVG element (no DOM). */
 export interface SvgElement {
-  tag: "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline" | "path";
+  tag: "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline" | "path" | "text";
   attrs: Record<string, string | number>;
+  /** Text content (only `text` has it). */
+  text?: string;
 }
 
 /** A numeric geometry parameter the Inspector shows for a shape (e.g. star points). */
-export interface ParamField {
+export interface NumberParam {
+  kind?: "number";
   key: string;
   label: string;
   min?: number;
@@ -19,6 +22,25 @@ export interface ParamField {
   step?: number;
   integer?: boolean;
 }
+
+/** A one-line string geometry parameter (e.g. a text shape's content). */
+export interface TextParam {
+  kind: "text";
+  key: string;
+  label: string;
+  maxLength: number;
+}
+
+/** A string geometry parameter with a fixed set of values (e.g. a font). */
+export interface ChoiceParam {
+  kind: "choice";
+  key: string;
+  label: string;
+  options: readonly { value: string; label: string }[];
+}
+
+/** A geometry field the Inspector shows for a shape. */
+export type ParamField = NumberParam | TextParam | ChoiceParam;
 
 /** A toolbar entry that draws this shape, optionally with preset geometry values. */
 export interface ShapeTool<G> {
@@ -157,6 +179,34 @@ export interface ShapeDefinition<G> {
   defaultStyle?(g: G): Partial<Style>;
   /** Extra Inspector fields, read and written on the geometry object. */
   params: ParamField[];
+  /**
+   * Hit-tested over its whole bounds, whatever its fill, so it can be clicked
+   * between its parts (text, between letters).
+   */
+  hitBounds?: boolean;
+  /**
+   * Whether the Inspector shows the size fields (Width and Height, or Size).
+   * Default true. Text sets its size with its font size instead.
+   */
+  sizeFields?: boolean;
+  /**
+   * The geometry with any values derived from the others brought up to date,
+   * applied after an Inspector field changes it (text measures itself).
+   */
+  refresh?(g: G): G;
+  /**
+   * Where the shape's center should move, in its local frame, when an
+   * Inspector field changes the geometry from `before` to `after` (refreshed), so the
+   * part of the shape that should stay put does (text keeps its anchored
+   * end). Omitted: the center stays.
+   */
+  editShift?(before: G, after: G): Vec2;
+  /**
+   * The text param that is edited right on the canvas (double-click the
+   * shape, or press Enter with it selected), and when the shape is placed:
+   * text's content. It must be a `kind: "text"` param.
+   */
+  textParam?: string;
   vertices?: VertexAccess<G>;
 }
 

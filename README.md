@@ -43,6 +43,17 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
 - The timeline works the same way from its top edge (see [Animating](#animating)).
 - Panel sizes aren't saved: every load starts with the default sizes and all panels open.
 
+## Text
+
+- **Text (T):** click to place a line of text and type it straight away; drag instead to size it to the box. Enter, or
+  a click anywhere else, finishes; Escape takes the typing back.
+- **Double-click** selected text (or press **Enter**) to change it on the canvas. The Inspector edits the text too,
+  along with its font size, font (sans serif, serif, monospace or the system UI font), weight and anchor.
+- The **anchor** is the end that stays put: with Start, a longer text grows to the right. Resizing with the handles
+  scales the font evenly.
+- Text is one line. Typing it blank (on the canvas or in the Inspector) deletes it once you finish; Undo brings it
+  back. It can't be drawn on or combined.
+
 ## Drawing custom shapes
 
 - **Pen (P):** click to add corner points; they snap to the grid (hold Alt to place freely, Shift to keep a segment at
@@ -115,7 +126,7 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
   though **Undo** brings them back in one step. If any of them, or a group left empty, was animated, Primo asks first.
   It also asks when the shapes are in different groups and one is animated: the result goes into the topmost shape's
   group, so a piece can start or stop following that animation.
-- Only areas count, and stroke width is ignored. Lines are left out, and so are unfilled custom shapes with no closed
+- Only areas count, and stroke width is ignored. Lines and text are left out, and so are unfilled custom shapes with no closed
   piece; a filled custom shape's open pieces count as the browser fills them, closed by a straight line. If nothing
   would be left (shapes that don't overlap, intersected), or the shapes can't be combined, they are left as they were
   and a notice says why.
@@ -193,6 +204,10 @@ attributes such as `class` to `className`, or using `dangerouslySetInnerHTML`) a
 Class and keyframe names start with `primo-<project id>-`, so exports from different projects can share a page. Use
 _Import as copy_ (below) to give a copy of a project its own names.
 
+Text exports as a plain `<text>` element. Fonts aren't embedded: it uses one of the viewer's own generic fonts (sans
+serif, serif, monospace or the system UI font), so letter shapes and widths can differ slightly between systems. The
+anchor (Start, Middle or End in the Inspector) is the end that stays put if the text comes out wider or narrower.
+
 Gradient fills go in a `<defs>` at the top of the SVG, with ids that start with `primo-<project id>-` too. Their colors
 are attributes in the SVG, so a drawing with gradients still looks right without the CSS (in an `<img>`, say); the CSS
 only animates their `stop-color` and `stop-opacity`. Gradient ids are shared by the whole page: pasting the same SVG
@@ -261,6 +276,13 @@ timeline or export. Start from a new project (_Project → New project_).
 
 - [ ] Each toolbar shape (rectangle, rounded rectangle, ellipse, circle, triangle, line, polygon, star, cylinder) draws
       by dragging, in any direction; Shift makes it square or round (a line snaps to 45°).
+- [ ] **Text** (T): a click places "Text" ready to type over, right on the canvas; a drag sizes it to the box. Double-
+      clicking selected text (or Enter) edits it again: the field sits exactly over the text, rotated and zoomed with
+      it. Enter or a click elsewhere keeps the typing, as one undo step; Escape takes it back. The selection box fits
+      the letters (top of the tallest to bottom of the lowest) in Chrome, Firefox and Safari, and a click between
+      letters selects it. The corner handles scale it evenly; the Inspector changes its text, font size, font, weight
+      and anchor, and with Start (End) anchoring, a longer text grows to the right (left). It moves, rotates and
+      animates like any shape, and exports looking the same.
 - [ ] With **Snap** on in the artboard settings, drawing, moving and resizing snap to the grid; Alt (or turning Snap
       off) places freely.
 - [ ] Click, Shift-click and a marquee drag select shapes. Arrow keys nudge them (Shift for a larger step).

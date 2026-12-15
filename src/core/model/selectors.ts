@@ -93,6 +93,26 @@ export const isClickable = (doc: PrimoDocument, id: NodeId): boolean =>
   [id, ...ancestors(doc, id)].every((i) => doc.nodes[i].visible && !doc.nodes[i].locked);
 
 /**
+ * The shape and the param holding its text, if its text can be edited on the
+ * canvas now (a registered shape with a `textParam`, clickable, valid, and not
+ * scaled to nothing); else null.
+ */
+export function textEditable(
+  doc: PrimoDocument,
+  id: NodeId,
+  registry: ShapeRegistry = shapes,
+): { node: ShapeNode; key: string } | null {
+  const node = doc.nodes[id];
+  if (node?.kind !== "shape" || !isClickable(doc, id) || !registry.has(node.shape)) return null;
+  const def = registry.get(node.shape);
+  if (!def.textParam || !def.schema.safeParse(node.geometry).success) return null;
+  const m = worldMatrix(doc, id);
+  const det = m.a * m.d - m.b * m.c;
+  if (det === 0 || !Number.isFinite(det)) return null;
+  return { node, key: def.textParam };
+}
+
+/**
  * The shape's point-editing access, if its points can be edited on the canvas
  * now (a registered shape with `vertices`, clickable, valid, and not scaled to
  * nothing); else null.

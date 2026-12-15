@@ -16,7 +16,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { documentSchema } from "./schema";
 
 /** The file format version this build writes. */
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 
 /**
  * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
@@ -28,7 +28,14 @@ export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>
   1: pathsToSubpaths,
   2: (document) => document,
   3: scaleToXY,
+  4: (document) => document,
 };
+
+/*
+ * v4 → v5 changes nothing: v5 adds the text shape, and every v4 document is
+ * still valid. The version goes up so that older builds refuse a project
+ * with text as "made with a newer version" rather than as damaged.
+ */
 
 /**
  * v3 → v4: a scale keyframe's single factor `n` becomes `{ x: n, y: n }`, so

@@ -7,6 +7,8 @@ import { createEditorStores, type EditorStores } from "@/store/editor-stores";
 import { memoryBackend, openIndexedDb, type ProjectBackend } from "@/store/project-db";
 import { newRecordId, startLibrary, type Startup } from "@/store/project-library";
 import { createDocument } from "@/core/model/defaults";
+import { setTextMeasurer } from "@/core/shapes/text";
+import { browserTextMeasurer } from "@/editor/text-measure";
 import { localStorageAdapter, type StorageAdapter } from "@/store/storage";
 import { Editor } from "./Editor";
 import { downloadFile } from "./project/download";
@@ -45,6 +47,8 @@ export async function startEditor(
   legacy: StorageAdapter = localStorageAdapter(),
   download = downloadFile,
 ): Promise<EditorStores> {
+  // Text is sized as this browser lays it out.
+  setTextMeasurer(browserTextMeasurer());
   let backend: ProjectBackend;
   try {
     backend = await open();
