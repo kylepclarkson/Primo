@@ -2,8 +2,8 @@
 
 import { MAX_TIMELINE_LENGTH } from "@/core/animation/sample";
 import type { AnimationTiming } from "@/core/animation/types";
-import { updateNode } from "@/core/model/tree";
 import type { SceneNode } from "@/core/model/types";
+import { setTiming } from "@/editor/animation";
 import { useEditorStores } from "@/store/react";
 import { CheckboxField, NumberField, Section, SelectField } from "../panels/fields";
 import { EasingEditor } from "./EasingEditor";
@@ -33,15 +33,9 @@ const FILL_MODES: { value: AnimationTiming["fillMode"]; label: string }[] = [
  * out of range are never stored (the field shows the old value again).
  */
 export function TimingForm({ node }: { node: SceneNode }) {
-  const { documents } = useEditorStores();
+  const stores = useEditorStores();
   const timing = node.animation.timing;
-  const set = (patch: Partial<AnimationTiming>) =>
-    documents.getState().apply((doc) => {
-      const animation = doc.nodes[node.id].animation;
-      return updateNode(doc, node.id, {
-        animation: { ...animation, timing: { ...animation.timing, ...patch } },
-      });
-    });
+  const set = (patch: Partial<AnimationTiming>) => setTiming(stores, node.id, patch);
   const infinite = timing.iterations === "infinite";
 
   return (

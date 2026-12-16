@@ -168,6 +168,11 @@ _About Primo_.
   holding one), with a bar from its delay to its end and its keyframes, so you can see when things happen relative to
   each other. Click a row, or a keyframe, to open that layer's tracks; **← All layers** goes back, keeping the
   selection. Collapsing a group, here or in the Layers panel, sums it up in one row.
+- In that overview, drag a layer's bar to change when it starts (its delay), or drag the bar's end to change how long it
+  lasts; the keyframes stretch with it. With a bar focused, the arrow keys move it and Alt+arrows change its length
+  (Shift for 10×). A collapsed group's dashed bar stands for several layers, so it can't be dragged.
+- **Stagger…** starts two or more selected animated layers one after another: a set time apart, or each when the one
+  before it ends, top layer first or in the order you selected them. Only their delays change, in one undo step.
 - Move the playhead by pressing or dragging on the ruler, then press ◆ on a row to add a keyframe there. It holds the
   value the property has at that moment; edit the value, position and easing in the Inspector. Drag a keyframe to move
   it; with it focused, arrow keys nudge it and Delete removes it.
@@ -385,6 +390,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Space plays and pauses. Dragging on the ruler scrubs, and the shapes follow exactly.
 - [ ] Open an example with nothing selected: the timeline lists every animated layer, and the bars and keyframes line
       up with what plays. Clicking a row opens its tracks, **← All layers** comes back, and playback stays smooth.
+- [ ] In the overview, dragging a bar moves when that layer starts, and dragging its end changes how long it lasts; each
+      drag undoes in one step, and a click without moving still opens the layer. Dragging stays smooth on Toller fetch.
+- [ ] Select several animated layers and **Stagger…** them: they play one after another, and the export matches.
 - [ ] ⏮ (and Home) go back to 0 s: paused, the first frame shows and it stays paused; playing, the animation restarts
       from the start and keeps playing. Undo history is unchanged.
 - [ ] An animated group animates its shapes together, on top of their own animations.

@@ -1,3 +1,4 @@
+import { MAX_TIMELINE_LENGTH } from "@/core/animation/sample";
 import type { AnimationTiming } from "@/core/animation/types";
 
 /** Where `time` sits along a lane, as a CSS percentage. */
@@ -37,3 +38,24 @@ export function tickStep(length: number, maxTicks = 10): number {
     steps.find((s) => length / s <= maxTicks) ?? Math.ceil(length / maxTicks / 60_000) * 60_000
   );
 }
+
+/** Dragged delays and durations are rounded to this many ms. */
+export const DRAG_ROUND = 10;
+/** Shortest duration a drag gives, in ms. */
+export const MIN_DRAG_DURATION = DRAG_ROUND;
+/** Arrow keys change a delay or duration by this many ms, or 10× with Shift (the Inspector's step). */
+export const RETIME_KEY_STEP = 50;
+
+/** Milliseconds a pointer moved `dx` px along a lane `width` px wide showing `length` ms. */
+export const pixelsToMs = (dx: number, width: number, length: number): number =>
+  width > 0 ? (dx / width) * length : 0;
+
+const roundTo = (t: number) => Math.round(t / DRAG_ROUND) * DRAG_ROUND;
+
+/** The delay after moving a bar that started at `delay` by `delta` ms: rounded, never before 0. */
+export const draggedDelay = (delay: number, delta: number): number =>
+  Math.min(MAX_TIMELINE_LENGTH, Math.max(0, roundTo(delay + delta)));
+
+/** The duration after moving a bar's end by `delta` ms: rounded, never below the minimum. */
+export const draggedDuration = (duration: number, delta: number): number =>
+  Math.min(MAX_TIMELINE_LENGTH, Math.max(MIN_DRAG_DURATION, roundTo(duration + delta)));

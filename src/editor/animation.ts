@@ -4,8 +4,9 @@
  */
 import { applyPreset, getPreset, type PresetTarget } from "@/core/animation/presets";
 import { authoringOffsetAtTime, effectiveLength, nodeValueAtOffset } from "@/core/animation/sample";
+import { staggerDelays, type StaggerOptions } from "@/core/animation/stagger";
 import { keyframeAt, removeKeyframe, setValueAt } from "@/core/animation/tracks";
-import type { AnimProp } from "@/core/animation/types";
+import type { AnimationTiming, AnimProp } from "@/core/animation/types";
 import { newNodeId, type IdGenerator } from "@/core/model/ids";
 import { updateNode } from "@/core/model/tree";
 import type { NodeId, SceneNode } from "@/core/model/types";
@@ -79,6 +80,36 @@ export function applyPresetTo(
     });
   });
   ui.getState().selectKeyframe(null);
+}
+
+/** Change part of a node's timing (its delay or duration, say). */
+export function setTiming(
+  { documents }: Pick<EditorStores, "documents">,
+  nodeId: NodeId,
+  patch: Partial<AnimationTiming>,
+): void {
+  documents.getState().apply((doc) => {
+    const node = doc.nodes[nodeId];
+    if (!node) return doc;
+    const timing = { ...node.animation.timing, ...patch };
+    return updateNode(doc, nodeId, { animation: { ...node.animation, timing } });
+  });
+}
+
+/** True if the node has at least one keyframe. */
+export const isAnimated = (node: SceneNode): boolean =>
+  node.animation.tracks.some((t) => t.keyframes.length > 0);
+
+/** The selected layers that are animated, in selection order: what Stagger works on. */
+export function staggerTargets({ documents, ui }: EditorStores): NodeId[] {
+  const { nodes } = documents.getState().doc;
+  return ui.getState().selection.filter((id) => nodes[id] && isAnimated(nodes[id]));
+}
+
+/** Start the selected animated layers one after another (see `staggerDelays`). */
+export function staggerLayers(stores: EditorStores, options: StaggerOptions): void {
+  const ids = staggerTargets(stores);
+  stores.documents.getState().apply((doc) => staggerDelays(doc, ids, options));
 }
 
 /** Space: play from the playhead (or from the start, if it's at the end), or pause. */

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { emptyAnimation } from "@/core/model/defaults";
-import { offsetForTime, tickStep, timeAtPointer, timeForOffset, timeToPercent } from "./lane";
+import { MAX_TIMELINE_LENGTH } from "@/core/animation/sample";
+import {
+  draggedDelay,
+  draggedDuration,
+  MIN_DRAG_DURATION,
+  offsetForTime,
+  pixelsToMs,
+  tickStep,
+  timeAtPointer,
+  timeForOffset,
+  timeToPercent,
+} from "./lane";
 
 const timing = { ...emptyAnimation().timing, duration: 1000, delay: 200 };
 const box = { left: 100, width: 400 } as DOMRect;
@@ -43,5 +54,28 @@ describe("reversed first iteration", () => {
       expect(offsetForTime(reversed, 400)).toBe(0.8);
     }
     expect(timeForOffset({ ...timing, direction: "alternate" }, 0.8)).toBe(1000);
+  });
+});
+
+describe("dragging a bar", () => {
+  it("turns pixels moved into ms at the lane's scale, either way", () => {
+    expect(pixelsToMs(100, 400, 2000)).toBe(500);
+    expect(pixelsToMs(-40, 400, 2000)).toBe(-200);
+    expect(pixelsToMs(10, 0, 2000)).toBe(0);
+  });
+
+  it("moves the delay, rounded to 10 ms, never before 0 or past the limit", () => {
+    expect(draggedDelay(200, 333)).toBe(530);
+    expect(draggedDelay(200, -96)).toBe(100);
+    expect(draggedDelay(200, -500)).toBe(0);
+    expect(draggedDelay(-300, 50)).toBe(0);
+    expect(draggedDelay(0, MAX_TIMELINE_LENGTH * 2)).toBe(MAX_TIMELINE_LENGTH);
+  });
+
+  it("moves the end to change the duration, never below the minimum", () => {
+    expect(draggedDuration(1000, 254)).toBe(1250);
+    expect(draggedDuration(1000, -400)).toBe(600);
+    expect(draggedDuration(1000, -5000)).toBe(MIN_DRAG_DURATION);
+    expect(draggedDuration(1000, MAX_TIMELINE_LENGTH)).toBe(MAX_TIMELINE_LENGTH);
   });
 });

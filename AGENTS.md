@@ -43,3 +43,7 @@ otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can
 - **Moving focus after a view switch.** When a keyboard action swaps one view for another (the timeline's tracks and
   its overview), the control that had focus unmounts. Focus the matching element in the new view, and fall back to
   something always there when it may not render (a layer with no row), or focus drops to the page. Test both cases.
+- **Drag gestures and keys.** A drag wraps its changes in `beginGesture`/`endGesture` to make one undo step, but an
+  undo (Ctrl+Z) mid-drag ends that gesture, and every later move becomes its own step. While a drag is under way,
+  swallow keys on the dragged element (Escape can `cancelGesture`). A new drag handle laid over existing controls must
+  not cover them: keep it under clickable markers (DOM order and z-index), and test both the drag and the marker.

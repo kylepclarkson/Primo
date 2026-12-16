@@ -4,19 +4,21 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { animatableProps, effectiveLength } from "@/core/animation/sample";
 import type { SceneNode } from "@/core/model/types";
 import { shapes } from "@/core/shapes";
-import { scrubTo } from "@/editor/animation";
+import { isAnimated, scrubTo } from "@/editor/animation";
 import { useDocument, useEditorStores, usePlayback, useUi } from "@/store/react";
 import { formatSeconds } from "./labels";
 import { tickStep, timeAtPointer, timeToPercent } from "./lane";
 import { LABEL_COLUMN, Playhead } from "./Playhead";
 import { Overview } from "./Overview";
 import { PresetMenu } from "./PresetMenu";
+import { StaggerDialog } from "./StaggerDialog";
 import { keepFocus } from "../ui/focus";
 import { PanelToggle } from "../ui/PanelResizer";
 import { TrackRow } from "./TrackRow";
@@ -42,6 +44,8 @@ export function Timeline() {
   const back = useRef<HTMLButtonElement>(null);
   /** Set by a keyboard switch between views: where focus goes once the new view is shown. */
   const focusNext = useRef<"back" | "row" | null>(null);
+  const [staggering, setStaggering] = useState(false);
+  const staggerable = selection.filter((id) => nodes[id] && isAnimated(nodes[id]));
   useKeepPlayheadInside(length);
 
   useEffect(() => {
@@ -66,6 +70,20 @@ export function Timeline() {
         <h2 className="text-title font-semibold">Timeline</h2>
         <Transport />
         <PresetMenu node={selected} />
+        <button
+          type="button"
+          className="grid h-7 place-items-center rounded px-2 text-foreground hover:bg-background disabled:opacity-50"
+          disabled={staggerable.length < 2}
+          title={
+            staggerable.length < 2
+              ? "Select two or more animated layers to start them one after another"
+              : "Start the selected layers one after another"
+          }
+          onMouseDown={keepFocus}
+          onClick={() => setStaggering(true)}
+        >
+          Stagger…
+        </button>
         {node && (
           <button
             ref={back}
@@ -91,6 +109,16 @@ export function Timeline() {
         </span>
         <PanelToggle panel="timeline" name="timeline" side="bottom" />
       </div>
+      {staggering && staggerable.length >= 2 && (
+        <StaggerDialog
+          count={staggerable.length}
+          start={Math.max(
+            0,
+            Math.min(...staggerable.map((id) => nodes[id].animation.timing.delay)),
+          )}
+          onClose={() => setStaggering(false)}
+        />
+      )}
       {!collapsed && (
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto pr-6 pb-2 pl-3">
           <Ruler length={length} />
