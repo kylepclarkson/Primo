@@ -43,6 +43,20 @@ const eslintConfig = defineConfig([
     files: ["src/core/**/*.dom.test.ts"],
     rules: { "no-restricted-globals": "off" },
   },
+  {
+    // The static export may be hosted under a subpath (e.g. GitHub Pages), where "/logo.svg"
+    // would miss. Import the file instead: the bundler gives it a URL that works anywhere.
+    files: ["src/components/**/*.tsx", "src/app/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name=/^(src|href)$/] > Literal[value=/^\\/(?!\\/)/]",
+          message: "Don't link a file by a root path; import it so it works under a subpath.",
+        },
+      ],
+    },
+  },
   globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
 ]);
 

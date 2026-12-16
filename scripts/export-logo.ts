@@ -7,8 +7,9 @@
  *
  * Edit the logo by opening public/logo.primo.json in Primo, then download the
  * project file over it and run this. The PNG icons (src/app/icon1.png,
- * src/app/apple-icon.png) and docs/social-preview.png are rendered from
- * public/logo.svg; re-render them when the logo changes.
+ * src/app/apple-icon.png), src/app/favicon.ico (icon1.png in an .ico wrapper)
+ * and docs/social-preview.png are rendered from public/logo.svg; re-render
+ * them when the logo changes.
  *
  * Usage: pnpm export:logo
  */

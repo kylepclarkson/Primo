@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { EXAMPLES, loadExample, type Example } from "@/core/examples";
 import { exportProject } from "@/core/export";
 import { describeProjectError, withNewProjectId } from "@/core/persistence/project-file";
 import { useEditorStores } from "@/store/react";
 
 export { EXAMPLES, type Example };
+export { useReducedMotion } from "../ui/motion";
 
 /** Libraries with an example being opened: a second click waits its turn instead of making a copy. */
 const opening = new WeakSet<object>();
@@ -102,20 +103,3 @@ export function useExamplePreview(example: Example): ExamplePreview | "loading" 
   }, [example]);
   return preview;
 }
-
-const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
-
-const subscribeToMotion = (onChange: () => void) => {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const query = window.matchMedia(REDUCE_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-
-/** True if the user asked for reduced motion. */
-export const useReducedMotion = () =>
-  useSyncExternalStore(
-    subscribeToMotion,
-    () => typeof window.matchMedia === "function" && window.matchMedia(REDUCE_MOTION).matches,
-    () => false,
-  );

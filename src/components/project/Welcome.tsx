@@ -10,6 +10,7 @@ import {
   useReducedMotion,
   type Example,
 } from "./examples";
+import { Logo } from "../ui/Logo";
 
 /**
  * What a new, empty project shows over the canvas: what Primo makes, how to
@@ -29,8 +30,10 @@ export function Welcome() {
         aria-labelledby="welcome-title"
         className="@container pointer-events-auto m-auto w-full max-w-xl rounded-lg border border-border bg-panel p-5 shadow-lg"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-animated.svg" alt="" width={40} height={40} className="mb-3 h-10 w-10" />
+        {/* Still: the panel comes and goes as layers are added and removed, and the toolbar's mark already played. */}
+        <div className="mb-3">
+          <Logo size={40} />
+        </div>
         <h2 id="welcome-title" className="text-base font-medium text-foreground">
           Draw shapes, animate them with keyframes, export an SVG that plays anywhere.
         </h2>

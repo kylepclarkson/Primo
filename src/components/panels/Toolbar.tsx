@@ -13,6 +13,7 @@ import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { keepFocus } from "../ui/focus";
 import { menuItemClass, menuPopupClass, useMenuButton } from "../ui/menu";
+import { Logo } from "../ui/Logo";
 import { ShapeToolButton } from "./ShapeToolButton";
 import { Icon, toolButton } from "./toolbar-parts";
 
@@ -40,9 +41,8 @@ export function Toolbar() {
     // the project name gives way first.
     <div className="@container flex h-full min-w-0 items-center gap-4 px-3 @max-[60rem]:gap-2">
       <span className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
-        {/* Plays once on load, the interface's only decorative motion; still under reduced motion. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-animated.svg" alt="" width={24} height={24} className="h-6 w-6" />
+        {/* Plays once on load; still under reduced motion. */}
+        <Logo size={24} animate />
         {APP_NAME}
       </span>
       <ProjectMenu />

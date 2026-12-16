@@ -20,10 +20,18 @@ describe("the Primo logo", () => {
     }
   });
 
-  it("plays once, and holds still under reduced motion", () => {
+  it("plays once, and every animated layer holds still under reduced motion", () => {
     const animated = read("public/logo-animated.svg");
     expect(animated).toContain("animation-iteration-count: 1;");
     expect(animated).not.toContain("infinite");
-    expect(animated).toContain("prefers-reduced-motion: reduce");
+    const layers = [...animated.matchAll(/(\.[\w-]+) \{\s*transform-box[^}]*animation-name:/g)].map(
+      (m) => m[1],
+    );
+    expect(layers.length).toBe(4);
+    const start = animated.indexOf("@media (prefers-reduced-motion: reduce)");
+    expect(start).toBeGreaterThan(-1);
+    const block = animated.slice(start, animated.indexOf("</style>", start));
+    expect(block).toContain("animation: none;");
+    for (const layer of layers) expect(block, layer).toContain(layer);
   });
 });
