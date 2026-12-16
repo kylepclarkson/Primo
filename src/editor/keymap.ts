@@ -36,7 +36,9 @@ export type EditorAction =
   /** Move the selection one layer up (+1, paints over more) or down (−1). */
   | { type: "layer"; delta: 1 | -1 }
   | { type: "togglePlay" }
-  | { type: "goToStart" };
+  | { type: "goToStart" }
+  /** Open the Keyboard shortcuts dialog. */
+  | { type: "showShortcuts" };
 
 /** The parts of a KeyboardEvent the keymap reads. */
 export interface KeyInput {
@@ -63,7 +65,8 @@ const ARROWS: Record<string, [number, number]> = {
 /**
  * The action for a key press, or null. Ctrl and Cmd are treated alike, so the
  * same shortcuts work on every platform. Tool keys come from the tool list
- * (V for select, plus each registry tool's `shortcut`).
+ * (V for select, plus each registry tool's `shortcut`). Describe a new
+ * shortcut in `SHORTCUT_GROUPS` (shortcuts.ts) too: a test checks for it.
  */
 export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): EditorAction | null {
   const mod = e.ctrlKey || e.metaKey;
@@ -94,6 +97,8 @@ export function resolveShortcut(e: KeyInput, tools: readonly ToolInfo[]): Editor
   if (key === "Escape") return { type: "escape" };
   // By the physical key: Shift+2 types "@" or '"', depending on the layout.
   if (e.shiftKey && !e.altKey && e.code === "Digit2") return { type: "zoomSelection" };
+  // "?" is Shift+/ on some layouts and a key of its own on others.
+  if (key === "?" && !e.altKey) return { type: "showShortcuts" };
   if (e.altKey || e.shiftKey) return null;
   // Space pans while held over the canvas; the editor toggles play when it
   // comes back up without having panned (see `Shortcuts`).

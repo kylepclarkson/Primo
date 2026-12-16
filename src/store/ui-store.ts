@@ -210,6 +210,9 @@ export interface UiState {
   /** Whether the Projects dialog is open. */
   projectsOpen: boolean;
   setProjectsOpen(open: boolean): void;
+  /** Whether the Keyboard shortcuts dialog is open. */
+  shortcutsOpen: boolean;
+  setShortcutsOpen(open: boolean): void;
   setSaveProblem(problem: UiState["saveProblem"]): void;
 }
 
@@ -254,6 +257,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     saveProblem: null,
     clipboard: null,
     projectsOpen: false,
+    shortcutsOpen: false,
 
     select(ids) {
       const selection = [...new Set(ids)];
@@ -354,6 +358,7 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     },
     setClipboard: (clipboard) => set({ clipboard }),
     setProjectsOpen: (projectsOpen) => set({ projectsOpen }),
+    setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
     setSaveProblem: (saveProblem) => set({ saveProblem }),
   }));
 

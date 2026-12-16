@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { APP_NAME } from "@/core/brand";
 import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
+import { isMac } from "@/editor/shortcuts";
 import { toolbarItems } from "@/editor/tools";
 import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
+import { HelpMenu } from "../help/HelpMenu";
 import { ExportDialog } from "../project/ExportDialog";
 import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
@@ -14,14 +16,12 @@ import { menuItemClass, menuPopupClass, useMenuButton } from "../ui/menu";
 import { ShapeToolButton } from "./ShapeToolButton";
 import { Icon, toolButton } from "./toolbar-parts";
 
-const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-
 const UNDO_ICON = "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3";
 const REDO_ICON = "M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3";
 /** A box between four frame corners. */
 const FRAME_ICON = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z";
 
-/** App name, the tools (closed shapes in one Shape menu), undo / redo, zoom and Export. */
+/** App name, the tools (closed shapes in one Shape menu), undo / redo, zoom, Help and Export. */
 export function Toolbar() {
   const stores = useEditorStores();
   const items = useMemo(() => toolbarItems(), []);
@@ -148,6 +148,7 @@ export function Toolbar() {
         </button>
       </div>
 
+      <HelpMenu />
       <button
         type="button"
         className="h-8 shrink-0 rounded bg-accent px-3 font-medium whitespace-nowrap text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
