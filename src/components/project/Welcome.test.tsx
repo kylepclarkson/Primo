@@ -7,10 +7,13 @@ import { emptyDoc, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { memoryBackend } from "@/store/project-db";
 import { Editor } from "../Editor";
+import { clearExamplePreviews } from "./examples";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  clearExamplePreviews();
 });
 
 /** Wait for every example card's preview (examples load asynchronously). */
@@ -104,5 +107,47 @@ describe("<Welcome />", () => {
       `Opened the example "${example.title}".`,
     );
     expect(h.welcome()).toBeNull();
+  });
+
+  it("makes one project however often a card is clicked while it opens", async () => {
+    const h = setup();
+    await previewsShown();
+    const card = within(h.welcome()!).getByRole("button", { name: EXAMPLES[2].title });
+    fireEvent.click(card);
+    fireEvent.click(card);
+    fireEvent.click(card);
+    await waitFor(() => expect(h.doc().name).toBe(EXAMPLES[2].title));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(h.backend.records.size).toBe(1);
+  });
+
+  it("says so when an example's file can't be downloaded", async () => {
+    const h = setup();
+    await previewsShown();
+    const example = EXAMPLES[0];
+    vi.spyOn(example, "load").mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(within(h.welcome()!).getByRole("button", { name: example.title }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(`Couldn't open the example "${example.title}".`);
+    expect(alert.textContent).toContain("Check your connection");
+    expect(h.doc().projectId).toBe("mine01");
+    // The next click works.
+    fireEvent.click(within(h.welcome()!).getByRole("button", { name: example.title }));
+    await waitFor(() => expect(h.doc().name).toBe(example.title));
+  });
+
+  it("shows a failed preview as unavailable, and tries again next time", async () => {
+    const example = EXAMPLES[3];
+    vi.spyOn(example, "load").mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const h = setup();
+    const card = within(h.welcome()!).getByRole("button", { name: example.title });
+    expect(await within(card).findByText("Preview unavailable")).toBeDefined();
+    // The welcome comes back (a layer drawn, then deleted): the card loads this time.
+    act(() => h.stores.documents.getState().apply((d) => withShape(d, "a")));
+    expect(h.welcome()).toBeNull();
+    act(() => h.stores.documents.getState().apply((d) => ({ ...d, root: [], nodes: {} })));
+    await previewsShown();
   });
 });

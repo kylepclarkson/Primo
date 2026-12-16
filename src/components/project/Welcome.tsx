@@ -59,7 +59,8 @@ function ExampleCard({ example }: { example: Example }) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState(false);
   const imageId = useId();
-  const src = preview && (reduce && !active ? preview.still : preview.playing);
+  const ready = typeof preview === "object" ? preview : null;
+  const src = ready && (reduce && !active ? ready.still : ready.playing);
   return (
     <button
       type="button"
@@ -84,7 +85,9 @@ function ExampleCard({ example }: { example: Example }) {
             className="h-full w-full object-contain"
           />
         ) : (
-          <span className="text-xs text-muted">Loading…</span>
+          <span className="text-xs text-muted">
+            {preview === "failed" ? "Preview unavailable" : "Loading…"}
+          </span>
         )}
       </span>
       <span className="text-foreground">{example.title}</span>
