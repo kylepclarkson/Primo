@@ -32,6 +32,10 @@ The toolbar has **Select (V)**, **Hand (H)**, **Shape**, **Line (L)**, **Text (T
 opens the list, and the button itself draws with the last shape you picked. Their shortcuts (R for the rectangle, O for
 the ellipse) still work, and switch the button too. Drag on the artboard to draw; Shift makes it square or round.
 
+Press **?** (or _Help → Keyboard shortcuts_) for every shortcut. The **Help** menu also links to this repository, opens a
+new issue with your Primo version and browser filled in (nothing about your project), and shows the version under
+_About Primo_.
+
 ## Moving around the canvas
 
 - **Hand (H):** drag anywhere on the canvas to move the view. It never selects or changes shapes.

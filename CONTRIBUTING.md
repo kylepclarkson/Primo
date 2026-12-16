@@ -104,4 +104,6 @@ it must pass before merging.
 - [ ] Any snapshot change is intentional and explained in the description.
 - [ ] `pnpm dev` loads with no errors in the browser console, and I tried the change in a browser.
 - [ ] The README, the docs and the implementation plan describe the change where they need to.
+- [ ] If a user-facing action was renamed, every message, notice and doc that tells people to use it says the new name
+      (search the code for the old verb, not just the old label).
 - [ ] If the project file format changed, old project files still load.

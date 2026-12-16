@@ -16,6 +16,7 @@ import { moveNode, updateNode } from "@/core/model/tree";
 import type { NodeId, SceneNode } from "@/core/model/types";
 import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
+import { formatKeys, keysFor } from "@/editor/shortcuts";
 import { dropPlacement, dropZone, layerRows, type DropZone, type LayerRow } from "@/editor/layers";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { keepFocus } from "../ui/focus";
@@ -175,41 +176,47 @@ export function LayersPanel() {
         className="my-2 flex flex-wrap items-center gap-0.5"
       >
         <HeaderButton
-          label="Move up (])"
+          label="Move up"
           icon={ICONS.up}
           disabled={!hasSelection}
-          onClick={() => run({ type: "layer", delta: 1 })}
+          action={{ type: "layer", delta: 1 }}
+          run={run}
         />
         <HeaderButton
-          label="Move down ([)"
+          label="Move down"
           icon={ICONS.down}
           disabled={!hasSelection}
-          onClick={() => run({ type: "layer", delta: -1 })}
+          action={{ type: "layer", delta: -1 }}
+          run={run}
         />
         <HeaderButton
           label="Group"
           icon={ICONS.group}
           disabled={!hasSelection}
-          onClick={() => run({ type: "group" })}
+          action={{ type: "group" }}
+          run={run}
         />
         <HeaderButton
           label="Ungroup"
           icon={ICONS.ungroup}
           disabled={!hasGroup}
-          onClick={() => run({ type: "ungroup" })}
+          action={{ type: "ungroup" }}
+          run={run}
         />
         <CombineMenu disabled={!combinable} onPick={(op) => run({ type: "combine", op })} />
         <HeaderButton
           label="Duplicate"
           icon={ICONS.duplicate}
           disabled={!hasSelection}
-          onClick={() => run({ type: "duplicate" })}
+          action={{ type: "duplicate" }}
+          run={run}
         />
         <HeaderButton
           label="Delete"
           icon={ICONS.delete}
           disabled={!hasSelection}
-          onClick={() => run({ type: "delete" })}
+          action={{ type: "delete" }}
+          run={run}
         />
       </div>
 
@@ -248,21 +255,24 @@ export function LayersPanel() {
   );
 }
 
+/** A layer action, with its shortcut (from the shortcut table) in the tooltip. */
 function HeaderButton(props: {
   label: string;
   icon: string;
   disabled: boolean;
-  onClick: () => void;
+  action: EditorAction;
+  run: (action: EditorAction) => void;
 }) {
+  const keys = keysFor(props.action);
   return (
     <button
       type="button"
       className={iconButton}
-      aria-label={props.label.replace(/ \(.\)$/, "")}
-      title={props.label}
+      aria-label={props.label}
+      title={keys ? `${props.label} (${formatKeys(keys)})` : props.label}
       disabled={props.disabled}
       onMouseDown={keepFocus}
-      onClick={props.onClick}
+      onClick={() => props.run(props.action)}
     >
       <Icon d={props.icon} />
     </button>

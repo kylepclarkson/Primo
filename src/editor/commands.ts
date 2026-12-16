@@ -332,6 +332,9 @@ export function runAction(
     case "goToStart":
       goToStart(stores);
       return true;
+    case "showShortcuts":
+      view.setShortcutsOpen(true);
+      return true;
     case "layer": {
       if (selection.length === 0) return false;
       docs.apply((doc) => shiftZMany(doc, selection, action.delta));
