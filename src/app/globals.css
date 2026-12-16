@@ -45,9 +45,10 @@
     --on-time: #121317;
     --warning: #fb923c;
     --danger: #f87171;
-    /* Dark, so a transparent artboard doesn't glare and light artwork can be judged. */
-    --checker-a: #2e3138;
-    --checker-b: #25272d;
+    /* Mid-dark greys: no glare and light artwork shows, yet a new shape's dark default
+       stroke stays visible too (palette.test.ts checks both). */
+    --checker-a: #4d5058;
+    --checker-b: #43464d;
   }
 }
 
