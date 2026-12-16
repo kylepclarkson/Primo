@@ -210,7 +210,7 @@ its resting pose and never animate: use the single file there. In React, paste t
 attributes such as `class` to `className`, or using `dangerouslySetInnerHTML`) and import the CSS file.
 
 Class and keyframe names start with `primo-<project id>-`, so exports from different projects can share a page. Use
-_Import as copy_ (below) to give a copy of a project its own names.
+_Open project file as a copy_ (below) to give a copy of a project its own names.
 
 Text exports as a plain `<text>` element. Fonts aren't embedded: it uses one of the viewer's own generic fonts (sans
 serif, serif, monospace or the system UI font), so letter shapes and widths can differ slightly between systems. The
@@ -231,12 +231,12 @@ copies without their gradient.
 - **Several projects.** _Project → Projects…_ lists the projects saved in this browser, newest first, with a thumbnail:
   open, duplicate, rename or delete them, or start a new one. Deleting asks first, and can be undone until the dialog
   closes; the open project can't be deleted. If there's no last project to reopen, the dialog opens on start.
-- **New and Import never replace anything.** _New project_ starts another project (saved once you change it), once
-  the open one is saved; if it can't be saved (storage full), it stays open and a message says so. _Import_ adds a file as a new project, keeping its project id, so exported class names
-  stay the same; _Import as copy_ (and _Duplicate_) gives it a new project id, so its exported CSS can sit next to the
+- **New and Open never replace anything.** _New project_ starts another project (saved once you change it), once
+  the open one is saved; if it can't be saved (storage full), it stays open and a message says so. _Open project file…_ adds a file as a new project, keeping its project id, so exported class names
+  stay the same; _Open project file as a copy…_ (and _Duplicate_) gives it a new project id, so its exported CSS can sit next to the
   original's on one page.
-- **Project files:** _Project → Export project_ downloads `<name>.primo.json`. Browser storage can be cleared, so
-  export anything you want to keep.
+- **Project files:** _Project → Download project file_ downloads `<name>.primo.json`. Browser storage can be cleared, so
+  download a project file for anything you want to keep. The toolbar's _Export…_ is only for the SVG.
 - **Two tabs:** each tab saves the project it has open. If both have the same project open, the last change made in
   either tab wins. Reloading opens the project the last tab saved.
 - **Projects from earlier versions** (kept in `localStorage` under `primo:project`) are moved into the database on
@@ -364,7 +364,7 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Gradients (linear, radial, animated) look the same in Chrome, Firefox and Safari: the `gradient-*` examples
       below, with and without CSS. An exported SVG with gradients also looks right in an `<img>`.
 - [ ] The same files work in a fresh React app.
-- [ ] Reloading the page brings the project back. _Export project_, then _New project_, then _Import_ restores it
+- [ ] Reloading the page brings the project back. _Download project file_, then _New project_, then _Open project file…_ restores it
       as a second project; the first is still in _Projects…_, with a thumbnail.
 - [ ] With a project from the previous version in `localStorage['primo:project']`, the first start opens it, and
       the key is gone afterwards.

@@ -83,9 +83,13 @@ const otherProject = () => ({
 });
 
 describe("<ProjectMenu />", () => {
-  it("exports the project as <name>.primo.json", () => {
+  it("downloads the project file as <name>.primo.json", () => {
     const h = setup({ ...withShape(emptyDoc(), "a"), name: "My Logo" });
-    h.menu("Export project (.primo.json)");
+    fireEvent.click(screen.getByRole("button", { name: /^Project ▾/ }));
+    const item = screen.getByRole("menuitem", { name: "Download project file" });
+    const hint = document.getElementById(item.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe(".primo.json, to open in Primo later");
+    fireEvent.click(item);
     expect(h.download).toHaveBeenCalledWith(
       "my-logo.primo.json",
       serializeProject(h.doc()),
@@ -93,31 +97,33 @@ describe("<ProjectMenu />", () => {
     );
   });
 
-  it("imports a project as a new one, keeping its project id; the open one stays saved", async () => {
+  it("opens a project file as a new one, keeping its project id; the open one stays saved", async () => {
     const h = setup(named("Mine"));
     h.stores.ui.getState().select(["a"]);
     act(() => h.stores.documents.getState().apply((d) => ({ ...d, name: "Mine, edited" })));
-    await h.importFile("Import…", serializeProject(otherProject()));
+    await h.importFile("Open project file…", serializeProject(otherProject()));
     expect(h.doc()).toEqual(otherProject());
     expect(h.stores.ui.getState().selection).toEqual([]);
     expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(0);
-    expect(screen.getByRole("status").textContent).toContain('Imported "Logo"');
+    expect(screen.getByRole("status").textContent).toContain('Opened "Logo"');
     expect(h.savedNames()).toEqual(["Logo", "Mine, edited"]);
-    // Importing the same file again adds another project; it never replaces one.
-    await h.importFile("Import…", serializeProject(otherProject()));
+    // Opening the same file again adds another project; it never replaces one.
+    await h.importFile("Open project file…", serializeProject(otherProject()));
     expect(h.savedNames()).toEqual(["Logo", "Logo", "Mine, edited"]);
   });
 
-  it("import as copy gives the project a new id", async () => {
+  it("opening a copy gives the project a new id", async () => {
     const h = setup();
-    await h.importFile("Import as copy…", serializeProject(otherProject()));
+    await h.importFile("Open project file as a copy…", serializeProject(otherProject()));
     expect(h.doc().projectId).not.toBe("other1");
     expect(h.doc().projectId).toMatch(/^[a-z0-9]{6}$/);
     expect({ ...h.doc(), projectId: "other1" }).toEqual(otherProject());
-    expect(screen.getByRole("status").textContent).toContain("new project id");
+    expect(screen.getByRole("status").textContent).toContain(
+      'Opened a copy of "Logo" with a new project id.',
+    );
   });
 
-  it("keeps the open project when it can't be saved before New or Import", async () => {
+  it("keeps the open project when it can't be saved before New or Open", async () => {
     const h = setup(named("Mine"));
     act(() => h.stores.documents.getState().apply((d) => ({ ...d, name: "Mine, edited" })));
     h.backend.failWith = new DOMException("full", "QuotaExceededError");
@@ -127,20 +133,32 @@ describe("<ProjectMenu />", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       '"Mine, edited" couldn\'t be saved, so it is still open',
     );
-    await h.importFile("Import…", serializeProject(otherProject()));
+    // It points at the project file, not the toolbar's Export… (which makes an SVG).
+    expect(screen.getByRole("alert").textContent).toContain("Download the project file");
+    await h.importFile("Open project file…", serializeProject(otherProject()));
     expect(h.doc().name).toBe("Mine, edited");
-    expect(screen.queryByText(/Imported/)).toBeNull();
+    expect(screen.queryByText(/Opened/)).toBeNull();
+  });
+
+  it("save warnings point at the project file, not the SVG export", () => {
+    const h = setup();
+    for (const problem of ["quota", "unavailable"] as const) {
+      act(() => h.stores.ui.getState().setSaveProblem(problem));
+      const text = screen.getByRole("alert").textContent ?? "";
+      expect(text).toContain("Download the project file");
+      expect(text).not.toMatch(/\bExport\b/);
+    }
   });
 
   it("explains why a file was rejected, and changes nothing", async () => {
     const h = setup();
     const before = h.doc();
     const future = JSON.stringify({ format: "primo-project", version: 9, document: {} });
-    await h.importFile("Import…", future, "future.primo.json");
+    await h.importFile("Open project file…", future, "future.primo.json");
     expect(h.doc()).toBe(before);
     expect(h.backend.records.size).toBe(1);
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain('Couldn\'t import "future.primo.json"');
+    expect(alert.textContent).toContain('Couldn\'t open "future.primo.json"');
     expect(alert.textContent).toContain("newer version");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -199,7 +217,7 @@ describe("<ProjectMenu />", () => {
     const before = h.doc();
     const file = new File(["{}"], "locked.primo.json");
     file.text = () => Promise.reject(new Error("NotReadableError"));
-    h.menu("Import…");
+    h.menu("Open project file…");
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Project file"), { target: { files: [file] } });
     });

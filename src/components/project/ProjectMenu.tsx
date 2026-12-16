@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useId, useRef, useState, type ChangeEvent } from "react";
 import { createDocument } from "@/core/model/defaults";
 import { PROJECT_NAME_MAX, setName } from "@/core/model/settings";
 import {
@@ -23,8 +23,8 @@ export interface ProjectMenuEnv {
 
 /**
  * The project's name, and a menu to start a new project, open the Projects
- * dialog, import a project file (keeping its project id, or as a copy with a
- * new one) and export this one as `<name>.primo.json`. New and Import start
+ * dialog, open a project file (keeping its project id, or as a copy with a
+ * new one) and download this one as `<name>.primo.json`. New and Open start
  * another project in the library once the open one is saved; if it can't be
  * saved, it stays open and a notice says why.
  */
@@ -36,6 +36,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const menu = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importAsCopy = useRef(false);
+  const hintId = useId();
 
   const download = env.download ?? downloadFile;
 
@@ -77,7 +78,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
     if (!result.ok) {
       ui.getState().setNotice({
         kind: "error",
-        message: `Couldn't import "${file.name}". ${describeProjectError(result.error)}`,
+        message: `Couldn't open "${file.name}". ${describeProjectError(result.error)}`,
       });
       return;
     }
@@ -91,12 +92,12 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
     ui.getState().setNotice({
       kind: "info",
       message: asCopy
-        ? `Imported a copy of "${doc.name}" with a new project id.`
-        : `Imported "${doc.name}".`,
+        ? `Opened a copy of "${doc.name}" with a new project id.`
+        : `Opened "${doc.name}".`,
     });
   };
 
-  const exportJson = () => {
+  const downloadProjectFile = () => {
     setOpen(false);
     const doc = documents.getState().doc;
     download(projectFileName(doc), serializeProject(doc), "application/json");
@@ -132,7 +133,11 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
         Project ▾
       </button>
       {open && (
-        <div role="menu" aria-label="Project" className={`${menuPopupClass} top-full left-0 mt-1`}>
+        <div
+          role="menu"
+          aria-label="Project"
+          className={`${menuPopupClass} top-full left-0 mt-1 min-w-68`}
+        >
           <button type="button" role="menuitem" className={menuItem} onClick={newProject}>
             New project
           </button>
@@ -145,7 +150,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
             className={menuItem}
             onClick={() => chooseFile(false)}
           >
-            Import…
+            Open project file…
           </button>
           <button
             type="button"
@@ -153,10 +158,21 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
             className={menuItem}
             onClick={() => chooseFile(true)}
           >
-            Import as copy…
+            Open project file as a copy…
           </button>
-          <button type="button" role="menuitem" className={menuItem} onClick={exportJson}>
-            Export project ({PROJECT_FILE_EXTENSION})
+          <button
+            type="button"
+            role="menuitem"
+            className={menuItem}
+            // The hint describes the item rather than being part of its name.
+            aria-label="Download project file"
+            aria-describedby={hintId}
+            onClick={downloadProjectFile}
+          >
+            Download project file
+            <span id={hintId} className="block text-xs text-muted">
+              {PROJECT_FILE_EXTENSION}, to open in Primo later
+            </span>
           </button>
         </div>
       )}

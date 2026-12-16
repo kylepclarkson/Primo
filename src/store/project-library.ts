@@ -315,7 +315,7 @@ export function createProjectLibrary(
       return {
         ok: false,
         kept: true,
-        error: `"${currentDoc().name}" couldn't be saved, so it is still open. Export it to keep a copy, or free up space and try again.`,
+        error: `"${currentDoc().name}" couldn't be saved, so it is still open. Download the project file (Project ▾) to keep a copy, or free up space and try again.`,
       };
     }
   };
