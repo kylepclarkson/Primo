@@ -5,7 +5,7 @@ export default function Page() {
   return (
     <Suspense
       fallback={
-        <div className="grid h-full place-items-center text-sm text-muted">Loading editor…</div>
+        <div className="grid h-full place-items-center text-ui text-muted">Loading editor…</div>
       }
     >
       <BrowserOnlyEditor />

@@ -58,7 +58,7 @@ export function Editor({ stores, autosave }: { stores?: EditorStores; autosave?:
           className="flex flex-col gap-3 overflow-y-auto p-3"
         >
           <div className="-my-1 flex items-center">
-            <h2 className="mr-auto font-medium">Inspector</h2>
+            <h2 className="mr-auto text-title font-semibold">Inspector</h2>
             <PanelToggle panel="inspector" name="inspector" side="right" />
           </div>
           <Inspector />
@@ -94,7 +94,7 @@ function EditorGrid({ children }: { children: ReactNode }) {
   const widths = sidePanelWidths(useWindowWidth(), { layers, inspector });
   return (
     <div
-      className="grid h-full grid-rows-[3rem_minmax(0,1fr)_auto] gap-px bg-border text-sm"
+      className="grid h-full grid-rows-[3rem_minmax(0,1fr)_auto] gap-px bg-border text-ui"
       style={{
         gridTemplateColumns: `${widths.layers}px minmax(0, 1fr) ${widths.inspector}px`,
       }}

@@ -62,7 +62,7 @@ export function useGestureProps() {
 }
 
 const inputClass =
-  "w-full min-w-0 rounded border border-border bg-background px-1.5 py-0.5 text-foreground " +
+  "w-full min-w-0 rounded border border-border bg-background px-1.5 py-0.5 text-foreground tabular-nums " +
   "focus:outline-2 focus:outline-accent disabled:opacity-50";
 
 function Row({
@@ -408,7 +408,7 @@ export function CheckboxField({
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5 border-b border-border pb-3 last:border-b-0">
-      <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{title}</h3>
+      <h3 className="pt-1 pb-0.5 text-ui font-semibold text-foreground">{title}</h3>
       {children}
     </section>
   );

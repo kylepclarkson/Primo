@@ -10,7 +10,7 @@ const SAVE_MESSAGES = {
 } as const;
 
 const box =
-  "pointer-events-auto flex max-w-xl items-start gap-3 rounded-md border px-3 py-2 text-sm shadow-md whitespace-pre-line";
+  "pointer-events-auto flex max-w-xl items-start gap-3 rounded-md border px-3 py-2 text-ui shadow-md whitespace-pre-line";
 const tone = {
   info: "border-border bg-panel text-foreground",
   warning: "border-warning border-l-4 bg-panel text-foreground",

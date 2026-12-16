@@ -31,7 +31,7 @@ export function Timeline() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-3 py-1">
-        <h2 className="font-medium">Timeline</h2>
+        <h2 className="text-title font-semibold">Timeline</h2>
         <Transport />
         <PresetMenu node={node} />
         <span className="min-w-0 flex-1 truncate text-muted">
@@ -78,7 +78,7 @@ function Ruler({ length }: { length: number }) {
           <span
             key={t}
             aria-hidden
-            className="absolute bottom-0 h-2 border-l border-border pl-0.5 text-[10px] leading-none text-muted"
+            className="absolute bottom-0 h-2 border-l border-border pl-0.5 text-[10px] leading-none text-muted tabular-nums"
             style={{ left: `${timeToPercent(t, length)}%` }}
           >
             <span className="absolute bottom-2.5 -translate-x-1/2">{t / 1000}s</span>
