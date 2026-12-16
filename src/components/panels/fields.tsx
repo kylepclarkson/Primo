@@ -408,7 +408,7 @@ export function CheckboxField({
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5 border-b border-border pb-3 last:border-b-0">
-      <h3 className="text-ui font-semibold text-foreground">{title}</h3>
+      <h3 className="pt-1 pb-0.5 text-ui font-semibold text-foreground">{title}</h3>
       {children}
     </section>
   );

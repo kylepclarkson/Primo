@@ -14,6 +14,10 @@ pnpm install
 pnpm dev          # http://localhost:3000
 ```
 
+`pnpm dev` and `pnpm build` need network access the first time: `next/font` downloads the interface typeface
+(Instrument Sans) from Google Fonts at build time and serves it from Primo's own origin, so browsers never contact
+Google.
+
 The repository uses git's **SHA-256** object format. A recent git clones it normally, but some older tools and git
 GUIs don't support SHA-256 repositories yet.
 

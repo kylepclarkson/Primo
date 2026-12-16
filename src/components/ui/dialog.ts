@@ -23,7 +23,7 @@ export const dialogPrimaryButtonClass =
 export const dialogBackdropClass = "fixed inset-0 z-50 grid place-items-center bg-black/40 p-4";
 /** The dialog box itself; add a max width. */
 export const dialogPanelClass =
-  "flex max-h-full w-full flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-panel p-5 text-sm shadow-xl";
+  "flex max-h-full w-full flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-panel p-5 text-ui shadow-xl";
 
 /**
  * Modal behaviour for a dialog element:

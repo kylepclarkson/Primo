@@ -8,7 +8,8 @@ import "./globals.css";
  * It has tabular figures, for numbers that hold still while they change.
  */
 const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
+  // latin-ext too, so names like "Źródło" don't switch fonts mid-word.
+  subsets: ["latin", "latin-ext"],
   variable: "--font-instrument-sans",
 });
 
