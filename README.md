@@ -27,6 +27,11 @@ and Reading), each playing as its exported SVG. Clicking one opens it as a new p
 _Project → New from example_. The welcome goes away once the project has a layer, or while a drawing tool is picked.
 The examples are project files in `src/core/examples/`, loaded only when shown.
 
+Primo is made for a desktop browser. On a phone or a small tablet (narrower than 768 px, or a touch screen narrower
+than 1024 px) it shows a page with the examples playing, a _Copy link_ button to take the address to a computer, and
+_Open the editor anyway_, which holds until the tab is closed. The editor doesn't start behind that page, so nothing is
+saved. Turning a tablet to landscape opens the editor; once open, it stays open.
+
 ## Drawing shapes
 
 The toolbar has **Select (V)**, **Hand (H)**, **Shape**, **Line (L)**, **Text (T)** and **Pen (P)**. The closed shapes
@@ -303,6 +308,9 @@ timeline or export. Start from a new project (_Project → New project_).
       reduce-motion setting on, the cards are still and play while hovered or focused.
 - [ ] Each example opens as a new project (from a card and from _Project → New from example_) and plays as its
       card did when you press Space. The project you were on is still in _Projects…_.
+- [ ] In the device toolbar (iPhone SE, iPad Mini) and on a real phone, the small-screen page shows instead of the
+      editor, its examples play (still with reduce-motion on), and _Copy link_ copies the address. _Open the editor
+      anyway_ opens the editor, and still does after a reload. An iPad Mini turned to landscape opens the editor.
 
 **Drawing and editing**
 

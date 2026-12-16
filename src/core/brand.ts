@@ -12,6 +12,9 @@ export const APP_NAME = "Primo";
 /** What Primo is, in one line (Help → About Primo). */
 export const APP_DESCRIPTION =
   "Draw primitive SVG shapes, animate them with CSS keyframes, and export plain SVG that plays anywhere.";
+/** What Primo does, in plain words: the welcome panel's and the small-screen page's headline. */
+export const APP_TAGLINE =
+  "Draw shapes, animate them with keyframes, export an SVG that plays anywhere.";
 /** The source repository; Help links to it and to its issue tracker. */
 export const REPO_URL = "https://github.com/kylepclarkson/Primo";
 export const LICENSE_NAME = "MIT License";
@@ -28,5 +31,7 @@ export const DATABASE_NAME = CLASS_PREFIX;
  * into the database on first start, and removed once that has worked.
  */
 export const LEGACY_STORAGE_KEY = `${CLASS_PREFIX}:project`;
+/** Set in sessionStorage when someone on a small screen chooses to open the editor anyway. */
+export const EDITOR_ANYWAY_KEY = `${CLASS_PREFIX}:open-editor-anyway`;
 /** Extension of saved project files: `<name>.primo.json`. */
 export const PROJECT_FILE_EXTENSION = `.${CLASS_PREFIX}.json`;

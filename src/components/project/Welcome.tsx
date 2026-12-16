@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { APP_TAGLINE } from "@/core/brand";
 import { useDocument, useUi } from "@/store/react";
 import { SELECT_TOOL } from "@/store/ui-store";
 import {
@@ -35,7 +36,7 @@ export function Welcome() {
           <Logo size={40} />
         </div>
         <h2 id="welcome-title" className="text-base font-medium text-foreground">
-          Draw shapes, animate them with keyframes, export an SVG that plays anywhere.
+          {APP_TAGLINE}
         </h2>
         <p className="mt-2 text-muted">
           Pick a shape tool (<kbd className="font-sans">R</kbd>) and drag on the artboard, then

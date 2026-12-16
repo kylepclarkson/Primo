@@ -11,6 +11,7 @@ import { setTextMeasurer } from "@/core/shapes/text";
 import { browserTextMeasurer } from "@/editor/text-measure";
 import { localStorageAdapter, type StorageAdapter } from "@/store/storage";
 import { Editor } from "./Editor";
+import { ScreenGate } from "./ScreenGate";
 import { downloadFile } from "./project/download";
 
 /**
@@ -18,10 +19,20 @@ import { downloadFile } from "./project/download";
  * project from the browser's storage before its first render, which the
  * server can't do, so prerendering it would cause a hydration mismatch.
  * `use(browser())` suspends during prerendering, and the page's <Suspense>
- * fallback is served instead; it shows until the project is read.
+ * fallback is served instead; it shows until the project is read. A small
+ * screen gets the small-screen page, and the editor doesn't start behind it.
  */
 export function BrowserOnlyEditor() {
   use(browser("The editor reopens the last project from browser storage."));
+  return (
+    <ScreenGate>
+      <StartedEditor />
+    </ScreenGate>
+  );
+}
+
+/** Suspends (showing the page's fallback) until the project is read. */
+function StartedEditor() {
   return <Editor stores={use(starting())} autosave />;
 }
 
