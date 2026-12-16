@@ -1,0 +1,5286 @@
+{
+  "format": "primo-project",
+  "version": 5,
+  "document": {
+    "version": 1,
+    "projectId": "tollerfetch",
+    "name": "Fetch",
+    "artboard": {
+      "width": 800,
+      "height": 520,
+      "background": null
+    },
+    "grid": {
+      "size": 10,
+      "snap": true
+    },
+    "root": [
+      "n0",
+      "n1",
+      "n2",
+      "n3",
+      "n14",
+      "n20"
+    ],
+    "nodes": {
+      "n0": {
+        "kind": "shape",
+        "id": "n0",
+        "name": "Ground shadow",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 460,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 400,
+          "ry": 50
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.15
+        }
+      },
+      "n1": {
+        "kind": "shape",
+        "id": "n1",
+        "name": "Bush back",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 48,
+          "y": 420,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 42
+        },
+        "style": {
+          "fill": "#7fae5f",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n2": {
+        "kind": "shape",
+        "id": "n2",
+        "name": "Bush front",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 96,
+          "y": 438,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 28
+        },
+        "style": {
+          "fill": "#98c379",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n3": {
+        "kind": "group",
+        "id": "n3",
+        "name": "Person",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "children": [
+          "n4",
+          "n9",
+          "n10"
+        ]
+      },
+      "n4": {
+        "kind": "group",
+        "id": "n4",
+        "name": "Person: arm (shoulder)",
+        "parent": "n3",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 640,
+          "y": 300,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "offset": 0,
+                  "value": -110,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "k1",
+                  "offset": 0.04,
+                  "value": 140,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k2",
+                  "offset": 0.07,
+                  "value": 165,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k3",
+                  "offset": 0.16,
+                  "value": 25
+                },
+                {
+                  "id": "k4",
+                  "offset": 0.58,
+                  "value": 25
+                },
+                {
+                  "id": "k5",
+                  "offset": 0.66,
+                  "value": 57.9817
+                },
+                {
+                  "id": "k6",
+                  "offset": 0.69,
+                  "value": 57.9817
+                },
+                {
+                  "id": "k7",
+                  "offset": 0.92,
+                  "value": -110
+                },
+                {
+                  "id": "k8",
+                  "offset": 1,
+                  "value": -110
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n5",
+          "n6"
+        ]
+      },
+      "n5": {
+        "kind": "shape",
+        "id": "n5",
+        "name": "Person: arm",
+        "parent": "n4",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 45,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 24,
+          "height": 114,
+          "rx": 12
+        },
+        "style": {
+          "fill": "#005aa6",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n6": {
+        "kind": "group",
+        "id": "n6",
+        "name": "Ball in hand",
+        "parent": "n4",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 100,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k9",
+                  "offset": 0,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k10",
+                  "offset": 0.039,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k11",
+                  "offset": 0.04,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k12",
+                  "offset": 0.669,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k13",
+                  "offset": 0.67,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k14",
+                  "offset": 1,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n7",
+          "n8"
+        ]
+      },
+      "n7": {
+        "kind": "shape",
+        "id": "n7",
+        "name": "Ball in hand: ball",
+        "parent": "n6",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 16
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ff9aa0",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#e0525b",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n8": {
+        "kind": "shape",
+        "id": "n8",
+        "name": "Ball in hand: seam",
+        "parent": "n6",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 32,
+          "height": 6,
+          "rx": 3
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n9": {
+        "kind": "shape",
+        "id": "n9",
+        "name": "Person: body",
+        "parent": "n3",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 690,
+          "y": 315,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 140,
+          "height": 290,
+          "rx": 70
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#61aeef",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#005aa6",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n10": {
+        "kind": "group",
+        "id": "n10",
+        "name": "Person: eyes blink",
+        "parent": "n3",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 670,
+          "y": 222,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k15",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k16",
+                  "offset": 0.46,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k17",
+                  "offset": 0.48,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k18",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k19",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n11"
+        ]
+      },
+      "n11": {
+        "kind": "group",
+        "id": "n11",
+        "name": "Person: eyes look",
+        "parent": "n10",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k20",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k21",
+                  "offset": 0.06,
+                  "value": {
+                    "x": -8,
+                    "y": -4
+                  }
+                },
+                {
+                  "id": "k22",
+                  "offset": 0.16,
+                  "value": {
+                    "x": -10,
+                    "y": 2
+                  }
+                },
+                {
+                  "id": "k23",
+                  "offset": 0.6,
+                  "value": {
+                    "x": -10,
+                    "y": 2
+                  }
+                },
+                {
+                  "id": "k24",
+                  "offset": 0.66,
+                  "value": {
+                    "x": -6,
+                    "y": 6
+                  }
+                },
+                {
+                  "id": "k25",
+                  "offset": 0.8,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k26",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n12",
+          "n13"
+        ]
+      },
+      "n12": {
+        "kind": "shape",
+        "id": "n12",
+        "name": "Person: far eye",
+        "parent": "n11",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n13": {
+        "kind": "shape",
+        "id": "n13",
+        "name": "Person: near eye",
+        "parent": "n11",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n14": {
+        "kind": "group",
+        "id": "n14",
+        "name": "Thrown ball",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k27",
+                  "offset": 0,
+                  "value": {
+                    "x": 575.7212,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k28",
+                  "offset": 0.04,
+                  "value": {
+                    "x": 575.7212,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k29",
+                  "offset": 0.17,
+                  "value": {
+                    "x": 235.483,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k30",
+                  "offset": 0.23,
+                  "value": {
+                    "x": 185.483,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k31",
+                  "offset": 0.265,
+                  "value": {
+                    "x": 163.483,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k32",
+                  "offset": 0.31,
+                  "value": {
+                    "x": 150.483,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k33",
+                  "offset": 1,
+                  "value": {
+                    "x": 150.483,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n15"
+        ]
+      },
+      "n15": {
+        "kind": "group",
+        "id": "n15",
+        "name": "Thrown ball: height",
+        "parent": "n14",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k34",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 223.3956
+                  }
+                },
+                {
+                  "id": "k35",
+                  "offset": 0.04,
+                  "value": {
+                    "x": 0,
+                    "y": 223.3956
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k36",
+                  "offset": 0.089448,
+                  "value": {
+                    "x": 0,
+                    "y": 90
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k37",
+                  "offset": 0.17,
+                  "value": {
+                    "x": 0,
+                    "y": 444
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k38",
+                  "offset": 0.2,
+                  "value": {
+                    "x": 0,
+                    "y": 396
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k39",
+                  "offset": 0.23,
+                  "value": {
+                    "x": 0,
+                    "y": 444
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k40",
+                  "offset": 0.2475,
+                  "value": {
+                    "x": 0,
+                    "y": 430
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k41",
+                  "offset": 0.265,
+                  "value": {
+                    "x": 0,
+                    "y": 444
+                  }
+                },
+                {
+                  "id": "k42",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 444
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n16"
+        ]
+      },
+      "n16": {
+        "kind": "group",
+        "id": "n16",
+        "name": "Thrown ball: ball",
+        "parent": "n15",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k43",
+                  "offset": 0,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k44",
+                  "offset": 0.039,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k45",
+                  "offset": 0.04,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k46",
+                  "offset": 0.349,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k47",
+                  "offset": 0.35,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k48",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n17"
+        ]
+      },
+      "n17": {
+        "kind": "group",
+        "id": "n17",
+        "name": "Thrown ball: ball: spin",
+        "parent": "n16",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k49",
+                  "offset": 0,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k50",
+                  "offset": 0.04,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k51",
+                  "offset": 0.265,
+                  "value": -900,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k52",
+                  "offset": 0.31,
+                  "value": -990
+                },
+                {
+                  "id": "k53",
+                  "offset": 1,
+                  "value": -990
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n18",
+          "n19"
+        ]
+      },
+      "n18": {
+        "kind": "shape",
+        "id": "n18",
+        "name": "Thrown ball: ball: ball",
+        "parent": "n17",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 16
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ff9aa0",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#e0525b",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n19": {
+        "kind": "shape",
+        "id": "n19",
+        "name": "Thrown ball: ball: seam",
+        "parent": "n17",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 32,
+          "height": 6,
+          "rx": 3
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n20": {
+        "kind": "group",
+        "id": "n20",
+        "name": "Dog",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 432.2087,
+          "y": 460,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k54",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k55",
+                  "offset": 0.09,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k56",
+                  "offset": 0.3,
+                  "value": {
+                    "x": -192.2087,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k57",
+                  "offset": 0.42,
+                  "value": {
+                    "x": -192.2087,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k58",
+                  "offset": 0.62,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k59",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k60",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k61",
+                  "offset": 0.06,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k62",
+                  "offset": 0.09,
+                  "value": {
+                    "x": -1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k63",
+                  "offset": 0.39,
+                  "value": {
+                    "x": -1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k64",
+                  "offset": 0.42,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k65",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n21",
+          "n22",
+          "n25",
+          "n28",
+          "n34",
+          "n37",
+          "n40"
+        ]
+      },
+      "n21": {
+        "kind": "shape",
+        "id": "n21",
+        "name": "Dog: shadow",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 82,
+          "ry": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.15
+        }
+      },
+      "n22": {
+        "kind": "group",
+        "id": "n22",
+        "name": "Dog: back far leg",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -50,
+          "y": -62,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k66",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k67",
+                  "offset": 0.085,
+                  "value": 0
+                },
+                {
+                  "id": "k68",
+                  "offset": 0.09,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k69",
+                  "offset": 0.105,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k70",
+                  "offset": 0.12,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k71",
+                  "offset": 0.135,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k72",
+                  "offset": 0.15,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k73",
+                  "offset": 0.165,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k74",
+                  "offset": 0.18,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k75",
+                  "offset": 0.195,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k76",
+                  "offset": 0.21,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k77",
+                  "offset": 0.225,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k78",
+                  "offset": 0.24,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k79",
+                  "offset": 0.255,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k80",
+                  "offset": 0.27,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k81",
+                  "offset": 0.285,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k82",
+                  "offset": 0.3,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k83",
+                  "offset": 0.31,
+                  "value": 0
+                },
+                {
+                  "id": "k84",
+                  "offset": 0.415,
+                  "value": 0
+                },
+                {
+                  "id": "k85",
+                  "offset": 0.42,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k86",
+                  "offset": 0.435385,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k87",
+                  "offset": 0.450769,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k88",
+                  "offset": 0.466154,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k89",
+                  "offset": 0.481538,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k90",
+                  "offset": 0.496923,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k91",
+                  "offset": 0.512308,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k92",
+                  "offset": 0.527692,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k93",
+                  "offset": 0.543077,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k94",
+                  "offset": 0.558462,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k95",
+                  "offset": 0.573846,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k96",
+                  "offset": 0.589231,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k97",
+                  "offset": 0.604615,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k98",
+                  "offset": 0.62,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k99",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n23",
+          "n24"
+        ]
+      },
+      "n23": {
+        "kind": "shape",
+        "id": "n23",
+        "name": "Dog: back far leg",
+        "parent": "n22",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 27,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 70,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#a8461a",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n24": {
+        "kind": "shape",
+        "id": "n24",
+        "name": "Dog: back far foot",
+        "parent": "n22",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 55,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 14,
+          "rx": 7
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n25": {
+        "kind": "group",
+        "id": "n25",
+        "name": "Dog: front far leg",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 38,
+          "y": -62,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k100",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k101",
+                  "offset": 0.085,
+                  "value": 0
+                },
+                {
+                  "id": "k102",
+                  "offset": 0.09,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k103",
+                  "offset": 0.105,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k104",
+                  "offset": 0.12,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k105",
+                  "offset": 0.135,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k106",
+                  "offset": 0.15,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k107",
+                  "offset": 0.165,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k108",
+                  "offset": 0.18,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k109",
+                  "offset": 0.195,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k110",
+                  "offset": 0.21,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k111",
+                  "offset": 0.225,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k112",
+                  "offset": 0.24,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k113",
+                  "offset": 0.255,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k114",
+                  "offset": 0.27,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k115",
+                  "offset": 0.285,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k116",
+                  "offset": 0.3,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k117",
+                  "offset": 0.31,
+                  "value": 0
+                },
+                {
+                  "id": "k118",
+                  "offset": 0.415,
+                  "value": 0
+                },
+                {
+                  "id": "k119",
+                  "offset": 0.42,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k120",
+                  "offset": 0.435385,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k121",
+                  "offset": 0.450769,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k122",
+                  "offset": 0.466154,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k123",
+                  "offset": 0.481538,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k124",
+                  "offset": 0.496923,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k125",
+                  "offset": 0.512308,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k126",
+                  "offset": 0.527692,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k127",
+                  "offset": 0.543077,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k128",
+                  "offset": 0.558462,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k129",
+                  "offset": 0.573846,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k130",
+                  "offset": 0.589231,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k131",
+                  "offset": 0.604615,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k132",
+                  "offset": 0.62,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k133",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n26",
+          "n27"
+        ]
+      },
+      "n26": {
+        "kind": "shape",
+        "id": "n26",
+        "name": "Dog: front far leg",
+        "parent": "n25",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 27,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 70,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#a8461a",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n27": {
+        "kind": "shape",
+        "id": "n27",
+        "name": "Dog: front far foot",
+        "parent": "n25",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 55,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 14,
+          "rx": 7
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n28": {
+        "kind": "group",
+        "id": "n28",
+        "name": "Dog: body (bob)",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k134",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k135",
+                  "offset": 0.09,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k136",
+                  "offset": 0.105,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k137",
+                  "offset": 0.12,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k138",
+                  "offset": 0.135,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k139",
+                  "offset": 0.15,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k140",
+                  "offset": 0.165,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k141",
+                  "offset": 0.18,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k142",
+                  "offset": 0.195,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k143",
+                  "offset": 0.21,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k144",
+                  "offset": 0.225,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k145",
+                  "offset": 0.24,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k146",
+                  "offset": 0.255,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k147",
+                  "offset": 0.27,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k148",
+                  "offset": 0.285,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k149",
+                  "offset": 0.3,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k150",
+                  "offset": 0.31,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k151",
+                  "offset": 0.35,
+                  "value": {
+                    "x": 0,
+                    "y": 19.1955
+                  }
+                },
+                {
+                  "id": "k152",
+                  "offset": 0.39,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k153",
+                  "offset": 0.42,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k154",
+                  "offset": 0.435385,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k155",
+                  "offset": 0.450769,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k156",
+                  "offset": 0.466154,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k157",
+                  "offset": 0.481538,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k158",
+                  "offset": 0.496923,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k159",
+                  "offset": 0.512308,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k160",
+                  "offset": 0.527692,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k161",
+                  "offset": 0.543077,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k162",
+                  "offset": 0.558462,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k163",
+                  "offset": 0.573846,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k164",
+                  "offset": 0.589231,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k165",
+                  "offset": 0.604615,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k166",
+                  "offset": 0.62,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k167",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n29",
+          "n32",
+          "n33"
+        ]
+      },
+      "n29": {
+        "kind": "group",
+        "id": "n29",
+        "name": "Dog: tail (wag)",
+        "parent": "n28",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -68,
+          "y": -96,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k168",
+                  "offset": 0,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k169",
+                  "offset": 0.02,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k170",
+                  "offset": 0.04,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k171",
+                  "offset": 0.06,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k172",
+                  "offset": 0.08,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k173",
+                  "offset": 0.1,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k174",
+                  "offset": 0.12,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k175",
+                  "offset": 0.14,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k176",
+                  "offset": 0.16,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k177",
+                  "offset": 0.18,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k178",
+                  "offset": 0.2,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k179",
+                  "offset": 0.22,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k180",
+                  "offset": 0.24,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k181",
+                  "offset": 0.26,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k182",
+                  "offset": 0.28,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k183",
+                  "offset": 0.3,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k184",
+                  "offset": 0.32,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k185",
+                  "offset": 0.34,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k186",
+                  "offset": 0.36,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k187",
+                  "offset": 0.38,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k188",
+                  "offset": 0.4,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k189",
+                  "offset": 0.42,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k190",
+                  "offset": 0.44,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k191",
+                  "offset": 0.46,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k192",
+                  "offset": 0.48,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k193",
+                  "offset": 0.5,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k194",
+                  "offset": 0.52,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k195",
+                  "offset": 0.54,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k196",
+                  "offset": 0.56,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k197",
+                  "offset": 0.58,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k198",
+                  "offset": 0.6,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k199",
+                  "offset": 0.62,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k200",
+                  "offset": 0.64,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k201",
+                  "offset": 0.66,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k202",
+                  "offset": 0.68,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k203",
+                  "offset": 0.7,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k204",
+                  "offset": 0.72,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k205",
+                  "offset": 0.74,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k206",
+                  "offset": 0.76,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k207",
+                  "offset": 0.78,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k208",
+                  "offset": 0.8,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k209",
+                  "offset": 0.82,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k210",
+                  "offset": 0.84,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k211",
+                  "offset": 0.86,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k212",
+                  "offset": 0.88,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k213",
+                  "offset": 0.9,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k214",
+                  "offset": 0.92,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k215",
+                  "offset": 0.94,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k216",
+                  "offset": 0.96,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k217",
+                  "offset": 0.98,
+                  "value": 22,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k218",
+                  "offset": 1,
+                  "value": -8,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n30",
+          "n31"
+        ]
+      },
+      "n30": {
+        "kind": "shape",
+        "id": "n30",
+        "name": "Dog: tail",
+        "parent": "n29",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -24,
+          "y": -15,
+          "rotation": -147.99461679191648,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 74.60388679233962,
+          "height": 18,
+          "rx": 9
+        },
+        "style": {
+          "fill": "#e07a35",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n31": {
+        "kind": "shape",
+        "id": "n31",
+        "name": "Dog: tail tip",
+        "parent": "n29",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -48,
+          "y": -30,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 10
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n32": {
+        "kind": "shape",
+        "id": "n32",
+        "name": "Dog: body",
+        "parent": "n28",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -80,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 150,
+          "height": 60,
+          "rx": 30
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#f39a4f",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#c65a1e",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n33": {
+        "kind": "shape",
+        "id": "n33",
+        "name": "Dog: chest",
+        "parent": "n28",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 56,
+          "y": -70,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 18,
+          "ry": 20
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n34": {
+        "kind": "group",
+        "id": "n34",
+        "name": "Dog: back near leg",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -36,
+          "y": -62,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k219",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k220",
+                  "offset": 0.085,
+                  "value": 0
+                },
+                {
+                  "id": "k221",
+                  "offset": 0.09,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k222",
+                  "offset": 0.105,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k223",
+                  "offset": 0.12,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k224",
+                  "offset": 0.135,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k225",
+                  "offset": 0.15,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k226",
+                  "offset": 0.165,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k227",
+                  "offset": 0.18,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k228",
+                  "offset": 0.195,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k229",
+                  "offset": 0.21,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k230",
+                  "offset": 0.225,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k231",
+                  "offset": 0.24,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k232",
+                  "offset": 0.255,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k233",
+                  "offset": 0.27,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k234",
+                  "offset": 0.285,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k235",
+                  "offset": 0.3,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k236",
+                  "offset": 0.31,
+                  "value": 0
+                },
+                {
+                  "id": "k237",
+                  "offset": 0.415,
+                  "value": 0
+                },
+                {
+                  "id": "k238",
+                  "offset": 0.42,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k239",
+                  "offset": 0.435385,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k240",
+                  "offset": 0.450769,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k241",
+                  "offset": 0.466154,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k242",
+                  "offset": 0.481538,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k243",
+                  "offset": 0.496923,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k244",
+                  "offset": 0.512308,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k245",
+                  "offset": 0.527692,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k246",
+                  "offset": 0.543077,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k247",
+                  "offset": 0.558462,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k248",
+                  "offset": 0.573846,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k249",
+                  "offset": 0.589231,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k250",
+                  "offset": 0.604615,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k251",
+                  "offset": 0.62,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k252",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n35",
+          "n36"
+        ]
+      },
+      "n35": {
+        "kind": "shape",
+        "id": "n35",
+        "name": "Dog: back near leg",
+        "parent": "n34",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 27,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 70,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#d96d2b",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n36": {
+        "kind": "shape",
+        "id": "n36",
+        "name": "Dog: back near foot",
+        "parent": "n34",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 55,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 14,
+          "rx": 7
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n37": {
+        "kind": "group",
+        "id": "n37",
+        "name": "Dog: front near leg",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 52,
+          "y": -62,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k253",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k254",
+                  "offset": 0.085,
+                  "value": 0
+                },
+                {
+                  "id": "k255",
+                  "offset": 0.09,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k256",
+                  "offset": 0.105,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k257",
+                  "offset": 0.12,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k258",
+                  "offset": 0.135,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k259",
+                  "offset": 0.15,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k260",
+                  "offset": 0.165,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k261",
+                  "offset": 0.18,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k262",
+                  "offset": 0.195,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k263",
+                  "offset": 0.21,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k264",
+                  "offset": 0.225,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k265",
+                  "offset": 0.24,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k266",
+                  "offset": 0.255,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k267",
+                  "offset": 0.27,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k268",
+                  "offset": 0.285,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k269",
+                  "offset": 0.3,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k270",
+                  "offset": 0.31,
+                  "value": 0
+                },
+                {
+                  "id": "k271",
+                  "offset": 0.415,
+                  "value": 0
+                },
+                {
+                  "id": "k272",
+                  "offset": 0.42,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k273",
+                  "offset": 0.435385,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k274",
+                  "offset": 0.450769,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k275",
+                  "offset": 0.466154,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k276",
+                  "offset": 0.481538,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k277",
+                  "offset": 0.496923,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k278",
+                  "offset": 0.512308,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k279",
+                  "offset": 0.527692,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k280",
+                  "offset": 0.543077,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k281",
+                  "offset": 0.558462,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k282",
+                  "offset": 0.573846,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k283",
+                  "offset": 0.589231,
+                  "value": 26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k284",
+                  "offset": 0.604615,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k285",
+                  "offset": 0.62,
+                  "value": -26,
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k286",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n38",
+          "n39"
+        ]
+      },
+      "n38": {
+        "kind": "shape",
+        "id": "n38",
+        "name": "Dog: front near leg",
+        "parent": "n37",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 27,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 70,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#d96d2b",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n39": {
+        "kind": "shape",
+        "id": "n39",
+        "name": "Dog: front near foot",
+        "parent": "n37",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 55,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 14,
+          "rx": 7
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n40": {
+        "kind": "group",
+        "id": "n40",
+        "name": "Dog: head (bob)",
+        "parent": "n20",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k287",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k288",
+                  "offset": 0.09,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k289",
+                  "offset": 0.105,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k290",
+                  "offset": 0.12,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k291",
+                  "offset": 0.135,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k292",
+                  "offset": 0.15,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k293",
+                  "offset": 0.165,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k294",
+                  "offset": 0.18,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k295",
+                  "offset": 0.195,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k296",
+                  "offset": 0.21,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k297",
+                  "offset": 0.225,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k298",
+                  "offset": 0.24,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k299",
+                  "offset": 0.255,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k300",
+                  "offset": 0.27,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k301",
+                  "offset": 0.285,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k302",
+                  "offset": 0.3,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k303",
+                  "offset": 0.31,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k304",
+                  "offset": 0.35,
+                  "value": {
+                    "x": 0,
+                    "y": 19.1955
+                  }
+                },
+                {
+                  "id": "k305",
+                  "offset": 0.39,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k306",
+                  "offset": 0.42,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k307",
+                  "offset": 0.435385,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k308",
+                  "offset": 0.450769,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k309",
+                  "offset": 0.466154,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k310",
+                  "offset": 0.481538,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k311",
+                  "offset": 0.496923,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k312",
+                  "offset": 0.512308,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k313",
+                  "offset": 0.527692,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k314",
+                  "offset": 0.543077,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k315",
+                  "offset": 0.558462,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k316",
+                  "offset": 0.573846,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k317",
+                  "offset": 0.589231,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k318",
+                  "offset": 0.604615,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k319",
+                  "offset": 0.62,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k320",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n41"
+        ]
+      },
+      "n41": {
+        "kind": "group",
+        "id": "n41",
+        "name": "Dog: head (neck)",
+        "parent": "n40",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 55,
+          "y": -95,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k321",
+                  "offset": 0,
+                  "value": -5
+                },
+                {
+                  "id": "k322",
+                  "offset": 0.31,
+                  "value": -5
+                },
+                {
+                  "id": "k323",
+                  "offset": 0.35,
+                  "value": 50
+                },
+                {
+                  "id": "k324",
+                  "offset": 0.39,
+                  "value": -5
+                },
+                {
+                  "id": "k325",
+                  "offset": 0.62,
+                  "value": -5
+                },
+                {
+                  "id": "k326",
+                  "offset": 0.66,
+                  "value": -20
+                },
+                {
+                  "id": "k327",
+                  "offset": 0.69,
+                  "value": -20
+                },
+                {
+                  "id": "k328",
+                  "offset": 0.74,
+                  "value": -5
+                },
+                {
+                  "id": "k329",
+                  "offset": 1,
+                  "value": -5
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n42",
+          "n43",
+          "n44",
+          "n45",
+          "n46",
+          "n47",
+          "n48"
+        ]
+      },
+      "n42": {
+        "kind": "shape",
+        "id": "n42",
+        "name": "Dog: head",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 22,
+          "y": -26,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 62,
+          "height": 52,
+          "rx": 24
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#f39a4f",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#d66a28",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n43": {
+        "kind": "shape",
+        "id": "n43",
+        "name": "Dog: muzzle",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 56,
+          "y": -10,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 44,
+          "height": 26,
+          "rx": 13
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n44": {
+        "kind": "shape",
+        "id": "n44",
+        "name": "Dog: blaze",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 28,
+          "y": -35,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 12,
+          "height": 34,
+          "rx": 6
+        },
+        "style": {
+          "fill": "#f7d8b5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n45": {
+        "kind": "shape",
+        "id": "n45",
+        "name": "Dog: nose",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 74,
+          "y": -17,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 6
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n46": {
+        "kind": "shape",
+        "id": "n46",
+        "name": "Dog: eye",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 41,
+          "y": -33.5,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k330",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k331",
+                  "offset": 0.8,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k332",
+                  "offset": 0.815,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k333",
+                  "offset": 0.83,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k334",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 8,
+          "height": 13,
+          "rx": 4
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n47": {
+        "kind": "shape",
+        "id": "n47",
+        "name": "Dog: ear",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 11,
+          "y": -26,
+          "rotation": 12,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 18,
+          "height": 32,
+          "rx": 9
+        },
+        "style": {
+          "fill": "#b04a16",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n48": {
+        "kind": "group",
+        "id": "n48",
+        "name": "Ball in mouth",
+        "parent": "n41",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 68,
+          "y": 12,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 7000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k335",
+                  "offset": 0,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k336",
+                  "offset": 0.349,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k337",
+                  "offset": 0.35,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k338",
+                  "offset": 0.669,
+                  "value": 1,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k339",
+                  "offset": 0.67,
+                  "value": 0,
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k340",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n49",
+          "n50"
+        ]
+      },
+      "n49": {
+        "kind": "shape",
+        "id": "n49",
+        "name": "Ball in mouth: ball",
+        "parent": "n48",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 16
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ff9aa0",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#e0525b",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n50": {
+        "kind": "shape",
+        "id": "n50",
+        "name": "Ball in mouth: seam",
+        "parent": "n48",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 32,
+          "height": 6,
+          "rx": 3
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      }
+    }
+  }
+}

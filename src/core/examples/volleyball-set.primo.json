@@ -1,0 +1,1709 @@
+{
+  "format": "primo-project",
+  "version": 5,
+  "document": {
+    "version": 1,
+    "projectId": "volleyset",
+    "name": "Volleyball",
+    "artboard": {
+      "width": 800,
+      "height": 540,
+      "background": null
+    },
+    "grid": {
+      "size": 10,
+      "snap": true
+    },
+    "root": [
+      "n0",
+      "n1",
+      "n3",
+      "n4",
+      "n5",
+      "n6",
+      "n14",
+      "n22"
+    ],
+    "nodes": {
+      "n0": {
+        "kind": "shape",
+        "id": "n0",
+        "name": "Ground shadow",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 478,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 400,
+          "ry": 52
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.15
+        }
+      },
+      "n1": {
+        "kind": "group",
+        "id": "n1",
+        "name": "Ball shadow path",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 288,
+          "y": 478,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k1",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 224,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k2",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n2"
+        ]
+      },
+      "n2": {
+        "kind": "shape",
+        "id": "n2",
+        "name": "Ball shadow",
+        "parent": "n1",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k3",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k4",
+                  "offset": 0.25,
+                  "value": {
+                    "x": 0.5,
+                    "y": 0.5
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k5",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k6",
+                  "offset": 0.75,
+                  "value": {
+                    "x": 0.5,
+                    "y": 0.5
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k7",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 26,
+          "ry": 6
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.15
+        }
+      },
+      "n3": {
+        "kind": "shape",
+        "id": "n3",
+        "name": "Net pole",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 357,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 10,
+          "height": 242,
+          "rx": 5
+        },
+        "style": {
+          "fill": "#171717",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n4": {
+        "kind": "shape",
+        "id": "n4",
+        "name": "Net",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 302,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 32,
+          "height": 116,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#171717",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.3
+        }
+      },
+      "n5": {
+        "kind": "shape",
+        "id": "n5",
+        "name": "Net tape",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 243,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 36,
+          "height": 14,
+          "rx": 7
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n6": {
+        "kind": "group",
+        "id": "n6",
+        "name": "Left player",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 190,
+          "y": 478,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k8",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1.04
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k9",
+                  "offset": 0.1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k10",
+                  "offset": 0.78,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k11",
+                  "offset": 0.92,
+                  "value": {
+                    "x": 1.03,
+                    "y": 0.93
+                  }
+                },
+                {
+                  "id": "k12",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1.04
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n7",
+          "n9",
+          "n10"
+        ]
+      },
+      "n7": {
+        "kind": "group",
+        "id": "n7",
+        "name": "Left player: arm (shoulder)",
+        "parent": "n6",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 60,
+          "y": -150,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k13",
+                  "offset": 0,
+                  "value": -160
+                },
+                {
+                  "id": "k14",
+                  "offset": 0.08,
+                  "value": -160
+                },
+                {
+                  "id": "k15",
+                  "offset": 0.24,
+                  "value": -25
+                },
+                {
+                  "id": "k16",
+                  "offset": 0.74,
+                  "value": -25
+                },
+                {
+                  "id": "k17",
+                  "offset": 0.88,
+                  "value": -160
+                },
+                {
+                  "id": "k18",
+                  "offset": 1,
+                  "value": -160
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n8"
+        ]
+      },
+      "n8": {
+        "kind": "shape",
+        "id": "n8",
+        "name": "Left player: arm",
+        "parent": "n7",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 45,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 24,
+          "height": 114,
+          "rx": 12
+        },
+        "style": {
+          "fill": "#cf8a16",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n9": {
+        "kind": "shape",
+        "id": "n9",
+        "name": "Left player: body",
+        "parent": "n6",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -130,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 140,
+          "height": 260,
+          "rx": 70
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ffda9b",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#cf8a16",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n10": {
+        "kind": "group",
+        "id": "n10",
+        "name": "Left player: eyes blink",
+        "parent": "n6",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 25,
+          "y": -205,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k19",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k20",
+                  "offset": 0.6,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k21",
+                  "offset": 0.62,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k22",
+                  "offset": 0.64,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k23",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n11"
+        ]
+      },
+      "n11": {
+        "kind": "group",
+        "id": "n11",
+        "name": "Left player: eyes look",
+        "parent": "n10",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k24",
+                  "offset": 0,
+                  "value": {
+                    "x": 2,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k25",
+                  "offset": 0.25,
+                  "value": {
+                    "x": 4,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k26",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 6,
+                    "y": -2
+                  }
+                },
+                {
+                  "id": "k27",
+                  "offset": 0.75,
+                  "value": {
+                    "x": 4,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k28",
+                  "offset": 1,
+                  "value": {
+                    "x": 2,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n12",
+          "n13"
+        ]
+      },
+      "n12": {
+        "kind": "shape",
+        "id": "n12",
+        "name": "Left player: far eye",
+        "parent": "n11",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n13": {
+        "kind": "shape",
+        "id": "n13",
+        "name": "Left player: near eye",
+        "parent": "n11",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n14": {
+        "kind": "group",
+        "id": "n14",
+        "name": "Right player",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 610,
+          "y": 478,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k29",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k30",
+                  "offset": 0.28,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k31",
+                  "offset": 0.42,
+                  "value": {
+                    "x": 1.03,
+                    "y": 0.93
+                  }
+                },
+                {
+                  "id": "k32",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 1,
+                    "y": 1.04
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k33",
+                  "offset": 0.6,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k34",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n15",
+          "n17",
+          "n18"
+        ]
+      },
+      "n15": {
+        "kind": "group",
+        "id": "n15",
+        "name": "Right player: arm (shoulder)",
+        "parent": "n14",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -60,
+          "y": -150,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k35",
+                  "offset": 0,
+                  "value": 25
+                },
+                {
+                  "id": "k36",
+                  "offset": 0.24,
+                  "value": 25
+                },
+                {
+                  "id": "k37",
+                  "offset": 0.38,
+                  "value": 160
+                },
+                {
+                  "id": "k38",
+                  "offset": 0.5,
+                  "value": 160
+                },
+                {
+                  "id": "k39",
+                  "offset": 0.58,
+                  "value": 160
+                },
+                {
+                  "id": "k40",
+                  "offset": 0.74,
+                  "value": 25
+                },
+                {
+                  "id": "k41",
+                  "offset": 1,
+                  "value": 25
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n16"
+        ]
+      },
+      "n16": {
+        "kind": "shape",
+        "id": "n16",
+        "name": "Right player: arm",
+        "parent": "n15",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 45,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 24,
+          "height": 114,
+          "rx": 12
+        },
+        "style": {
+          "fill": "#005aa6",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n17": {
+        "kind": "shape",
+        "id": "n17",
+        "name": "Right player: body",
+        "parent": "n14",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -130,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 140,
+          "height": 260,
+          "rx": 70
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#61aeef",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#005aa6",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n18": {
+        "kind": "group",
+        "id": "n18",
+        "name": "Right player: eyes blink",
+        "parent": "n14",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -25,
+          "y": -205,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k42",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k43",
+                  "offset": 0.18,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k44",
+                  "offset": 0.2,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k45",
+                  "offset": 0.22,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k46",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n19"
+        ]
+      },
+      "n19": {
+        "kind": "group",
+        "id": "n19",
+        "name": "Right player: eyes look",
+        "parent": "n18",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k47",
+                  "offset": 0,
+                  "value": {
+                    "x": -6,
+                    "y": -2
+                  }
+                },
+                {
+                  "id": "k48",
+                  "offset": 0.25,
+                  "value": {
+                    "x": -4,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k49",
+                  "offset": 0.5,
+                  "value": {
+                    "x": -2,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k50",
+                  "offset": 0.75,
+                  "value": {
+                    "x": -4,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k51",
+                  "offset": 1,
+                  "value": {
+                    "x": -6,
+                    "y": -2
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n20",
+          "n21"
+        ]
+      },
+      "n20": {
+        "kind": "shape",
+        "id": "n20",
+        "name": "Right player: far eye",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n21": {
+        "kind": "shape",
+        "id": "n21",
+        "name": "Right player: near eye",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 15,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 16,
+          "height": 30,
+          "rx": 8
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n22": {
+        "kind": "group",
+        "id": "n22",
+        "name": "Ball path",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 288,
+          "y": 200,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k52",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k53",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 224,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k54",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n23"
+        ]
+      },
+      "n23": {
+        "kind": "group",
+        "id": "n23",
+        "name": "Ball height",
+        "parent": "n22",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k55",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k56",
+                  "offset": 0.25,
+                  "value": {
+                    "x": 0,
+                    "y": -130
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k57",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0.6666666666666666,
+                      0.6666666666666666,
+                      1
+                    ]
+                  }
+                },
+                {
+                  "id": "k58",
+                  "offset": 0.75,
+                  "value": {
+                    "x": 0,
+                    "y": -130
+                  },
+                  "easing": {
+                    "kind": "bezier",
+                    "p": [
+                      0.3333333333333333,
+                      0,
+                      0.6666666666666666,
+                      0.3333333333333333
+                    ]
+                  }
+                },
+                {
+                  "id": "k59",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n24"
+        ]
+      },
+      "n24": {
+        "kind": "group",
+        "id": "n24",
+        "name": "Ball spin",
+        "parent": "n23",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 3200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k60",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k61",
+                  "offset": 0.5,
+                  "value": 360
+                },
+                {
+                  "id": "k62",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n25",
+          "n26"
+        ]
+      },
+      "n25": {
+        "kind": "shape",
+        "id": "n25",
+        "name": "Ball",
+        "parent": "n24",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 22
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#fff4cc",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#f2b705",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n26": {
+        "kind": "shape",
+        "id": "n26",
+        "name": "Ball stripe",
+        "parent": "n24",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 8,
+          "ry": 21
+        },
+        "style": {
+          "fill": "#61aeef",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

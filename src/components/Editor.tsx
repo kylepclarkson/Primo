@@ -17,6 +17,7 @@ import { Canvas } from "./canvas/Canvas";
 import { Inspector } from "./panels/Inspector";
 import { LayersPanel } from "./panels/LayersPanel";
 import { Notices } from "./project/Notices";
+import { Welcome } from "./project/Welcome";
 import { Toolbar } from "./panels/Toolbar";
 import { Timeline } from "./timeline/Timeline";
 import { PanelResizer, PanelToggle } from "./ui/PanelResizer";
@@ -47,6 +48,7 @@ export function Editor({ stores, autosave }: { stores?: EditorStores; autosave?:
         >
           <Notices />
           <Canvas />
+          <Welcome />
         </main>
 
         <SidePanel

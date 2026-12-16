@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EXAMPLES } from "@/core/examples";
 import type { PrimoDocument } from "@/core/model/types";
 import { parseProject, serializeProject } from "@/core/persistence/project-file";
 import { emptyDoc, withShape } from "@/core/testing";
@@ -110,6 +111,22 @@ describe("<ProjectMenu />", () => {
     // Opening the same file again adds another project; it never replaces one.
     await h.importFile("Open project file…", serializeProject(otherProject()));
     expect(h.savedNames()).toEqual(["Logo", "Logo", "Mine, edited"]);
+  });
+
+  it("New from example lists every example and opens one as a new project", async () => {
+    const h = setup(named("Mine"));
+    fireEvent.click(screen.getByRole("button", { name: /^Project ▾/ }));
+    const group = screen.getByRole("group", { name: "New from example" });
+    expect(
+      within(group)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(EXAMPLES.map((e) => e.title));
+    fireEvent.click(within(group).getByRole("menuitem", { name: "Beach" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(h.doc().name).toBe("Beach"));
+    expect(h.doc().projectId).not.toBe("test01");
+    expect(h.savedNames()).toEqual(["Beach", "Mine"]);
   });
 
   it("opening a copy gives the project a new id", async () => {
