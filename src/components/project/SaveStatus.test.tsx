@@ -66,4 +66,27 @@ describe("<SaveStatus />", () => {
     expect(h.status().textContent).toBe("Saved");
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("drops a warning from starting up once a save works", async () => {
+    const h = setup();
+    act(() => h.stores.ui.getState().setSaveProblem("unavailable"));
+    expect(h.status().textContent).toBe("Not saved");
+    h.rename("Logo 2");
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY));
+    expect(h.status().textContent).toBe("Saved");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("closes the Project menu when Not saved is clicked", async () => {
+    const h = setup();
+    h.backend.failWith = quotaError();
+    h.rename("Logo 2");
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Project ▾/ }));
+    expect(screen.getByRole("menu", { name: "Project" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Not saved" }));
+    expect(screen.queryByRole("menu", { name: "Project" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Browser storage is full");
+  });
 });

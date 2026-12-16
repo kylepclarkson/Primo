@@ -163,6 +163,40 @@ describe("startAutosave", () => {
     expect(isQuotaError(null)).toBe(false);
   });
 
+  it("a flush during an older write, after an undo, still saves the undone-to version", async () => {
+    const documents = createDocumentStore(emptyDoc());
+    const written: string[] = [];
+    const statuses: SaveStatus[] = [];
+    const pending: (() => void)[] = [];
+    const autosave = startAutosave(
+      documents,
+      (doc) =>
+        new Promise<void>((resolve) =>
+          pending.push(() => {
+            written.push(doc.name);
+            resolve();
+          }),
+        ),
+      { onStatus: (st) => statuses.push(st) },
+    );
+    const rename = (name: string) => documents.getState().apply((d) => setName(d, name));
+    rename("A");
+    const first = autosave.flush();
+    pending.shift()!();
+    await first; // A is saved
+    rename("B");
+    void autosave.flush(); // B is being written
+    documents.temporal.getState().undo(); // back to A
+    const second = autosave.flush();
+    pending.shift()!(); // B's write finishes
+    await vi.waitFor(() => expect(pending).toHaveLength(1));
+    pending.shift()!(); // A is written again
+    await second;
+    expect(written).toEqual(["A", "B", "A"]);
+    expect(autosave.unsaved()).toBe(false);
+    expect(statuses.at(-1)).toBe("saved");
+  });
+
   it("reports only the latest save's outcome", async () => {
     const documents = createDocumentStore(emptyDoc());
     const problems: (string | null)[] = [];

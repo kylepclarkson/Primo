@@ -134,9 +134,13 @@ export function startAutosave(
   const flush = (): Promise<void> => {
     const doc = current();
     if (doc === saved) {
+      // Undone back to what was saved while a newer version is still being
+      // written: once that lands, this isn't what's saved any more. Wait for
+      // it, then look again.
+      if (writing && writing.doc !== doc) return writing.done.catch(() => {}).then(flush);
       cancel();
       // A change was undone before it was saved: what's saved is current again.
-      if (status === "pending" && writing === null) setStatus("saved");
+      if (status === "pending") setStatus("saved");
       return Promise.resolve();
     }
     if (writing?.doc === doc && timer === null) return writing.done;

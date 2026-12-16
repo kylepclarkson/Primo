@@ -124,7 +124,8 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
           if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
         }}
       />
-      <SaveStatus />
+      {/* Inside the menu's container, so not "outside" it: it closes the menu itself. */}
+      <SaveStatus onShowProblem={close} />
       <button
         type="button"
         className="grid h-8 shrink-0 place-items-center rounded px-2 whitespace-nowrap text-foreground hover:bg-background"
