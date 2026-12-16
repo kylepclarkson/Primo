@@ -100,4 +100,17 @@ describe("overviewRows", () => {
     d = animate(d, "g", { delay: 0, duration: 1000 }, [0]);
     expect(overviewRows(d, new Set()).map((r) => r.id)).toEqual(["g"]);
   });
+
+  it("gives a draggable timing only to a layer's own bar, not a group header or summary", () => {
+    let d = animate(scene(), "g", { delay: 100, duration: 200, iterations: 3 }, [0]);
+    const open = overviewRows(d, new Set());
+    expect(open.map((r) => [r.id, r.timing])).toEqual([
+      ["ball", { delay: 0, duration: 1000 }],
+      ["g", { delay: 100, duration: 200 }],
+      ["x", { delay: 500, duration: 1000 }],
+    ]);
+    d = animate(d, "g", { delay: 0, duration: 1000 }, []);
+    expect(overviewRows(d, new Set()).find((r) => r.id === "g")?.timing).toBeNull();
+    expect(overviewRows(d, new Set(["g"])).find((r) => r.id === "g")?.timing).toBeNull();
+  });
 });

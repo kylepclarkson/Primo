@@ -221,6 +221,221 @@ describe("overview", () => {
   });
 });
 
+describe("retiming in the overview", () => {
+  // overviewDoc's timeline is 1.5 s over a 1000 px lane: 1 px is 1.5 ms.
+  const timingOf = (stores: ReturnType<typeof setup>["stores"], id: string) =>
+    stores.documents.getState().doc.nodes[id].animation.timing;
+  const bar = (timeline: ReturnType<typeof setup>["timeline"], row: string) =>
+    within(timeline.getByRole("group", { name: `${row} animation` })).getByTestId("span");
+  const drag = (el: HTMLElement, from: number, to: number[]) => {
+    fireEvent.pointerDown(el, { button: 0, clientX: from, pointerId: 1 });
+    for (const x of to) fireEvent.pointerMove(el, { clientX: x, pointerId: 1 });
+    fireEvent.pointerUp(el, { clientX: to.at(-1) ?? from, pointerId: 1 });
+  };
+
+  it("dragging a bar changes the layer's delay, as one undo step, without opening it", () => {
+    const { stores, timeline, undoSteps } = setup(overviewDoc(), []);
+    const before = undoSteps();
+    drag(bar(timeline, "Ball"), 500, [550, 600, 700]);
+    expect(timingOf(stores, "x").delay).toBe(800);
+    expect(undoSteps()).toBe(before + 1);
+    expect(stores.ui.getState().selection).toEqual([]);
+    expect(timeline.queryByRole("group", { name: "Rotate track" })).toBeNull();
+    act(() => stores.documents.getState().undo());
+    expect(timingOf(stores, "x").delay).toBe(500);
+  });
+
+  it("dragging left stops at 0", () => {
+    const { stores, timeline } = setup(overviewDoc(), []);
+    drag(bar(timeline, "Ball"), 500, [0]);
+    expect(timingOf(stores, "x").delay).toBe(0);
+  });
+
+  it("a press without moving still opens the layer's tracks", () => {
+    const { stores, timeline, undoSteps } = setup(overviewDoc(), []);
+    const before = undoSteps();
+    drag(bar(timeline, "Ball"), 500, [501]);
+    expect(undoSteps()).toBe(before);
+    expect(stores.ui.getState().selection).toEqual(["x"]);
+    expect(timeline.getByRole("group", { name: "Rotate track" })).toBeTruthy();
+  });
+
+  it("dragging the end changes the duration; keyframe offsets stay", () => {
+    const { stores, timeline, undoSteps } = setup(overviewDoc(), []);
+    const offsets = () =>
+      stores.documents
+        .getState()
+        .doc.nodes.x.animation.tracks.flatMap((t) => t.keyframes.map((k) => k.offset));
+    const before = undoSteps();
+    const end = within(timeline.getByRole("group", { name: "Ball animation" })).getByTestId(
+      "duration-handle",
+    );
+    drag(end, 1000, [900, 800]);
+    expect(timingOf(stores, "x")).toMatchObject({ delay: 500, duration: 700 });
+    expect(offsets()).toEqual([0, 1]);
+    expect(undoSteps()).toBe(before + 1);
+  });
+
+  it("mid-drag, undo can't split the drag; Escape puts the bar back", () => {
+    const { stores, timeline, undoSteps } = setup(overviewDoc(), []);
+    const before = undoSteps();
+    const ball = bar(timeline, "Ball");
+    fireEvent.pointerDown(ball, { button: 0, clientX: 500, pointerId: 1 });
+    fireEvent.pointerMove(ball, { clientX: 600, pointerId: 1 });
+    fireEvent.keyDown(document.activeElement ?? ball, { key: "z", ctrlKey: true });
+    fireEvent.pointerMove(ball, { clientX: 650, pointerId: 1 });
+    fireEvent.pointerMove(ball, { clientX: 700, pointerId: 1 });
+    fireEvent.pointerUp(ball, { clientX: 700, pointerId: 1 });
+    expect(timingOf(stores, "x").delay).toBe(800);
+    expect(undoSteps()).toBe(before + 1);
+
+    fireEvent.pointerDown(ball, { button: 0, clientX: 700, pointerId: 1 });
+    fireEvent.pointerMove(ball, { clientX: 900, pointerId: 1 });
+    fireEvent.keyDown(document.activeElement ?? ball, { key: "Escape" });
+    fireEvent.pointerUp(ball, { clientX: 900, pointerId: 1 });
+    expect(timingOf(stores, "x").delay).toBe(800);
+    expect(undoSteps()).toBe(before + 1);
+    expect(stores.ui.getState().selection).toEqual([]);
+  });
+
+  it("the end handle sits under the ticks, so a keyframe at the end stays clickable", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    const row = timeline.getByRole("group", { name: "Ball animation" });
+    const handle = within(row).getByTestId("duration-handle");
+    const lastTick = within(row).getByRole("button", { name: "Ball: Rotate keyframe at 1.50 s" });
+    expect(handle.className).not.toMatch(/\bz-/);
+    expect(lastTick.className).toMatch(/\bz-10\b/);
+    expect(
+      handle.compareDocumentPosition(lastTick) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("the arrow keys move a focused bar's delay, Alt+arrows its duration; one step each", () => {
+    // Two layers selected (so the overview shows), which the arrows would otherwise nudge.
+    const { stores, timeline, undoSteps } = setup(overviewDoc(), ["x", "a"]);
+    const before = undoSteps();
+    fireEvent.keyDown(bar(timeline, "Ball"), { key: "ArrowRight" });
+    expect(timingOf(stores, "x").delay).toBe(550);
+    fireEvent.keyDown(bar(timeline, "Ball"), { key: "ArrowLeft", shiftKey: true });
+    expect(timingOf(stores, "x").delay).toBe(50);
+    fireEvent.keyDown(bar(timeline, "Ball"), { key: "ArrowLeft", altKey: true });
+    expect(timingOf(stores, "x")).toMatchObject({ delay: 50, duration: 950 });
+    expect(undoSteps()).toBe(before + 3);
+    // The arrows don't also nudge the selection on the canvas.
+    for (const id of ["x", "a"]) {
+      expect(stores.documents.getState().doc.nodes[id].transform).toEqual(
+        overviewDoc().nodes[id].transform,
+      );
+    }
+  });
+
+  it("Enter on a bar opens the layer's tracks and focuses All layers", () => {
+    const { stores, timeline } = setup(overviewDoc(), []);
+    const ball = timeline.getByRole("button", { name: "Ball: starts at 0.50 s, lasts 1.00 s" });
+    fireEvent.click(ball, { detail: 0 });
+    expect(stores.ui.getState().selection).toEqual(["x"]);
+    expect(document.activeElement).toBe(timeline.getByRole("button", { name: "All layers" }));
+  });
+
+  it("a collapsed group's summary bar can't be dragged", () => {
+    const { stores, timeline } = setup(overviewDoc(), []);
+    act(() => stores.ui.getState().setGroupCollapsed("g", true));
+    const summary = bar(timeline, "Team");
+    expect(summary.tagName).toBe("DIV");
+    expect(
+      within(timeline.getByRole("group", { name: "Team animation" })).queryByTestId(
+        "duration-handle",
+      ),
+    ).toBeNull();
+    drag(summary, 500, [800]);
+    expect(timingOf(stores, "x").delay).toBe(500);
+  });
+});
+
+describe("stagger", () => {
+  /** overviewDoc plus two more 1 s layers, "c" and "d" (d on top), all four starting at 0 except Ball. */
+  function fourDoc(): PrimoDocument {
+    let d = overviewDoc();
+    for (const id of ["c", "d"]) {
+      d = addNode(d, { ...animatedDoc().nodes.a, id, name: id.toUpperCase() }, { parent: null });
+    }
+    return d;
+  }
+  const delays = (stores: ReturnType<typeof setup>["stores"], ids: string[]) =>
+    ids.map((id) => stores.documents.getState().doc.nodes[id].animation.timing.delay);
+  const openStagger = (timeline: ReturnType<typeof setup>["timeline"]) => {
+    fireEvent.click(timeline.getByRole("button", { name: "Stagger…" }), { detail: 1 });
+    return within(screen.getByRole("dialog", { name: "Stagger layers" }));
+  };
+
+  it("is disabled with fewer than two animated layers selected", () => {
+    const button = (select: string[]) => {
+      cleanup();
+      const { timeline } = setup(overviewDoc(), select);
+      return (timeline.getByRole("button", { name: "Stagger…" }) as HTMLButtonElement).disabled;
+    };
+    expect(button([])).toBe(true);
+    expect(button(["x"])).toBe(true);
+    // "still" and the group "g" aren't animated themselves.
+    expect(button(["x", "still", "g"])).toBe(true);
+    expect(button(["x", "a"])).toBe(false);
+  });
+
+  it("starts the layers 100 ms apart, top layer first, as one undo step", () => {
+    const { stores, timeline, undoSteps } = setup(fourDoc(), ["a", "x", "c", "d"]);
+    const before = undoSteps();
+    const dialog = openStagger(timeline);
+    fireEvent.click(dialog.getByRole("button", { name: "Stagger" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Layer order, top first: D, C, Box, then Ball inside Team.
+    expect(delays(stores, ["d", "c", "a", "x"])).toEqual([0, 100, 200, 300]);
+    expect(undoSteps()).toBe(before + 1);
+    expect(css(stores.documents.getState().doc)).toContain("animation-delay: 300ms");
+  });
+
+  it("can follow selection order, with another step", () => {
+    const { stores, timeline } = setup(fourDoc(), ["x", "c", "a", "d"]);
+    const dialog = openStagger(timeline);
+    fireEvent.click(dialog.getByRole("radio", { name: "The order you selected them in" }));
+    fireEvent.change(dialog.getByRole("spinbutton", { name: "Time between starts" }), {
+      target: { value: "250" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Stagger" }));
+    expect(delays(stores, ["x", "c", "a", "d"])).toEqual([0, 250, 500, 750]);
+  });
+
+  it("can start each when the one before ends", () => {
+    const { stores, timeline } = setup(fourDoc(), ["x", "a", "c"]);
+    const dialog = openStagger(timeline);
+    fireEvent.click(
+      dialog.getByRole("checkbox", { name: "Start each when the one before it ends" }),
+    );
+    expect(
+      (dialog.getByRole("spinbutton", { name: "Time between starts" }) as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
+    fireEvent.click(dialog.getByRole("button", { name: "Stagger" }));
+    // Top first: C, Box, Ball; each lasts 1 s.
+    expect(delays(stores, ["c", "a", "x"])).toEqual([0, 1000, 2000]);
+  });
+
+  it("won't stagger with an invalid step, and Cancel changes nothing", () => {
+    const { stores, timeline, undoSteps } = setup(fourDoc(), ["x", "a"]);
+    const before = undoSteps();
+    const dialog = openStagger(timeline);
+    fireEvent.change(dialog.getByRole("spinbutton", { name: "Time between starts" }), {
+      target: { value: "-5" },
+    });
+    expect((dialog.getByRole("button", { name: "Stagger" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(undoSteps()).toBe(before);
+    expect(delays(stores, ["x", "a"])).toEqual([500, 0]);
+  });
+});
+
 describe("keyframes", () => {
   it("adds a keyframe at the playhead with the current value, and edits it in the Inspector", () => {
     const { stores, timeline, inspector, animation } = setup();

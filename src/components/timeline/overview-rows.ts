@@ -2,6 +2,7 @@ import { activeEnd } from "@/core/animation/sample";
 import type { AnimProp } from "@/core/animation/types";
 import { descendants } from "@/core/model/selectors";
 import type { NodeId, PrimoDocument, SceneNode } from "@/core/model/types";
+import { isAnimated } from "@/editor/animation";
 import type { KeyframeRef } from "@/store/ui-store";
 import { timeForOffset } from "./lane";
 
@@ -28,12 +29,13 @@ export interface OverviewRow {
   collapsed: boolean;
   /** When the animation runs, from its delay to its end, or null if nothing here is animated. */
   span: { start: number; end: number } | null;
+  /**
+   * The layer's own delay and duration, when its bar can be dragged to change
+   * them: an animated layer, not a collapsed group (which stands for several).
+   */
+  timing: { delay: number; duration: number } | null;
   ticks: OverviewTick[];
 }
-
-/** True if the node has at least one keyframe. */
-export const isAnimated = (node: SceneNode): boolean =>
-  node.animation.tracks.some((t) => t.keyframes.length > 0);
 
 /**
  * The timeline overview's rows: like the Layers panel (top layer first, in
@@ -57,6 +59,10 @@ export function overviewRows(doc: PrimoDocument, collapsed: ReadonlySet<NodeId>)
         hasChildren,
         collapsed: shut,
         span: spanOf(covered),
+        timing:
+          !shut && isAnimated(node)
+            ? { delay: node.animation.timing.delay, duration: node.animation.timing.duration }
+            : null,
         ticks: covered.flatMap(ticksOf).sort((a, b) => a.time - b.time),
       });
       if (node.kind === "group" && !shut) walk(node.children, depth + 1);
