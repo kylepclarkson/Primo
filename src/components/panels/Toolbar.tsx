@@ -151,7 +151,7 @@ export function Toolbar() {
       <HelpMenu />
       <button
         type="button"
-        className="h-8 shrink-0 rounded bg-accent px-3 font-medium whitespace-nowrap text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="h-8 shrink-0 rounded bg-accent px-3 font-medium whitespace-nowrap text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-haspopup="dialog"
         onClick={() => setExporting(true)}
       >

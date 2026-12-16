@@ -260,6 +260,24 @@ describe("presets", () => {
 });
 
 describe("playhead and modes", () => {
+  it("time is amber and selection is blue: playhead, keyframes and spans use the time colour", () => {
+    const { timeline } = setup();
+    const playheads = timeline.getAllByTestId("playhead");
+    expect(playheads.length).toBeGreaterThan(1);
+    for (const p of playheads) expect(p.className).toContain("bg-time");
+    // Only the ruler's copy has a head.
+    expect(playheads.filter((p) => p.firstElementChild).length).toBe(1);
+
+    const key = timeline.getByRole("button", { name: "Rotate keyframe at 0%" });
+    expect(key.className).toContain("bg-time");
+    fireEvent.pointerDown(key, { button: 0, clientX: 0, pointerId: 1 });
+    fireEvent.pointerUp(key, { clientX: 0, pointerId: 1 });
+    const selected = timeline.getByRole("button", { name: "Rotate keyframe at 0%" });
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+    expect(selected.className).toContain("bg-accent");
+    expect(selected.className).not.toContain("bg-time");
+  });
+
   it("the ruler scrubs (entering preview mode); a pointer down on the canvas returns to edit mode", () => {
     const { timeline, stores } = setup();
     const ruler = timeline.getByRole("slider", { name: "Playhead" });
@@ -296,10 +314,12 @@ describe("playhead and modes", () => {
     expect(artboard.querySelector("[data-handle]")).toBeNull();
   });
 
-  it("auto-key: the toggle turns red-pressed and shows the frame; colour and opacity edits key it", () => {
+  it("auto-key: the toggle fills in the time colour and shows the frame; colour and opacity edits key it", () => {
     const { timeline, inspector, stores, animation, undoSteps } = setup();
     const toggle = timeline.getByRole("button", { name: /Auto-key/ });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.className).toContain("aria-pressed:bg-time");
+    expect(toggle.className).not.toContain("aria-pressed:bg-accent");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(stores.ui.getState()).toMatchObject({ autoKey: true, mode: "preview" });

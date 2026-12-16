@@ -13,8 +13,8 @@ const box =
   "pointer-events-auto flex max-w-xl items-start gap-3 rounded-md border px-3 py-2 text-sm shadow-md whitespace-pre-line";
 const tone = {
   info: "border-border bg-panel text-foreground",
-  warning: "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100",
-  error: "border-red-400 bg-red-50 text-red-950 dark:bg-red-950 dark:text-red-100",
+  warning: "border-warning border-l-4 bg-panel text-foreground",
+  error: "border-danger border-l-4 bg-panel text-foreground",
 };
 
 /**

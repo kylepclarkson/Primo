@@ -282,7 +282,7 @@ export function GradientEditor({
                   aria-label={`Angle ${angle}°`}
                   aria-pressed={toTurn(gradient.angle) === angle}
                   title={`${angle}°`}
-                  className="grid h-6 w-6 place-items-center rounded text-foreground hover:bg-background aria-pressed:bg-accent aria-pressed:text-white"
+                  className="grid h-6 w-6 place-items-center rounded text-foreground hover:bg-background aria-pressed:bg-accent aria-pressed:text-on-accent"
                   onClick={() => set({ angle })}
                 >
                   {arrow}

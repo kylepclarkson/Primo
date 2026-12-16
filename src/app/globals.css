@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
 /*
- * Editor chrome palette. The artboard itself is user-controlled and is not
- * themed. Exported SVG/CSS never depends on these variables.
+ * Editor chrome palette. The artwork is the colour: the interface stays a
+ * quiet, cool grey, and colour only carries meaning.
+ *
+ * - accent: selection, focus, pressed tools and the primary button.
+ * - time: anything about time (keyframes, the playhead, active spans, Auto-key).
+ * - warning and danger: notices and errors.
+ * - on-accent and on-time: text and icons drawn on those colours.
+ *
+ * The artboard itself is user-controlled and is not themed. Exported SVG/CSS
+ * never depends on these variables. palette.test.ts checks the contrast of
+ * every pair the interface uses, so keep it in step.
  */
 :root {
-  --background: #f4f4f5;
+  --background: #eef0f3;
   --panel: #ffffff;
-  --border: #e4e4e7;
-  --foreground: #18181b;
-  --muted: #71717a;
-  --accent: #4f46e5;
+  --border: #dfe2e7;
+  --foreground: #1d1f24;
+  --muted: #5f6673;
+  --accent: #2f5bff;
+  --on-accent: #ffffff;
+  /* Deeper than a pure amber, so a 1px playhead still shows on white. */
+  --time: #c98200;
+  --on-time: #1d1f24;
+  --warning: #c2410c;
+  --danger: #c4162a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --panel: #18181b;
-    --border: #27272a;
-    --foreground: #f4f4f5;
-    --muted: #a1a1aa;
-    --accent: #818cf8;
+    --background: #121317;
+    --panel: #1b1d22;
+    --border: #2a2d34;
+    --foreground: #eceef2;
+    --muted: #9aa0ab;
+    --accent: #6b8cff;
+    /* White on this blue is only 3:1. */
+    --on-accent: #121317;
+    --time: #f5b73b;
+    --on-time: #121317;
+    --warning: #fb923c;
+    --danger: #f87171;
   }
 }
 
@@ -31,6 +52,11 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-time: var(--time);
+  --color-on-time: var(--on-time);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
