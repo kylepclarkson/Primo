@@ -74,13 +74,18 @@ export function easingFunction(e: Easing): (progress: number) => number {
 
 /**
  * When a timing's useful run ends, in ms: delay plus every iteration. An
- * infinite one ends after its first whole cycle, since later cycles repeat it
- * (loop playback shows them); with a negative delay, which starts it part way
- * into a cycle, that is still one whole cycle.
+ * infinite one ends after one full loop: one cycle, or two when it alternates
+ * (the second plays the first backwards). A negative delay starts it part way
+ * into a cycle; it still gets one full loop.
+ *
+ * Loop playback then wraps that animation cleanly. Others of different
+ * lengths may be cut part way through a cycle at the wrap.
  */
 export function activeEnd(timing: AnimationTiming): number {
   if (timing.iterations === "infinite") {
-    return Math.max(timing.duration, timing.delay + timing.duration);
+    const alternates = timing.direction === "alternate" || timing.direction === "alternate-reverse";
+    const loop = timing.duration * (alternates ? 2 : 1);
+    return Math.max(loop, timing.delay + loop);
   }
   return Math.max(0, timing.delay + timing.duration * timing.iterations);
 }
@@ -253,7 +258,8 @@ export const MAX_TIMELINE_LENGTH = 600_000;
 
 /**
  * How long the timeline runs: the latest end of any animation (infinite ones
- * count one cycle), or `DEFAULT_TIMELINE_LENGTH` if nothing is animated.
+ * count one full loop, see `activeEnd`), or `DEFAULT_TIMELINE_LENGTH` if
+ * nothing is animated.
  */
 export function timelineLength(doc: PrimoDocument): number {
   let end = 0;
