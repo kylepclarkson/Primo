@@ -190,7 +190,7 @@ export function ExportDialog({
         </div>
 
         {"error" in result ? (
-          <p role="alert" className="rounded border border-red-500/50 bg-red-500/10 p-2">
+          <p role="alert" className="rounded border border-danger/50 bg-danger/10 p-2">
             This project can&apos;t be exported: {result.error}
           </p>
         ) : (

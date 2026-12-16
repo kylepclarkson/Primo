@@ -85,7 +85,7 @@ function Ruler({ length }: { length: number }) {
           </span>
         ))}
         <PlayheadSlider length={length} />
-        <Playhead length={length} />
+        <Playhead length={length} head />
       </div>
     </div>
   );

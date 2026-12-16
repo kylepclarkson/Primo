@@ -13,7 +13,7 @@ import { keepFocus } from "../ui/focus";
 import { formatSeconds } from "./labels";
 
 const button =
-  "grid h-7 min-w-7 place-items-center rounded px-2 text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-accent aria-pressed:text-white aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent";
+  "grid h-7 min-w-7 place-items-center rounded px-2 text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-accent aria-pressed:text-on-accent aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent";
 
 /**
  * Go to start, play or pause, loop, auto-key, the playhead time, and the
@@ -61,7 +61,7 @@ export function Transport() {
       <button
         type="button"
         className={button.replace(
-          "aria-pressed:bg-accent aria-pressed:text-white",
+          "aria-pressed:bg-accent aria-pressed:text-on-accent",
           "aria-pressed:bg-accent/15 aria-pressed:text-accent",
         )}
         onMouseDown={keepFocus}
@@ -84,13 +84,13 @@ export function Transport() {
       </button>
       <button
         type="button"
-        // Red while on, as recording is: every pose on the canvas becomes a keyframe.
-        // Flex, not the shared grid, which would stack the dot above the word.
+        // Filled in the time colour while on, as a record light is: every pose on the canvas
+        // becomes a keyframe. Flex, not the shared grid, which would stack the dot above the word.
         className={`${button
           .replace("grid ", "flex ")
           .replace(
-            "aria-pressed:bg-accent",
-            "aria-pressed:bg-red-600",
+            "aria-pressed:bg-accent aria-pressed:text-on-accent",
+            "aria-pressed:bg-time aria-pressed:text-on-time",
           )} shrink-0 items-center gap-1 whitespace-nowrap`}
         onMouseDown={keepFocus}
         aria-pressed={autoKey}

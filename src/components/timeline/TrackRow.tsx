@@ -72,7 +72,7 @@ export function TrackRow({
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-1 rounded-sm bg-accent/10"
+          className="pointer-events-none absolute inset-y-1 rounded-sm bg-time/15"
           style={{ left: `${start}%`, width: `${Math.max(0, end - start)}%` }}
         />
         {keyframes.map((k) => (
@@ -192,7 +192,7 @@ function KeyframeMarker({
       aria-pressed={selected}
       title={`${PROP_LABELS[prop]} at ${percent}%`}
       className={`absolute top-1/2 z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border focus:outline-2 focus:outline-accent ${
-        selected ? "border-accent bg-accent" : "border-foreground/60 bg-panel"
+        selected ? "border-accent bg-accent" : "border-time bg-time"
       }`}
       style={{ left: `${timeToPercent(time, length)}%` }}
       onPointerDown={onPointerDown}

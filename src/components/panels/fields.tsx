@@ -481,7 +481,7 @@ export function SegmentedField<T extends string>({
               "min-w-0 flex-1 truncate px-1 py-0.5 text-xs not-last:border-r not-last:border-border " +
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent " +
               (o.value === value
-                ? "bg-accent text-white"
+                ? "bg-accent text-on-accent"
                 : "bg-background text-foreground hover:bg-panel")
             }
             onClick={() => {

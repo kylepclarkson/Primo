@@ -21,7 +21,7 @@ export function SaveStatus({ onShowProblem }: { onShowProblem?: () => void }) {
         <button
           type="button"
           title="Show why"
-          className="rounded px-1 font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-400"
+          className="rounded px-1 font-medium text-warning underline-offset-2 hover:underline"
           onClick={() => {
             onShowProblem?.();
             ui.getState().setSaveProblemHidden(false);
