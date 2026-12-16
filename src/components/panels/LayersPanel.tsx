@@ -167,7 +167,7 @@ export function LayersPanel() {
       {/* The title and collapse button on one row, as in the Inspector; the
           actions get a row of their own, so nothing wraps at narrow widths. */}
       <div className="-my-1 flex items-center">
-        <h2 className="mr-auto font-medium">Layers</h2>
+        <h2 className="mr-auto text-title font-semibold">Layers</h2>
         <PanelToggle panel="layers" name="layers" side="left" />
       </div>
       <div
