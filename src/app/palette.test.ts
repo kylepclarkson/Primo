@@ -3,7 +3,8 @@
  * draws: 4.5:1 for text, 3:1 for icons, shapes and focus rings. A new colour
  * or a new pairing belongs here too.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
@@ -68,6 +69,23 @@ describe.each([
 
   it.each(PAIRS)("%s on %s is at least %s:1", (fg, bg, min) => {
     expect(contrast(colours[fg], colours[bg])).toBeGreaterThanOrEqual(min);
+  });
+});
+
+describe("components", () => {
+  // The contrast checks above only hold if the interface draws with the palette. Text on
+  // the accent is on-accent (white fails on the dark-mode blue), and stock Tailwind
+  // colours have no checked pairing at all.
+  const STOCK =
+    /\b(?:text|bg|border|fill|stroke|outline|ring|accent)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d/;
+  const sources = readdirSync(join(process.cwd(), "src/components"), { recursive: true })
+    .map(String)
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+
+  it.each(sources)("%s uses palette colours for text", (file) => {
+    const code = readFileSync(join(process.cwd(), "src/components", file), "utf8");
+    expect(code).not.toMatch(/\btext-white\b/);
+    expect(code).not.toMatch(STOCK);
   });
 });
 

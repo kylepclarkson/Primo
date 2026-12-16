@@ -36,3 +36,7 @@ otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can
   ends: guard against running twice where that would duplicate data. Catch a failed `import()` and say so in a notice;
   a fire-and-forget `void promise` otherwise fails silently. Don't cache a failed promise for the page's life: forget it
   so the next attempt retries.
+- **Swapping a class or token across the UI.** Shared class strings live in `.ts` files too (`ui/dialog.ts`,
+  `panels/toolbar-parts.ts`), so search `src/components` for the old class in every file type, not just `.tsx`.
+  Interface colours come only from the palette in `globals.css`: `palette.test.ts` rejects `text-white` and stock
+  Tailwind colours in components.

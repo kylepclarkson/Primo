@@ -17,7 +17,7 @@ export const dialogButtonClass =
   "rounded border border-border px-2.5 py-1 text-foreground hover:bg-background " +
   "focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 export const dialogPrimaryButtonClass =
-  "rounded bg-accent px-3 py-1 font-medium text-white hover:opacity-90 " +
+  "rounded bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90 " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 /** The dimmed layer behind a dialog. */
 export const dialogBackdropClass = "fixed inset-0 z-50 grid place-items-center bg-black/40 p-4";
