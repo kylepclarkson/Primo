@@ -70,7 +70,7 @@ export const cylinder = defineShape<CylinderGeometry>({
       message: "capHeight must not exceed height",
       path: ["capHeight"],
     }),
-  tools: [{ id: "cylinder", label: "Cylinder" }],
+  tools: [{ id: "cylinder", label: "Cylinder", group: "shape" }],
   fixedAspect: false,
   example: () => ({ width: 60, height: 80, capHeight: 18 }),
   fromDrag: (dx, dy, { shift }) => {

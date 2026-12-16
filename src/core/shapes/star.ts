@@ -35,7 +35,7 @@ export const star = defineShape<StarGeometry>({
     points: z.int().min(MIN_POINTS).max(MAX_POINTS),
     innerRatio: z.number().min(0.05).max(0.95),
   }),
-  tools: [{ id: "star", label: "Star" }],
+  tools: [{ id: "star", label: "Star", group: "shape" }],
   fixedAspect: false,
   example: () => ({ width: 70, height: 70, points: 5, innerRatio: 0.5 }),
   fromDrag: (dx, dy, { shift }) => ({ ...dragSize(dx, dy, shift), points: 5, innerRatio: 0.5 }),

@@ -12,7 +12,7 @@ export const circle = defineShape<CircleGeometry>({
   label: "Circle",
   icon: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z",
   schema: z.strictObject({ r: length() }),
-  tools: [{ id: "circle", label: "Circle" }],
+  tools: [{ id: "circle", label: "Circle", group: "shape" }],
   fixedAspect: true,
   example: () => ({ r: 30 }),
   // A circle fits inside the drag box (Shift has no extra effect).

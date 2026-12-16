@@ -50,6 +50,12 @@ export interface ShapeTool<G> {
   shortcut?: string;
   /** Toolbar icon (24×24 path data), when it should differ from the shape's own. */
   icon?: string;
+  /**
+   * Shown in the toolbar's Shape menu instead of as a button of its own. For
+   * closed primitives (rectangle, ellipse, star…); tools that work differently
+   * (line, text) keep their own button.
+   */
+  group?: "shape";
   /** Geometry values merged over the result of `fromDrag` (e.g. a corner radius). */
   defaults?: Partial<G>;
 }

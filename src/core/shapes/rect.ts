@@ -39,10 +39,11 @@ export const rect = defineShape<RectGeometry>({
   icon: "M4 6h16v12H4z",
   schema: z.strictObject({ width: length(), height: length(), rx: length() }),
   tools: [
-    { id: "rect", label: "Rectangle", shortcut: "r" },
+    { id: "rect", label: "Rectangle", shortcut: "r", group: "shape" },
     {
       id: "rounded-rect",
       label: "Rounded rectangle",
+      group: "shape",
       icon: "M8 6h8a4 4 0 014 4v4a4 4 0 01-4 4H8a4 4 0 01-4-4v-4a4 4 0 014-4z",
       defaults: { rx: 12 },
     },

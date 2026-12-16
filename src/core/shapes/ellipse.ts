@@ -13,7 +13,7 @@ export const ellipse = defineShape<EllipseGeometry>({
   label: "Ellipse",
   icon: "M12 6c5 0 9 2.7 9 6s-4 6-9 6s-9-2.7-9-6s4-6 9-6z",
   schema: z.strictObject({ rx: length(), ry: length() }),
-  tools: [{ id: "ellipse", label: "Ellipse", shortcut: "o" }],
+  tools: [{ id: "ellipse", label: "Ellipse", shortcut: "o", group: "shape" }],
   fixedAspect: false,
   example: () => ({ rx: 40, ry: 25 }),
   fromDrag: (dx, dy, { shift }) => {
