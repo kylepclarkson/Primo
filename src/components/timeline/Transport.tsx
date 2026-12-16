@@ -142,7 +142,9 @@ function LengthField() {
         type="text"
         inputMode="decimal"
         aria-label="Timeline length in seconds"
-        placeholder={`Auto (${(timelineLength(doc) / 1000).toFixed(2)})`}
+        // Seconds without trailing zeros ("Auto · 7", "Auto · 3.2"); the unit follows the field.
+        placeholder={`Auto · ${Number((timelineLength(doc) / 1000).toFixed(2))}`}
+        title="Fits the longest animation. Type a length to override."
         className="w-28 rounded border border-border bg-background px-1.5 py-0.5 text-foreground focus:outline-2 focus:outline-accent"
         value={text ?? shown}
         onChange={(e) => setText(e.target.value)}
