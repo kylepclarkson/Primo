@@ -18,6 +18,13 @@ pnpm dev          # http://localhost:3000
 
 Primo runs entirely in your browser. Projects are autosaved in the browser (IndexedDB), and there is no backend.
 
+## Drawing shapes
+
+The toolbar has **Select (V)**, **Hand (H)**, **Shape**, **Line (L)**, **Text (T)** and **Pen (P)**. The closed shapes
+(rectangle, rounded rectangle, ellipse, circle, triangle, polygon, star and cylinder) share the **Shape** button: its ▾
+opens the list, and the button itself draws with the last shape you picked. Their shortcuts (R for the rectangle, O for
+the ellipse) still work, and switch the button too. Drag on the artboard to draw; Shift makes it square or round.
+
 ## Moving around the canvas
 
 - **Hand (H):** drag anywhere on the canvas to move the view. It never selects or changes shapes.
@@ -274,8 +281,10 @@ timeline or export. Start from a new project (_Project → New project_).
 
 **Drawing and editing**
 
-- [ ] Each toolbar shape (rectangle, rounded rectangle, ellipse, circle, triangle, line, polygon, star, cylinder) draws
-      by dragging, in any direction; Shift makes it square or round (a line snaps to 45°).
+- [ ] Each shape in the toolbar's **Shape ▾** menu (rectangle, rounded rectangle, ellipse, circle, triangle, polygon,
+      star, cylinder), and the line, draws by dragging, in any direction; Shift makes it square or round (a line snaps
+      to 45°). Picking a shape from the menu, or by its shortcut, makes it the Shape button's; the menu works with ↓,
+      the arrows, Enter and Esc.
 - [ ] **Text** (T): a click places "Text" ready to type over, right on the canvas; a drag sizes it to the box. Double-
       clicking selected text (or Enter) edits it again: the field sits exactly over the text, rotated and zoomed with
       it. Enter or a click elsewhere keeps the typing, as one undo step; Escape takes it back. The selection box fits

@@ -12,22 +12,23 @@ export const menuPopupClass =
 
 /**
  * While `open`, call `close` on a pointer down outside `container`, or on Esc
- * (which then goes no further, so it doesn't also clear the selection).
+ * (which then goes no further, so it doesn't also clear the selection). It
+ * says which, so a menu used from the keyboard can put focus back on its button.
  */
 export function useDismiss(
   open: boolean,
   container: RefObject<HTMLElement | null>,
-  close: () => void,
+  close: (reason: "outside" | "escape") => void,
 ): void {
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: PointerEvent) => {
-      if (!container.current?.contains(e.target as Node)) close();
+      if (!container.current?.contains(e.target as Node)) close("outside");
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
-      close();
+      close("escape");
     };
     window.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey, { capture: true });

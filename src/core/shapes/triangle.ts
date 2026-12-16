@@ -22,7 +22,7 @@ export const triangle = defineShape<TriangleGeometry>({
   label: "Triangle",
   icon: "M12 4l9 16H3z",
   schema: z.strictObject({ width: length(), height: length() }),
-  tools: [{ id: "triangle", label: "Triangle" }],
+  tools: [{ id: "triangle", label: "Triangle", group: "shape" }],
   fixedAspect: false,
   example: () => ({ width: 70, height: 60 }),
   fromDrag: (dx, dy, { shift }) => dragSize(dx, dy, shift),

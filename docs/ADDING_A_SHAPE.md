@@ -76,7 +76,7 @@ export const arrow = defineShape<ArrowGeometry>({
     height: length(),
     head: z.number().min(0.1).max(0.9),
   }),
-  tools: [{ id: "arrow", label: "Arrow" }],
+  tools: [{ id: "arrow", label: "Arrow", group: "shape" }],
   fixedAspect: false,
   example: () => ({ width: 80, height: 40, head: 0.4 }),
   fromDrag: (dx, dy, { shift }) => ({ ...dragSize(dx, dy, shift), head: 0.4 }),
@@ -95,7 +95,7 @@ What each field does:
 | `type`             | Stored in project files and used in exported markup. Lowercase, unique, and never renamed once released (old project files would stop loading).                                                                                         |
 | `label`, `icon`    | Shown in the toolbar and the Inspector.                                                                                                                                                                                                 |
 | `schema`           | Validates geometry read from storage and imported files. Use `z.strictObject` so unknown keys are rejected, and `length()` from `common.ts` for sizes.                                                                                  |
-| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `h`, `p`, `r`, `o`, `l` and `t` are taken) and `defaults` that are merged over `fromDrag`'s result.                            |
+| `tools`            | Toolbar entries that draw this shape. One is usual. A tool can set `shortcut` (a single unused key; `v`, `h`, `p`, `r`, `o`, `l` and `t` are taken), `defaults` merged over `fromDrag`'s result, and `group` (below).                   |
 | `fixedAspect`      | `true` if the shape keeps its proportions (the circle; text). Resizing is then uniform and the Inspector shows one Size field.                                                                                                          |
 | `example()`        | A typical, valid geometry. The contract tests and the Inspector tests use it.                                                                                                                                                           |
 | `fromDrag`         | Geometry from a drag of `dx × dy` (signed). With `shift`, constrain it (`dragSize` squares it up).                                                                                                                                      |
@@ -111,6 +111,10 @@ What each field does:
 | `editShift`        | Optional. How far the center moves when an Inspector field changes the geometry, so the right part stays put (text keeps its anchored end).                                                                                             |
 | `textParam`        | Optional. A `kind: "text"` param typed right on the canvas: when the shape is placed, on a double-click, or with Enter (text's content).                                                                                                |
 | `vertices`         | Point-level editing. Only the pen's custom shape has it; leave it out.                                                                                                                                                                  |
+
+A tool with `group: "shape"` is listed in the toolbar's **Shape ▾** menu rather than as a button of its own. Set it for
+a closed primitive like the arrow; leave it out for a tool that works differently (the line and text have their own
+buttons).
 
 ## 2. Register it
 
@@ -132,7 +136,7 @@ export const BUILT_IN_SHAPES: readonly AnyShapeDefinition[] = [
 ];
 ```
 
-That's all the wiring. Run `pnpm dev`: the arrow is in the toolbar, draws by dragging, resizes with its handles, shows
+That's all the wiring. Run `pnpm dev`: the arrow is in the toolbar's **Shape ▾** menu, draws by dragging, resizes with its handles, shows
 a **Head** field in the Inspector, animates (including draw-on), and exports.
 
 ## 3. Test it
@@ -142,8 +146,9 @@ the arrow is already checked: a valid example, centered bounds, finite SVG attri
 values, `resize` and `fromDrag` filling the box in every drag direction, tool defaults, and params that point at
 numeric fields. Other suites draw a shape with every toolbar tool and check every Inspector field.
 
-One existing test will fail on purpose: `shape registry › lists every built-in shape and its tools` lists the shape
-types in order. Add `"arrow"` to it.
+Two existing tests will fail on purpose: `shape registry › lists every built-in shape and its tools` lists the shape
+types in order, and `tool list and pointer mapping › groups the closed shapes into one Shape menu` lists the Shape
+menu's tools. Add the arrow to both.
 
 Then add a test of the shape's own output to `src/core/shapes/shapes.test.ts`, in the `path data snapshots` block:
 

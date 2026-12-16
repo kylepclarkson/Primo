@@ -4,35 +4,25 @@ import { useMemo, useState } from "react";
 import { APP_NAME } from "@/core/brand";
 import { runAction } from "@/editor/commands";
 import type { EditorAction } from "@/editor/keymap";
-import { toolList } from "@/editor/tools";
+import { toolbarItems } from "@/editor/tools";
 import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
 import { ExportDialog } from "../project/ExportDialog";
 import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
-
-const button =
-  "grid h-8 min-w-8 place-items-center rounded px-1.5 text-foreground hover:bg-background " +
-  "disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-accent aria-pressed:text-white";
+import { ShapeToolButton } from "./ShapeToolButton";
+import { Icon, toolButton } from "./toolbar-parts";
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 const UNDO_ICON = "M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3";
 const REDO_ICON = "M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3";
 /** A box between four frame corners. */
 const FRAME_ICON = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z";
 
-/** App name, every tool from the registry, undo / redo, zoom and Export. */
+/** App name, the tools (closed shapes in one Shape menu), undo / redo, zoom and Export. */
 export function Toolbar() {
   const stores = useEditorStores();
-  const tools = useMemo(() => toolList(), []);
+  const items = useMemo(() => toolbarItems(), []);
   // Editing a path's points is part of selecting, so Select stays highlighted.
   const active = useUi((s) => (s.tool === PATH_EDIT_TOOL ? SELECT_TOOL : s.tool));
   const zoom = useUi((s) => s.zoom);
@@ -48,13 +38,24 @@ export function Toolbar() {
       <ProjectMenu />
 
       <div role="toolbar" aria-label="Tools" className="flex items-center gap-0.5">
-        {tools.map((tool) => {
+        {items.map((item) => {
+          if (item.kind === "group") {
+            return (
+              <ShapeToolButton
+                key={item.group}
+                tools={item.tools}
+                active={active}
+                onPick={(tool) => run({ type: "tool", tool })}
+              />
+            );
+          }
+          const { tool } = item;
           const hint = tool.shortcut ? ` (${tool.shortcut.toUpperCase()})` : "";
           return (
             <button
               key={tool.id}
               type="button"
-              className={button}
+              className={toolButton}
               aria-pressed={active === tool.id}
               aria-label={tool.label}
               title={tool.label + hint}
@@ -69,7 +70,7 @@ export function Toolbar() {
       <div className="flex items-center gap-0.5">
         <button
           type="button"
-          className={button}
+          className={toolButton}
           aria-label="Undo"
           title={`Undo (${mod}Z)`}
           disabled={!canUndo}
@@ -79,7 +80,7 @@ export function Toolbar() {
         </button>
         <button
           type="button"
-          className={button}
+          className={toolButton}
           aria-label="Redo"
           title={`Redo (${mod}Shift+Z)`}
           disabled={!canRedo}
@@ -92,7 +93,7 @@ export function Toolbar() {
       <div className="ml-auto flex items-center gap-0.5" aria-label="Zoom" role="group">
         <button
           type="button"
-          className={button}
+          className={toolButton}
           aria-label="Zoom out"
           title={`Zoom out (${mod}−)`}
           onClick={() => run({ type: "zoomOut" })}
@@ -104,7 +105,7 @@ export function Toolbar() {
         </span>
         <button
           type="button"
-          className={button}
+          className={toolButton}
           aria-label="Zoom in"
           title={`Zoom in (${mod}+)`}
           onClick={() => run({ type: "zoomIn" })}
@@ -113,7 +114,7 @@ export function Toolbar() {
         </button>
         <button
           type="button"
-          className={button}
+          className={toolButton}
           title={`Fit to window (${mod}0)`}
           onClick={() => run({ type: "zoomFit" })}
         >
@@ -121,7 +122,7 @@ export function Toolbar() {
         </button>
         <button
           type="button"
-          className={button}
+          className={toolButton}
           aria-label="Zoom to selection"
           title="Zoom to selection (Shift+2)"
           disabled={!hasSelection}

@@ -7,7 +7,15 @@ import { shapes } from "@/core/shapes";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
 import { HAND_TOOL, PEN_TOOL, SELECT_TOOL } from "@/store/ui-store";
-import { createTools, createToolContext, toolList, type Tool, type ToolPointerEvent } from ".";
+import {
+  createTools,
+  createToolContext,
+  toolbarItems,
+  toolList,
+  type Tool,
+  type ToolInfo,
+  type ToolPointerEvent,
+} from ".";
 import { clientToArtboard } from "../pointer";
 import { CLICK_SLOP } from "./draw";
 import { runAction } from "../commands";
@@ -747,6 +755,30 @@ describe("tool list and pointer mapping", () => {
       HAND_TOOL,
       ...shapes.tools().map((t) => t.tool.id),
       PEN_TOOL,
+    ]);
+  });
+
+  it("groups the closed shapes into one Shape menu, where the first of them was", () => {
+    const labels = toolbarItems().map((i) =>
+      i.kind === "tool" ? i.tool.label : `Shape: ${i.tools.map((t) => t.label).join(", ")}`,
+    );
+    expect(labels).toEqual([
+      "Select",
+      "Hand",
+      "Shape: Rectangle, Rounded rectangle, Ellipse, Circle, Triangle, Polygon, Star, Cylinder",
+      "Line",
+      "Text",
+      "Pen",
+    ]);
+  });
+
+  it("puts a new grouped tool in its group's menu, in list order", () => {
+    const tool = (id: string, group?: "shape"): ToolInfo => ({ id, label: id, icon: id, group });
+    const items = toolbarItems([tool("a"), tool("b", "shape"), tool("c"), tool("d", "shape")]);
+    expect(items.map((i) => (i.kind === "tool" ? i.tool.id : i.tools.map((t) => t.id)))).toEqual([
+      "a",
+      ["b", "d"],
+      "c",
     ]);
   });
 

@@ -50,19 +50,81 @@ describe("<Editor />", () => {
 });
 
 describe("Toolbar", () => {
-  it("lists Select, the hand, every registry tool and the pen, and marks the active one", () => {
+  it("lists Select, the hand, the Shape menu, Line, Text and the pen, and marks the active one", () => {
     const { stores } = setup();
     const toolbar = screen.getByRole("toolbar", { name: "Tools" });
     const labels = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["Select", "Hand", ...shapes.tools().map((t) => t.tool.label), "Pen"]);
+    expect(labels).toEqual(["Select", "Hand", "Rectangle", "More shapes", "Line", "Text", "Pen"]);
 
-    fireEvent.click(within(toolbar).getByRole("button", { name: "Star" }));
-    expect(stores.ui.getState().tool).toBe("star");
-    expect(within(toolbar).getByRole("button", { name: "Star" }).getAttribute("aria-pressed")).toBe(
+    fireEvent.click(within(toolbar).getByRole("button", { name: "Line" }));
+    expect(stores.ui.getState().tool).toBe("line");
+    expect(within(toolbar).getByRole("button", { name: "Line" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+  });
+
+  it("the Shape menu lists every closed shape; picking one makes it the Shape button's", () => {
+    const { stores } = setup();
+    const toolbar = screen.getByRole("toolbar", { name: "Tools" });
+    const more = within(toolbar).getByRole("button", { name: "More shapes" });
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    const menu = screen.getByRole("menu", { name: "Shapes" });
+    const grouped = shapes.tools().filter((t) => t.tool.group === "shape");
+    expect(
+      within(menu)
+        .getAllByRole("menuitemradio")
+        .map((i) => i.textContent),
+    ).toEqual(grouped.map((t) => t.tool.label + (t.tool.shortcut?.toUpperCase() ?? "")));
+
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /Star/ }));
+    expect(stores.ui.getState().tool).toBe("star");
+    expect(screen.queryByRole("menu", { name: "Shapes" })).toBeNull();
+    const star = within(toolbar).getByRole("button", { name: "Star" });
+    expect(star.getAttribute("aria-pressed")).toBe("true");
+
+    // The main part draws with the last shape, even after another tool.
+    fireEvent.click(within(toolbar).getByRole("button", { name: "Select" }));
+    expect(star.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(star);
+    expect(stores.ui.getState().tool).toBe("star");
+  });
+
+  it("a shape's shortcut makes it the Shape button's", () => {
+    setup();
+    const toolbar = screen.getByRole("toolbar", { name: "Tools" });
+    fireEvent.keyDown(window, { key: "o" });
+    const ellipse = within(toolbar).getByRole("button", { name: "Ellipse" });
+    expect(ellipse.getAttribute("aria-pressed")).toBe("true");
+    expect(ellipse.getAttribute("title")).toBe("Ellipse (O)");
+  });
+
+  it("the Shape menu from the keyboard: ↓ opens on the current shape, arrows move, Esc returns", () => {
+    const { stores } = setup();
+    const more = screen.getByRole("button", { name: "More shapes" });
+    more.focus();
+    fireEvent.keyDown(more, { key: "ArrowDown" });
+    const items = within(screen.getByRole("menu", { name: "Shapes" })).getAllByRole(
+      "menuitemradio",
+    );
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    fireEvent.keyDown(items[items.length - 1], { key: "Home" });
+    fireEvent.keyDown(items[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1], { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Shapes" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    // Enter on an item (a click with no pointer press) picks it and returns focus.
+    fireEvent.keyDown(more, { key: "ArrowDown" });
+    const triangle = screen.getByRole("menuitemradio", { name: /Triangle/ });
+    fireEvent.click(triangle, { detail: 0 });
+    expect(stores.ui.getState().tool).toBe("triangle");
+    expect(document.activeElement).toBe(more);
   });
 
   it("the Hand tool: its button, its H shortcut and the pan cursor over the canvas", () => {

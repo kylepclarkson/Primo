@@ -27,7 +27,7 @@ export const polygon = defineShape<PolygonGeometry>({
     height: length(),
     sides: z.int().min(MIN_SIDES).max(MAX_SIDES),
   }),
-  tools: [{ id: "polygon", label: "Polygon" }],
+  tools: [{ id: "polygon", label: "Polygon", group: "shape" }],
   fixedAspect: false,
   example: () => ({ width: 70, height: 70, sides: 6 }),
   fromDrag: (dx, dy, { shift }) => ({ ...dragSize(dx, dy, shift), sides: 6 }),
