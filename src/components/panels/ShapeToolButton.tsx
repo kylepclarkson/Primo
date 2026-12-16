@@ -61,6 +61,25 @@ export function ShapeToolButton({
     }
   }, [open]);
 
+  // Opened with the mouse, focus stays where it was, so the editor would get
+  // the arrows (and nudge the selection). While the menu is open they move
+  // into it instead.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      // Inside the menu, its own handler moves between the items.
+      if (menu.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      viaKeys.current = true;
+      const all = items();
+      (e.key === "ArrowUp" || e.key === "End" ? all[all.length - 1] : all[0])?.focus();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [open]);
+
   const openMenu = (fromKeys: boolean) => {
     viaKeys.current = fromKeys;
     setOpen(true);
@@ -93,7 +112,12 @@ export function ShapeToolButton({
         aria-pressed={pressed}
         aria-label={current.label}
         title={current.label + hint(current)}
-        onClick={() => onPick(current.id)}
+        onClick={() => {
+          // It's inside the menu's container, so the menu wouldn't close by itself.
+          viaKeys.current = false;
+          close();
+          onPick(current.id);
+        }}
       >
         <Icon d={current.icon} />
       </button>
@@ -107,7 +131,12 @@ export function ShapeToolButton({
         aria-expanded={open}
         onMouseDown={keepFocus}
         // A click from Enter or Space has no pointer press (`detail` 0).
-        onClick={(e) => (open ? close() : openMenu(e.detail === 0))}
+        onClick={(e) => {
+          if (!open) return openMenu(e.detail === 0);
+          // Closed with the mouse, focus stays put, even if the keyboard opened it.
+          viaKeys.current = e.detail === 0;
+          close();
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
