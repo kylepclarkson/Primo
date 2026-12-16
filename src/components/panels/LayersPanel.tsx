@@ -163,8 +163,17 @@ export function LayersPanel() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-2 flex flex-wrap items-center gap-0.5">
+      {/* The title and collapse button on one row, as in the Inspector; the
+          actions get a row of their own, so nothing wraps at narrow widths. */}
+      <div className="-my-1 flex items-center">
         <h2 className="mr-auto font-medium">Layers</h2>
+        <PanelToggle panel="layers" name="layers" side="left" />
+      </div>
+      <div
+        role="toolbar"
+        aria-label="Layer actions"
+        className="my-2 flex flex-wrap items-center gap-0.5"
+      >
         <HeaderButton
           label="Move up (])"
           icon={ICONS.up}
@@ -202,7 +211,6 @@ export function LayersPanel() {
           disabled={!hasSelection}
           onClick={() => run({ type: "delete" })}
         />
-        <PanelToggle panel="layers" name="layers" side="left" small />
       </div>
 
       {rows.length === 0 ? (

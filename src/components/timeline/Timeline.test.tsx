@@ -345,8 +345,11 @@ describe("playhead and modes", () => {
     expect(stores.playback.getState().playing).toBe(true);
     fireEvent.click(timeline.getByRole("button", { name: "Pause" }));
     expect(stores.playback.getState().playing).toBe(false);
-    fireEvent.click(timeline.getByRole("button", { name: "Loop" }));
+    const loop = timeline.getByRole("button", { name: "Loop" });
+    expect(loop.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(loop);
     expect(stores.playback.getState().loop).toBe(false);
+    expect(loop.getAttribute("aria-pressed")).toBe("false");
 
     const length = timeline.getByLabelText("Timeline length in seconds");
     expect(length.getAttribute("placeholder")).toBe("Auto (1.00)");

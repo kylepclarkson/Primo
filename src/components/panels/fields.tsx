@@ -76,7 +76,11 @@ function Row({
 }) {
   return (
     <div className="grid grid-cols-[6rem_1fr] items-center gap-2">
-      <label htmlFor={htmlFor} className="truncate text-muted">
+      {/* Long labels ("Same X and Y") wrap rather than being cut off. */}
+      <label
+        htmlFor={htmlFor}
+        className="min-w-0 leading-tight text-balance break-words text-muted"
+      >
         {label}
       </label>
       <div className="flex min-w-0 items-center gap-1.5">{children}</div>
