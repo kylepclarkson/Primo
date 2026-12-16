@@ -133,9 +133,21 @@ describe("<ProjectMenu />", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       '"Mine, edited" couldn\'t be saved, so it is still open',
     );
+    // It points at the project file, not the toolbar's Export… (which makes an SVG).
+    expect(screen.getByRole("alert").textContent).toContain("Download the project file");
     await h.importFile("Open project file…", serializeProject(otherProject()));
     expect(h.doc().name).toBe("Mine, edited");
     expect(screen.queryByText(/Opened/)).toBeNull();
+  });
+
+  it("save warnings point at the project file, not the SVG export", () => {
+    const h = setup();
+    for (const problem of ["quota", "unavailable"] as const) {
+      act(() => h.stores.ui.getState().setSaveProblem(problem));
+      const text = screen.getByRole("alert").textContent ?? "";
+      expect(text).toContain("Download the project file");
+      expect(text).not.toMatch(/\bExport\b/);
+    }
   });
 
   it("explains why a file was rejected, and changes nothing", async () => {

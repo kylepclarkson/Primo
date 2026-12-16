@@ -4,9 +4,9 @@ import { useEditorStores, useUi } from "@/store/react";
 
 const SAVE_MESSAGES = {
   quota:
-    "Browser storage is full, so changes aren't being saved. Export the project to keep a copy, or free up space for this site.",
+    "Browser storage is full, so changes aren't being saved. Download the project file (Project ▾) to keep a copy, or free up space for this site.",
   unavailable:
-    "This browser isn't letting Primo save (storage may be disabled, e.g. in a private window). Export the project to keep a copy.",
+    "This browser isn't letting Primo save (storage may be disabled, e.g. in a private window). Download the project file (Project ▾) to keep a copy.",
 } as const;
 
 const box =
