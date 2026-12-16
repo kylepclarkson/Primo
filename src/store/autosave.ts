@@ -17,6 +17,14 @@ export const isQuotaError = (err: unknown): boolean =>
 export const problemOf = (err: unknown): SaveProblem =>
   isQuotaError(err) ? "quota" : "unavailable";
 
+/**
+ * Where saving stands: `idle` before anything needed saving (or after the
+ * document was replaced by one that needn't be), `pending` while a change
+ * waits or is being written, `saved` once the latest change is, `failed` if
+ * the latest save didn't work.
+ */
+export type SaveStatus = "idle" | "pending" | "saved" | "failed";
+
 /** Writes a document somewhere. It should start writing before it returns. */
 export type SaveDocument = (doc: PrimoDocument) => Promise<void>;
 
@@ -24,6 +32,8 @@ export interface AutosaveOptions {
   delay?: number;
   /** Called when saving starts failing (with the reason) and when it works again (null). */
   onProblem?(problem: SaveProblem | null): void;
+  /** Called when the save status changes (never twice in a row with the same one). */
+  onStatus?(status: SaveStatus): void;
 }
 
 export interface Autosave {
@@ -54,6 +64,7 @@ export function startAutosave(
   const current = () => documents.getState().doc;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let problem: SaveProblem | null = null;
+  let status: SaveStatus = "idle";
   /** The document as last saved. */
   let saved = current();
   /** The save under way, if any. */
@@ -65,6 +76,12 @@ export function startAutosave(
     if (next === problem) return;
     problem = next;
     options.onProblem?.(next);
+  };
+
+  const setStatus = (next: SaveStatus) => {
+    if (next === status) return;
+    status = next;
+    options.onStatus?.(next);
   };
 
   const cancel = () => {
@@ -88,16 +105,22 @@ export function startAutosave(
         if (run === latest) {
           saved = doc;
           report(null);
+          // A change made while this one was written is still waiting.
+          setStatus(timer === null && current() === doc ? "saved" : "pending");
         }
       },
       (err: unknown) => {
         // A flush after this tries again rather than sharing the failure.
         if (writing?.done === done) writing = null;
-        if (run === latest) report(problemOf(err));
+        if (run === latest) {
+          report(problemOf(err));
+          setStatus("failed");
+        }
         throw err;
       },
     );
     writing = { doc, done };
+    setStatus("pending");
     return done;
   };
 
@@ -105,12 +128,15 @@ export function startAutosave(
     if (state.doc === previous.doc) return;
     cancel();
     timer = setTimeout(() => saveNow().catch(() => {}), delay);
+    setStatus("pending");
   });
 
   const flush = (): Promise<void> => {
     const doc = current();
     if (doc === saved) {
       cancel();
+      // A change was undone before it was saved: what's saved is current again.
+      if (status === "pending" && writing === null) setStatus("saved");
       return Promise.resolve();
     }
     if (writing?.doc === doc && timer === null) return writing.done;
@@ -123,6 +149,7 @@ export function startAutosave(
     discard() {
       cancel();
       saved = current();
+      setStatus("idle");
     },
     stop() {
       if (timer !== null) saveNow().catch(() => {});

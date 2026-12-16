@@ -227,7 +227,10 @@ copies without their gradient.
 - **Autosave:** the open project is saved in this browser half a second after each change, and when you leave the
   page. A copy of the last changes also goes to `localStorage` (`primo:unsaved`) as the page closes, in case the page
   goes before the save finishes; the next start puts it back. Reloading reopens the last project you worked on. Undo
-  history isn't saved.
+  history isn't saved. Next to the project name, _Saving…_ turns into _Saved_ once a change is kept; _Not saved_ means
+  saving is failing, and clicking it shows why.
+- **Renaming:** click the project name in the toolbar and type. Enter (or clicking away) keeps it, Esc cancels, and an
+  emptied name keeps the old one.
 - **Several projects.** _Project → Projects…_ lists the projects saved in this browser, newest first, with a thumbnail:
   open, duplicate, rename or delete them, or start a new one. Deleting asks first, and can be undone until the dialog
   closes; the open project can't be deleted. If there's no last project to reopen, the dialog opens on start.

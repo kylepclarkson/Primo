@@ -25,15 +25,18 @@ const tone = {
 export function Notices() {
   const { ui } = useEditorStores();
   const notice = useUi((s) => s.notice);
-  const saveProblem = useUi((s) => s.saveProblem);
-  // A dismissed save warning comes back if saving works again and then fails again.
+  const problem = useUi((s) => s.saveProblem);
+  const hidden = useUi((s) => s.saveProblemHidden);
+  // A dismissed save warning comes back if saving works again and then fails again, or
+  // from "Not saved" by the project name.
+  const saveProblem = hidden ? null : problem;
   if (!notice && !saveProblem) return null;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-3">
       {saveProblem && (
         <div role="alert" className={`${box} ${tone.warning}`}>
           <p className="flex-1">{SAVE_MESSAGES[saveProblem]}</p>
-          <Dismiss onClick={() => ui.getState().setSaveProblem(null)} />
+          <Dismiss onClick={() => ui.getState().setSaveProblemHidden(true)} />
         </div>
       )}
       {notice && (

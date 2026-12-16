@@ -15,6 +15,7 @@ import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { menuItemClass as menuItem, menuPopupClass, useDismiss } from "../ui/menu";
 import { downloadFile } from "./download";
 import { ProjectsDialog } from "./ProjectsDialog";
+import { SaveStatus } from "./SaveStatus";
 
 /** Things the menu needs from the browser. Tests pass their own. */
 export interface ProjectMenuEnv {
@@ -110,11 +111,12 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
         aria-label="Project name"
         defaultValue={name}
         maxLength={PROJECT_NAME_MAX}
-        title={name}
+        title={`${name}. Click to rename.`}
         className="w-40 min-w-16 shrink truncate rounded border border-transparent bg-transparent px-1.5 py-0.5 text-foreground hover:border-border focus:border-border focus:bg-background focus:outline-2 focus:outline-accent"
         onBlur={(e) => {
           const value = e.currentTarget.value;
-          documents.getState().apply((d) => setName(d, value));
+          // An emptied name keeps the old one rather than becoming "Untitled".
+          if (value.trim() !== "") documents.getState().apply((d) => setName(d, value));
           e.currentTarget.value = documents.getState().doc.name;
         }}
         onKeyDown={(e) => {
@@ -122,6 +124,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
           if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
         }}
       />
+      <SaveStatus />
       <button
         type="button"
         className="grid h-8 shrink-0 place-items-center rounded px-2 whitespace-nowrap text-foreground hover:bg-background"

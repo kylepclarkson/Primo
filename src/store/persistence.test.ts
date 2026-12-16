@@ -9,7 +9,7 @@ import type { PrimoDocument } from "@/core/model/types";
 import { parseProject, serializeProject } from "@/core/persistence/project-file";
 import { emptyDoc, withShape } from "@/core/testing";
 import { startEditor } from "@/components/BrowserOnlyEditor";
-import { AUTOSAVE_DELAY, isQuotaError, startAutosave } from "./autosave";
+import { AUTOSAVE_DELAY, isQuotaError, startAutosave, type SaveStatus } from "./autosave";
 import { createDocumentStore } from "./document-store";
 import { createEditorStores } from "./editor-stores";
 import { memoryBackend, openIndexedDb, type ProjectRecord } from "./project-db";
@@ -56,10 +56,14 @@ describe("startAutosave", () => {
       saved.push(doc.name);
     });
     const problems: (string | null)[] = [];
-    const autosave = startAutosave(documents, save, { onProblem: (p) => problems.push(p) });
+    const statuses: SaveStatus[] = [];
+    const autosave = startAutosave(documents, save, {
+      onProblem: (p) => problems.push(p),
+      onStatus: (s) => statuses.push(s),
+    });
     const rename = (name: string) => documents.getState().apply((d) => setName(d, name));
     const fail = (err: unknown) => (failWith = err);
-    return { documents, save, saved, problems, autosave, rename, fail };
+    return { documents, save, saved, problems, statuses, autosave, rename, fail };
   };
 
   it("saves 500 ms after the last change, once", async () => {
@@ -178,6 +182,52 @@ describe("startAutosave", () => {
     await expect(first).rejects.toThrow();
     await vi.runAllTimersAsync();
     expect(problems).toEqual([]);
+  });
+
+  it("reports its status: pending until the latest change is saved, then saved", async () => {
+    const h = setup();
+    expect(h.statuses).toEqual([]);
+    h.rename("A");
+    expect(h.statuses).toEqual(["pending"]);
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY - 1);
+    h.rename("B");
+    await vi.runAllTimersAsync();
+    // Only changes of status are reported, never the same one twice in a row.
+    expect(h.statuses).toEqual(["pending", "saved"]);
+    h.rename("C");
+    await vi.runAllTimersAsync();
+    expect(h.statuses).toEqual(["pending", "saved", "pending", "saved"]);
+  });
+
+  it("stays pending when a change arrives while saving, and fails when the latest save does", async () => {
+    const h = setup();
+    h.rename("A");
+    h.autosave.flush();
+    h.rename("B"); // while A is being written
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(h.saved).toEqual(["A"]);
+    expect(h.statuses).toEqual(["pending"]);
+    h.fail(quotaError());
+    await vi.runAllTimersAsync();
+    expect(h.statuses).toEqual(["pending", "failed"]);
+    h.fail(null);
+    h.rename("C");
+    await vi.runAllTimersAsync();
+    expect(h.statuses).toEqual(["pending", "failed", "pending", "saved"]);
+  });
+
+  it("is saved again when a change is undone before it was saved, and idle after discard", async () => {
+    const h = setup();
+    h.rename("A");
+    await vi.runAllTimersAsync();
+    h.rename("B");
+    h.documents.temporal.getState().undo();
+    await h.autosave.flush();
+    expect(h.statuses).toEqual(["pending", "saved", "pending", "saved"]);
+    h.rename("C");
+    h.autosave.discard();
+    expect(h.statuses.at(-1)).toBe("idle");
   });
 
   it("ignores state changes that leave the document alone", async () => {

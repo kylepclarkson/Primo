@@ -249,6 +249,7 @@ function Autosave() {
   useEffect(() => {
     const detach = library.attach({
       onProblem: (problem) => ui.getState().setSaveProblem(problem),
+      onStatus: (status) => ui.getState().setSaveStatus(status),
     });
     const onHide = () => library.saveOnHide();
     const onHidden = () => {
