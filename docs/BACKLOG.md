@@ -504,7 +504,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Proposed.**
 
-- **Project ▾ → New from example ▸** lists a few curated fixtures and loads them as a new project. Use Import-as-copy semantics, so the project gets a new id.
+- **Project ▾ → New from example ▸** lists a few curated fixtures and loads them as a new project. Open it as a copy, so the project gets a new id.
 - On first launch, show a one-line, dismissible hint on the empty canvas: "Draw a shape, then pick a preset in the timeline".
 - Link `/examples` from the Help button.
 
@@ -578,14 +578,14 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Label:** enhancement · **Priority:** P3, rank 40 · **Effort:** S
 
-**Problem.** Opening a `.primo.json` file always goes through Project ▾ → Import….
+**Problem.** Opening a `.primo.json` file always goes through Project ▾ → Open project file….
 
 **Proposed.**
 
-- A window-level `dragover` and `drop` handler that shows an overlay ("Drop to import") and reuses the Import path, including its confirm and validation.
+- A window-level `dragover` and `drop` handler that shows an overlay ("Drop to open") and reuses the Open project file path, including its confirm and validation.
 - Ignore drops on the Layers panel, which already handles its own drag and drop.
 
-**Files.** `src/components/project/ProjectMenu.tsx` (pull out the import function), `src/components/Editor.tsx`.
+**Files.** `src/components/project/ProjectMenu.tsx` (pull out the open-file function), `src/components/Editor.tsx`.
 
 ### 41. Static opacity on groups
 
