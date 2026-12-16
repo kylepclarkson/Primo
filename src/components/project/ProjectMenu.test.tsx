@@ -122,11 +122,11 @@ describe("<ProjectMenu />", () => {
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
     ).toEqual(EXAMPLES.map((e) => e.title));
-    fireEvent.click(within(group).getByRole("menuitem", { name: "Beach day" }));
+    fireEvent.click(within(group).getByRole("menuitem", { name: "Beach" }));
     expect(screen.queryByRole("menu")).toBeNull();
-    await waitFor(() => expect(h.doc().name).toBe("Beach day"));
+    await waitFor(() => expect(h.doc().name).toBe("Beach"));
     expect(h.doc().projectId).not.toBe("test01");
-    expect(h.savedNames()).toEqual(["Beach day", "Mine"]);
+    expect(h.savedNames()).toEqual(["Beach", "Mine"]);
   });
 
   it("opening a copy gives the project a new id", async () => {

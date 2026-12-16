@@ -20,10 +20,10 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
 
 ## Starting out
 
-An empty project shows a short welcome over the canvas, with four examples to start from (Volleyball set, Toller
-fetch, Beach day and Rainy day reading), each playing as its exported SVG. Clicking one opens it as a new project; the
-same examples are under _Project → New from example_. The welcome goes away once the project has a layer, or while a
-drawing tool is picked. The examples are project files in `src/core/examples/`, loaded only when shown.
+An empty project shows a short welcome over the canvas, with four examples to start from (Volleyball, Fetch, Beach
+and Reading), each playing as its exported SVG. Clicking one opens it as a new project; the same examples are under
+_Project → New from example_. The welcome goes away once the project has a layer, or while a drawing tool is picked.
+The examples are project files in `src/core/examples/`, loaded only when shown.
 
 ## Drawing shapes
 

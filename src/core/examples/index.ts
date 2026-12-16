@@ -22,25 +22,25 @@ const text = (module: { default: unknown }) => JSON.stringify(module.default);
 export const EXAMPLES: readonly Example[] = [
   {
     id: "volleyball-set",
-    title: "Volleyball set",
+    title: "Volleyball",
     description: "Two players pass a volleyball back and forth over a net.",
     load: () => import("./volleyball-set.primo.json").then(text),
   },
   {
     id: "toller-fetch",
-    title: "Toller fetch",
+    title: "Fetch",
     description: "Someone throws a ball and a dog runs to fetch it.",
     load: () => import("./toller-fetch.primo.json").then(text),
   },
   {
     id: "beach-day",
-    title: "Beach day",
+    title: "Beach",
     description: "Waves roll onto the sand and a gull glides past a beach umbrella.",
     load: () => import("./beach-day.primo.json").then(text),
   },
   {
     id: "rainy-day-reading",
-    title: "Rainy day reading",
+    title: "Reading",
     description: "Someone reads in an armchair while rain falls, a cat watches and tea steams.",
     load: () => import("./rainy-day-reading.primo.json").then(text),
   },
