@@ -218,6 +218,15 @@ describe("element structure", () => {
     expect(buildIR(doc).svg.children[1]).toMatchObject({ tag: "rect", attrs: { fill: "#fff" } });
     expect(buildIR(emptyDoc()).svg.children).toHaveLength(1);
   });
+
+  it("leaves the background out with background: false, but still checks its colour", () => {
+    const doc = (background: string) => ({
+      ...emptyDoc(),
+      artboard: { width: 10, height: 10, background },
+    });
+    expect(buildIR(doc("#fff"), { background: false }).svg.children).toHaveLength(1);
+    expect(() => buildIR(doc("red;}"), { background: false })).toThrow(/Artboard background/);
+  });
 });
 
 const timing = defaultTiming();

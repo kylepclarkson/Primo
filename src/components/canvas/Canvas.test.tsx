@@ -385,6 +385,21 @@ describe("<Canvas />", () => {
     expect(artboard.querySelector('[data-overlay="grid"]')).toBeNull();
   });
 
+  it("draws the grid over the solid background but under the shapes", () => {
+    const doc = withShape(emptyDoc(), "a");
+    const { artboard } = setup({ ...doc, artboard: { ...doc.artboard, background: "#fafafa" } });
+    const background = artboard.querySelector("[data-artboard-background]");
+    const grid = artboard.querySelector('[data-overlay="grid"]');
+    const shape = artboard.querySelector('[data-node-id="a"]');
+    expect(background?.getAttribute("fill")).toBe("#fafafa");
+    const follows = (a: Element | null, b: Element | null) =>
+      Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(background, grid)).toBe(true);
+    expect(follows(grid, shape)).toBe(true);
+    // Only one background: the scene itself is built without it.
+    expect(artboard.querySelectorAll('rect[fill="#fafafa"]')).toHaveLength(1);
+  });
+
   /** A 100×60 rectangle centered at (100, 100), rotated 90°. */
   const rotatedRect = () =>
     updateNode(withShape(emptyDoc(), "r", { transform: { x: 100, y: 100, rotation: 90 } }), "r", {
