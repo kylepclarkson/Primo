@@ -207,12 +207,12 @@ export interface UiState {
   dismissNotice(): void;
   clipboard: Clipboard | null;
   setClipboard(clipboard: Clipboard | null): void;
-  /** Whether the Projects dialog is open. */
-  projectsOpen: boolean;
-  setProjectsOpen(open: boolean): void;
   /** Whether the Keyboard shortcuts dialog is open. */
   shortcutsOpen: boolean;
   setShortcutsOpen(open: boolean): void;
+  /** Whether the Projects dialog is open. */
+  projectsOpen: boolean;
+  setProjectsOpen(open: boolean): void;
   setSaveProblem(problem: UiState["saveProblem"]): void;
 }
 
@@ -356,9 +356,9 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
       set({ notice: null });
       notice.onDismiss?.();
     },
+    setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
     setClipboard: (clipboard) => set({ clipboard }),
     setProjectsOpen: (projectsOpen) => set({ projectsOpen }),
-    setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
     setSaveProblem: (saveProblem) => set({ saveProblem }),
   }));
 
