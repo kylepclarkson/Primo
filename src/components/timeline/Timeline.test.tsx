@@ -10,7 +10,7 @@ import { upsertKeyframe } from "@/core/animation/tracks";
 import type { Animation } from "@/core/animation/types";
 import { buildIR, emitCss } from "@/core/export";
 import { emptyAnimation } from "@/core/model/defaults";
-import { updateNode } from "@/core/model/tree";
+import { addNode, updateNode } from "@/core/model/tree";
 import type { PrimoDocument } from "@/core/model/types";
 import { emptyDoc, withGroup, withShape } from "@/core/testing";
 import { createEditorStores } from "@/store/editor-stores";
@@ -95,6 +95,129 @@ describe("track rows", () => {
     const multi = setup(withShape(withShape(emptyDoc(), "a"), "b"), ["a", "b"]);
     expect(multi.timeline.queryAllByRole("group")).toHaveLength(0);
     expect(multi.timeline.getByText("Select one layer to edit its animation.")).toBeTruthy();
+  });
+});
+
+/**
+ * root: [still, g: [x], a]. "a" (Box) runs 0–1 s as in `animatedDoc`; "x"
+ * (Ball) rotates from 0.5 s to 1.5 s; "still" isn't animated.
+ */
+function overviewDoc(): PrimoDocument {
+  let d = withShape(emptyDoc(), "still");
+  d = withGroup(d, "g");
+  d = withShape(d, "x", { parent: "g" });
+  d = updateNode(d, "g", { name: "Team" });
+  let ball: Animation = {
+    ...emptyAnimation(),
+    timing: { ...emptyAnimation().timing, delay: 500, duration: 1000, iterations: 1 },
+  };
+  ball = upsertKeyframe(ball, "rotate", { id: "x0", offset: 0, value: 0 });
+  ball = upsertKeyframe(ball, "rotate", { id: "x1", offset: 1, value: 90 });
+  d = updateNode(d, "x", { animation: ball, name: "Ball" });
+  const box = animatedDoc().nodes.a;
+  return addNode(d, box, { parent: null });
+}
+
+describe("overview", () => {
+  const rowNames = (timeline: ReturnType<typeof setup>["timeline"]) =>
+    timeline.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+
+  it("with nothing selected, shows a row per animated layer and the groups holding them", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    expect(rowNames(timeline)).toEqual(["Box animation", "Team animation", "Ball animation"]);
+    expect(timeline.getByText("Select a layer to animate it.")).toBeTruthy();
+  });
+
+  it("spans run from the delay to the end; the timeline is 1.5 s long here", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    const span = (name: string) =>
+      within(timeline.getByRole("group", { name })).getByTestId("span").style;
+    expect(parseFloat(span("Ball animation").left)).toBeCloseTo((500 / 1500) * 100);
+    expect(parseFloat(span("Ball animation").width)).toBeCloseTo((1000 / 1500) * 100);
+    expect(parseFloat(span("Box animation").width)).toBeCloseTo((1000 / 1500) * 100);
+    expect(
+      within(timeline.getByRole("group", { name: "Team animation" })).queryByTestId("span"),
+    ).toBeNull();
+  });
+
+  it("clicking a row selects its layer and shows its tracks; All layers goes back, keeping it", () => {
+    const { stores, timeline } = setup(overviewDoc(), []);
+    fireEvent.click(timeline.getByRole("button", { name: "Ball" }), { detail: 1 });
+    expect(stores.ui.getState().selection).toEqual(["x"]);
+    expect(timeline.getByRole("group", { name: "Rotate track" })).toBeTruthy();
+
+    fireEvent.click(timeline.getByRole("button", { name: "All layers" }), { detail: 1 });
+    expect(stores.ui.getState().selection).toEqual(["x"]);
+    expect(rowNames(timeline)).toContain("Ball animation");
+    expect(timeline.getByRole("button", { name: "Ball" }).getAttribute("aria-current")).toBe(
+      "true",
+    );
+
+    // Selecting another layer shows its tracks again.
+    act(() => stores.ui.getState().select(["a"]));
+    expect(timeline.getByRole("group", { name: "Rotate track" })).toBeTruthy();
+    expect(timeline.getByText("Box")).toBeTruthy();
+  });
+
+  it("clicking a keyframe selects its layer and that keyframe", () => {
+    const { stores, timeline } = setup(overviewDoc(), []);
+    fireEvent.click(timeline.getByRole("button", { name: "Ball: Rotate keyframe at 1.50 s" }), {
+      detail: 1,
+    });
+    expect(stores.ui.getState().selection).toEqual(["x"]);
+    expect(stores.ui.getState().keyframe).toEqual({ nodeId: "x", prop: "rotate", id: "x1" });
+    expect(timeline.getByRole("button", { name: "Rotate keyframe at 100%" })).toBeTruthy();
+  });
+
+  it("several layers selected: the overview, with their rows highlighted", () => {
+    const { timeline } = setup(overviewDoc(), ["a", "x"]);
+    const highlighted = timeline
+      .getAllByRole("group")
+      .filter((g) => g.hasAttribute("data-selected"))
+      .map((g) => g.getAttribute("aria-label"));
+    expect(highlighted).toEqual(["Box animation", "Ball animation"]);
+  });
+
+  it("collapsing a group sums it up in one row, and collapses it in the Layers panel too", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    fireEvent.click(timeline.getByRole("button", { name: "Collapse Team" }), { detail: 1 });
+    expect(rowNames(timeline)).toEqual(["Box animation", "Team animation"]);
+    const team = within(timeline.getByRole("group", { name: "Team animation" }));
+    expect(team.getByRole("button", { name: "Ball: Rotate keyframe at 0.50 s" })).toBeTruthy();
+    const layers = within(screen.getByRole("tree"));
+    expect(layers.queryByRole("treeitem", { name: "Ball" })).toBeNull();
+    fireEvent.click(layers.getByRole("button", { name: "Expand Team" }), { detail: 1 });
+    expect(rowNames(timeline)).toContain("Ball animation");
+  });
+
+  it("from the keyboard, focus follows to All layers and back to the row", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    fireEvent.click(timeline.getByRole("button", { name: "Ball" }), { detail: 0 });
+    expect(document.activeElement).toBe(timeline.getByRole("button", { name: "All layers" }));
+    fireEvent.click(timeline.getByRole("button", { name: "All layers" }), { detail: 0 });
+    expect(document.activeElement).toBe(timeline.getByRole("button", { name: "Ball" }));
+  });
+
+  it("from the keyboard, All layers focuses a collapsed group holding the layer, or the playhead", () => {
+    const { stores, timeline } = setup(overviewDoc(), ["x"]);
+    act(() => stores.ui.getState().setGroupCollapsed("g", true));
+    fireEvent.click(timeline.getByRole("button", { name: "All layers" }), { detail: 0 });
+    expect(document.activeElement).toBe(timeline.getByRole("button", { name: "Team" }));
+    cleanup();
+    // "still" has no keyframes, so no row.
+    const still = setup(overviewDoc(), ["still"]);
+    fireEvent.click(still.timeline.getByRole("button", { name: "All layers" }), { detail: 0 });
+    expect(document.activeElement).toBe(still.timeline.getByRole("slider", { name: "Playhead" }));
+  });
+
+  it("has one playhead line for all its rows, plus the ruler's", () => {
+    const { timeline } = setup(overviewDoc(), []);
+    expect(timeline.getAllByTestId("playhead")).toHaveLength(2);
+  });
+
+  it("says so when nothing is animated", () => {
+    const { timeline } = setup(withShape(emptyDoc(), "a"), []);
+    expect(timeline.getByText("No layer is animated yet.")).toBeTruthy();
   });
 });
 

@@ -71,7 +71,7 @@ export function LayersPanel() {
   const stores = useEditorStores();
   const doc = useDocument((s) => s.doc);
   const selection = useUi((s) => s.selection);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<NodeId>>(new Set());
+  const collapsed = useUi((s) => s.collapsedGroups);
   const [renaming, setRenaming] = useState<NodeId | null>(null);
   const renameInput = useRef<HTMLInputElement>(null);
   const dragged = useRef<NodeId | null>(null);
@@ -109,12 +109,7 @@ export function LayersPanel() {
     if (!open && renaming && renaming in doc.nodes && isAncestorOf(doc, id, renaming)) {
       rename(renaming, renameInput.current?.value ?? doc.nodes[renaming].name);
     }
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (open) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    stores.ui.getState().setGroupCollapsed(id, !open);
   };
 
   // Drag and drop. The dragged id is kept here rather than read from the

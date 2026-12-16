@@ -164,6 +164,10 @@ _About Primo_.
 
 - Select a layer. The **timeline** shows a row per property it can animate (move, rotate, scale, opacity, and for
   shapes fill, stroke and draw-on). **Presets** fills in a ready-made animation you can then edit.
+- With nothing selected, or several layers, the timeline shows **all layers**: a row per animated layer (and the groups
+  holding one), with a bar from its delay to its end and its keyframes, so you can see when things happen relative to
+  each other. Click a row, or a keyframe, to open that layer's tracks; **← All layers** goes back, keeping the
+  selection. Collapsing a group, here or in the Layers panel, sums it up in one row.
 - Move the playhead by pressing or dragging on the ruler, then press ◆ on a row to add a keyframe there. It holds the
   value the property has at that moment; edit the value, position and easing in the Inspector. Drag a keyframe to move
   it; with it focused, arrow keys nudge it and Delete removes it.
@@ -379,6 +383,8 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] Duration, delay, iterations (including infinite), direction, fill mode and easing (named and a custom curve) all
       change the preview.
 - [ ] Space plays and pauses. Dragging on the ruler scrubs, and the shapes follow exactly.
+- [ ] Open an example with nothing selected: the timeline lists every animated layer, and the bars and keyframes line
+      up with what plays. Clicking a row opens its tracks, **← All layers** comes back, and playback stays smooth.
 - [ ] ⏮ (and Home) go back to 0 s: paused, the first frame shows and it stays paused; playing, the animation restarts
       from the start and keeps playing. Undo history is unchanged.
 - [ ] An animated group animates its shapes together, on top of their own animations.

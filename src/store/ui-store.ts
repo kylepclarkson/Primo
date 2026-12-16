@@ -205,6 +205,15 @@ export interface UiState {
   /** Set a panel's size, rounded and clamped to its `PANEL_LIMITS`. Expands the panel. */
   setPanelSize(panel: PanelId, size: number): void;
   setPanelCollapsed(panel: PanelId, collapsed: boolean): void;
+  /** Groups collapsed in the Layers panel, and so in the timeline overview. Not saved. */
+  collapsedGroups: ReadonlySet<NodeId>;
+  setGroupCollapsed(id: NodeId, collapsed: boolean): void;
+  /**
+   * The timeline shows every animated layer ("All layers") though one layer
+   * is selected. Cleared when the selection changes.
+   */
+  timelineOverview: boolean;
+  setTimelineOverview(on: boolean): void;
   selectKeyframe(keyframe: KeyframeRef | null): void;
   /** Show a notice. Any current one is dismissed first. */
   setNotice(notice: Notice | null): void;
@@ -259,6 +268,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     autoKey: false,
     showGrid: true,
     panels: initialPanels(),
+    collapsedGroups: new Set(),
+    timelineOverview: false,
     keyframe: null,
     notice: null,
     saveProblem: null,
@@ -270,9 +281,12 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
 
     select(ids) {
       const selection = [...new Set(ids)];
-      const { keyframe, pathEdit, textEdit } = get();
+      const { keyframe, pathEdit, textEdit, selection: before } = get();
+      const changed =
+        selection.length !== before.length || selection.some((id, i) => id !== before[i]);
       set({
         selection,
+        timelineOverview: changed ? false : get().timelineOverview,
         keyframe: keyframe && selection.includes(keyframe.nodeId) ? keyframe : null,
         // Selecting anything else ends text editing.
         textEdit: selection.length === 1 && selection[0] === textEdit ? textEdit : null,
@@ -354,6 +368,15 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
       if (get().panels[panel].collapsed === collapsed) return;
       set((s) => ({ panels: { ...s.panels, [panel]: { ...s.panels[panel], collapsed } } }));
     },
+    setGroupCollapsed(id, collapsed) {
+      const current = get().collapsedGroups;
+      if (current.has(id) === collapsed) return;
+      const next = new Set(current);
+      if (collapsed) next.add(id);
+      else next.delete(id);
+      set({ collapsedGroups: next });
+    },
+    setTimelineOverview: (timelineOverview) => set({ timelineOverview }),
     selectKeyframe: (keyframe) => set({ keyframe }),
     setNotice(notice) {
       get().dismissNotice();
