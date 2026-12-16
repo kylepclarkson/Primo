@@ -60,19 +60,38 @@ export function Transport() {
       </button>
       <button
         type="button"
-        className={button}
+        className={button.replace(
+          "aria-pressed:bg-accent aria-pressed:text-white",
+          "aria-pressed:bg-accent/15 aria-pressed:text-accent",
+        )}
         onMouseDown={keepFocus}
         aria-label="Loop"
         aria-pressed={loop}
-        title="Loop"
+        title="Loop playback"
         onClick={() => stores.playback.getState().setLoop(!loop)}
       >
-        ⟲
+        {/* A toggle, not an action: on, it's tinted rather than filled like a primary button. */}
+        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+          <path
+            d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>
       <button
         type="button"
         // Red while on, as recording is: every pose on the canvas becomes a keyframe.
-        className={`${button.replace("aria-pressed:bg-accent", "aria-pressed:bg-red-600")} gap-1`}
+        // Flex, not the shared grid, which would stack the dot above the word.
+        className={`${button
+          .replace("grid ", "flex ")
+          .replace(
+            "aria-pressed:bg-accent",
+            "aria-pressed:bg-red-600",
+          )} shrink-0 items-center gap-1 whitespace-nowrap`}
         onMouseDown={keepFocus}
         aria-pressed={autoKey}
         title="Auto-key: posing the selection on the canvas, or changing its colours and opacity, sets keyframes at the playhead"
@@ -124,7 +143,7 @@ function LengthField() {
         inputMode="decimal"
         aria-label="Timeline length in seconds"
         placeholder={`Auto (${(timelineLength(doc) / 1000).toFixed(2)})`}
-        className="w-24 rounded border border-border bg-background px-1.5 py-0.5 text-foreground focus:outline-2 focus:outline-accent"
+        className="w-28 rounded border border-border bg-background px-1.5 py-0.5 text-foreground focus:outline-2 focus:outline-accent"
         value={text ?? shown}
         onChange={(e) => setText(e.target.value)}
         onBlur={(e) => commit(e.currentTarget.value)}

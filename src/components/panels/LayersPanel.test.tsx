@@ -76,6 +76,16 @@ describe("<LayersPanel />", () => {
     ]);
   });
 
+  it("puts the collapse button on the title row and the actions in their own toolbar", () => {
+    setup();
+    const title = screen.getByRole("heading", { name: "Layers" });
+    const toggle = screen.getByRole("button", { name: "Collapse layers" });
+    expect(toggle.parentElement).toBe(title.parentElement);
+    const actions = screen.getByRole("toolbar", { name: "Layer actions" });
+    expect(within(actions).getByRole("button", { name: "Group" })).toBeDefined();
+    expect(within(actions).queryByRole("button", { name: "Collapse layers" })).toBeNull();
+  });
+
   it("shows a hint when there are no layers", () => {
     setup(emptyDoc());
     expect(screen.getByText("Draw a shape to add a layer.")).toBeDefined();

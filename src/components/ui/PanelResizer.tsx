@@ -151,14 +151,11 @@ export function PanelToggle({
   panel,
   name,
   side,
-  small = false,
 }: {
   panel: PanelId;
   /** The panel's name in the button's label, e.g. "layers". */
   name: string;
   side: "left" | "right" | "bottom";
-  /** A smaller button, to match a header's other icon buttons. */
-  small?: boolean;
 }) {
   const { ui } = useEditorStores();
   const collapsed = useUi((s) => s.panels[panel].collapsed);
@@ -173,7 +170,7 @@ export function PanelToggle({
   return (
     <button
       type="button"
-      className={`grid ${small ? "h-6 w-6" : "h-7 w-7"} shrink-0 place-items-center rounded text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent`}
+      className="grid h-7 w-7 shrink-0 place-items-center rounded text-foreground hover:bg-background focus-visible:outline-2 focus-visible:outline-accent"
       aria-label={label}
       aria-expanded={!collapsed}
       title={label}
