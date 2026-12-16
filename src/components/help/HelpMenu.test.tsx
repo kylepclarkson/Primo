@@ -113,4 +113,24 @@ describe("<HelpMenu />", () => {
       "Delete (Delete)",
     );
   });
+
+  it("? closes a menu opened with the mouse, so its keys stay in the dialog", () => {
+    const h = setup();
+    fireEvent.click(screen.getByRole("button", { name: "More shapes" }), { detail: 1 });
+    expect(screen.getByRole("menu", { name: "Shapes" })).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(h.dialog()).not.toBeNull();
+    expect(screen.queryByRole("menu", { name: "Shapes" })).toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(h.dialog()!.contains(document.activeElement)).toBe(true);
+  });
+
+  it("closes the Help menu when ? opens the dialog over it", () => {
+    const h = setup();
+    h.openHelp();
+    expect(screen.getByRole("menu", { name: "Help" })).toBeDefined();
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(h.dialog()).not.toBeNull();
+    expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
+  });
 });

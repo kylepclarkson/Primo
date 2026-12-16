@@ -29,4 +29,10 @@ otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can
   editor's window shortcuts (arrows nudge, Home, Space) still fire while it's open: send the arrows into the open menu.
   Decide "keyboard use" on each open and each close (`e.detail === 0` is a click from Enter or Space), so a mouse close
   never moves focus. A control inside the `useDismiss` container isn't "outside", so it must close the menu itself. In
-  tests, `fireEvent.click` defaults to `detail: 0` (a keyboard click): pass `{ detail: 1 }` for a mouse click.
+  tests, `fireEvent.click` defaults to `detail: 0` (a keyboard click): pass `{ detail: 1 }` for a mouse click. A modal
+  that opens while a menu is open (a shortcut like `?`) must close the menu, or the menu's window key handlers keep
+  pulling focus out of the dialog: `useModalDialog` announces itself and `useDismiss` closes on it.
+- **Async UI actions.** A click that starts async work (a dynamic `import()`, a save) can be clicked again before it
+  ends: guard against running twice where that would duplicate data. Catch a failed `import()` and say so in a notice;
+  a fire-and-forget `void promise` otherwise fails silently. Don't cache a failed promise for the page's life: forget it
+  so the next attempt retries.

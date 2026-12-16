@@ -9,6 +9,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from "react";
+import { MODAL_OPEN_EVENT } from "./dialog";
 import { keepFocus } from "./focus";
 
 /** Classes for a menu's items. */
@@ -21,8 +22,9 @@ export const menuPopupClass =
 
 /**
  * While `open`, call `close` on a pointer down outside `container`, or on Esc
- * (which then goes no further, so it doesn't also clear the selection). It
- * says which, so a menu used from the keyboard can put focus back on its button.
+ * (which then goes no further, so it doesn't also clear the selection), or
+ * when a modal dialog opens elsewhere. It says which, so a menu used from the
+ * keyboard can put focus back on its button.
  */
 export function useDismiss(
   open: boolean,
@@ -39,11 +41,18 @@ export function useDismiss(
       e.stopPropagation();
       close("escape");
     };
+    // A dialog opening over the menu (? with a menu open) closes it, unless the menu is in it.
+    const onModal = (e: Event) => {
+      const modal = (e as CustomEvent<Element | null>).detail;
+      if (!modal?.contains(container.current)) close("outside");
+    };
     window.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener(MODAL_OPEN_EVENT, onModal);
     return () => {
       window.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener(MODAL_OPEN_EVENT, onModal);
     };
   }, [open, container, close]);
 }

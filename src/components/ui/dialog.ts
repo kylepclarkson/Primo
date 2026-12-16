@@ -2,6 +2,13 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+/**
+ * Sent on the window when a modal dialog opens, with the dialog as `detail`:
+ * an open menu outside it closes (see `useDismiss`), so it can't take keys
+ * meant for the dialog.
+ */
+export const MODAL_OPEN_EVENT = "primo:modal-open";
+
 /** Elements Tab can reach inside a dialog. */
 export const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -24,6 +31,7 @@ export const dialogPanelClass =
  * - On close, give focus back to whatever had it before.
  * - Esc calls `onClose`, and Tab stays inside the dialog.
  * - No key reaches the editor behind the dialog, wherever focus is.
+ * - A menu open behind it closes.
  */
 export function useModalDialog(
   dialog: RefObject<HTMLElement | null>,
@@ -31,6 +39,7 @@ export function useModalDialog(
   initialFocus?: RefObject<HTMLElement | null>,
 ): void {
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent(MODAL_OPEN_EVENT, { detail: dialog.current }));
     const opener = document.activeElement;
     (initialFocus?.current ?? dialog.current?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
     return () => {
