@@ -95,3 +95,22 @@ describe("contrast", () => {
     expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
   });
 });
+
+describe("the checkerboard behind a transparent artboard", () => {
+  it("follows the interface: light squares in light mode, dark squares in dark mode", () => {
+    for (const square of ["checker-a", "checker-b"]) {
+      expect(luminance(light[square]), `light ${square}`).toBeGreaterThan(0.7);
+      expect(luminance(dark[square]), `dark ${square}`).toBeLessThan(0.05);
+    }
+    // Faint, but still a visible pattern.
+    expect(contrast(dark["checker-a"], dark["checker-b"])).toBeGreaterThan(1.1);
+  });
+
+  it("takes its colours from the palette only", () => {
+    const start = css.indexOf(".primo-checkerboard {");
+    const rule = css.slice(start, css.indexOf("\n}", start));
+    expect(rule).toContain("var(--checker-a)");
+    expect(rule).toContain("var(--checker-b)");
+    expect(rule).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+  });
+});
