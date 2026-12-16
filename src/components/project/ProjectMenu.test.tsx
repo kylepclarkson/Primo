@@ -201,20 +201,37 @@ describe("<ProjectMenu />", () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  it("renames the project; Esc puts the name back; blank becomes Untitled", () => {
+  it("renames the project; Esc puts the name back; a blank name keeps the old one", () => {
     const h = setup();
     const name = () => screen.getByRole("textbox", { name: "Project name" });
+    expect(name().getAttribute("title")).toBe(`${h.doc().name}. Click to rename.`);
     fireEvent.change(name(), { target: { value: "  Banner  " } });
     fireEvent.blur(name());
     expect(h.doc().name).toBe("Banner");
+    // One undo step.
+    expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(1);
     fireEvent.change(name(), { target: { value: "Nope" } });
     fireEvent.keyDown(name(), { key: "Escape" });
     fireEvent.blur(name());
     expect(h.doc().name).toBe("Banner");
     fireEvent.change(name(), { target: { value: "   " } });
     fireEvent.blur(name());
-    expect(h.doc().name).toBe("Untitled");
-    expect((name() as HTMLInputElement).value).toBe("Untitled");
+    expect(h.doc().name).toBe("Banner");
+    expect((name() as HTMLInputElement).value).toBe("Banner");
+    expect(h.stores.documents.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  it("a rename made with Enter shows in Projects…", async () => {
+    const h = setup();
+    const name = screen.getByRole("textbox", { name: "Project name" });
+    name.focus();
+    fireEvent.change(name, { target: { value: "Poster" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(document.activeElement).not.toBe(name);
+    expect(h.doc().name).toBe("Poster");
+    h.menu("Projects…");
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Poster")).toBeDefined();
   });
 
   it("closes the menu on Esc or a click outside", () => {

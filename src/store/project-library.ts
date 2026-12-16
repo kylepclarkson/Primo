@@ -248,7 +248,7 @@ export interface ProjectLibrary {
    * Save the open project as it changes, until the returned function is
    * called (which saves what's waiting). Only one at a time.
    */
-  attach(options?: Pick<AutosaveOptions, "onProblem">): () => void;
+  attach(options?: Pick<AutosaveOptions, "onProblem" | "onStatus">): () => void;
   /** Save a waiting change now. Never rejects: failures go to the save warning. */
   flush(): Promise<void>;
   /**

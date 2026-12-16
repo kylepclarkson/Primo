@@ -7,6 +7,7 @@ import type { NodeId, PrimoDocument } from "@/core/model/types";
 import { editablePath, textEditable } from "@/core/model/selectors";
 import { shapes, type ShapeRegistry } from "@/core/shapes";
 import type { VertexRef } from "@/core/shapes/types";
+import type { SaveStatus } from "./autosave";
 import type { DocumentStore } from "./document-store";
 
 /** The select tool's id. Draw tools use their registry tool id (e.g. "rect"). */
@@ -159,6 +160,10 @@ export interface UiState {
   notice: Notice | null;
   /** Set while autosave is failing: storage is full, or unavailable. */
   saveProblem: "quota" | "unavailable" | null;
+  /** The warning about `saveProblem` was dismissed (it shows again for a new problem). */
+  saveProblemHidden: boolean;
+  /** Where autosave stands, for the status by the project name. */
+  saveStatus: SaveStatus;
 
   select(ids: readonly NodeId[]): void;
   setTool(tool: string): void;
@@ -211,6 +216,8 @@ export interface UiState {
   projectsOpen: boolean;
   setProjectsOpen(open: boolean): void;
   setSaveProblem(problem: UiState["saveProblem"]): void;
+  setSaveProblemHidden(hidden: boolean): void;
+  setSaveStatus(status: SaveStatus): void;
 }
 
 export type UiStore = StoreApi<UiState>;
@@ -252,6 +259,8 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     keyframe: null,
     notice: null,
     saveProblem: null,
+    saveProblemHidden: false,
+    saveStatus: "idle",
     clipboard: null,
     projectsOpen: false,
 
@@ -354,7 +363,9 @@ export function createUiStore(documents: DocumentStore, registry: ShapeRegistry 
     },
     setClipboard: (clipboard) => set({ clipboard }),
     setProjectsOpen: (projectsOpen) => set({ projectsOpen }),
-    setSaveProblem: (saveProblem) => set({ saveProblem }),
+    setSaveProblem: (saveProblem) => set({ saveProblem, saveProblemHidden: false }),
+    setSaveProblemHidden: (saveProblemHidden) => set({ saveProblemHidden }),
+    setSaveStatus: (saveStatus) => set({ saveStatus }),
   }));
 
   documents.subscribe((state, previous) => {

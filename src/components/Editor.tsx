@@ -251,6 +251,11 @@ function Autosave() {
   useEffect(() => {
     const detach = library.attach({
       onProblem: (problem) => ui.getState().setSaveProblem(problem),
+      onStatus: (status) => {
+        ui.getState().setSaveStatus(status);
+        // A save worked, so storage works: a warning from starting up no longer applies.
+        if (status === "saved") ui.getState().setSaveProblem(null);
+      },
     });
     const onHide = () => library.saveOnHide();
     const onHidden = () => {
