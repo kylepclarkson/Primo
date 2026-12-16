@@ -178,8 +178,8 @@ the ellipse) still work, and switch the button too. Drag on the artboard to draw
   from the beginning and keeps playing.
 - Drag the timeline's top edge to make it taller or shorter (or focus the edge and use ↑ and ↓). Collapse it to its
   header row with its arrow button or by double-clicking the edge; go to start, play, pause and presets still work there.
-- The timeline's length follows the longest animation (an infinite one counts as two cycles); type a length to
-  override it.
+- The timeline's length follows the longest animation (an infinite one counts one cycle, which loop playback
+  repeats); type a length to override it.
 
 ## Exporting
 

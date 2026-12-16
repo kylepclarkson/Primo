@@ -352,7 +352,10 @@ describe("playhead and modes", () => {
     expect(loop.getAttribute("aria-pressed")).toBe("false");
 
     const length = timeline.getByLabelText("Timeline length in seconds");
-    expect(length.getAttribute("placeholder")).toBe("Auto (1.00)");
+    expect(length.getAttribute("placeholder")).toBe("Auto · 1");
+    expect(length.getAttribute("title")).toBe(
+      "Fits the longest animation. Type a length to override.",
+    );
     for (const bad of ["abc", "0", "9999"]) {
       fireEvent.change(length, { target: { value: bad } });
       fireEvent.blur(length);

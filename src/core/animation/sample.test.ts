@@ -244,7 +244,7 @@ describe("nodes", () => {
 });
 
 describe("timeline length", () => {
-  it("is the latest end of any animation, infinite counting two cycles", () => {
+  it("is the latest end of any animation, infinite counting one cycle", () => {
     const doc = emptyDoc();
     expect(timelineLength(doc)).toBe(DEFAULT_TIMELINE_LENGTH);
     const animate = (t: Partial<AnimationTiming>) =>
@@ -261,10 +261,20 @@ describe("timeline length", () => {
     expect(timelineLength(d)).toBe(DEFAULT_TIMELINE_LENGTH);
     d = updateNode(d, "b", { animation: animate({ delay: 500, iterations: 3 }) });
     expect(timelineLength(d)).toBe(3500);
-    d = updateNode(d, "a", { animation: animate({ duration: 2000, iterations: "infinite" }) });
-    expect(timelineLength(d)).toBe(4000);
+    d = updateNode(d, "a", { animation: animate({ duration: 7000, iterations: "infinite" }) });
+    expect(timelineLength(d)).toBe(7000);
     expect(effectiveLength(d, 1234)).toBe(1234);
-    expect(effectiveLength(d, null)).toBe(4000);
+    expect(effectiveLength(d, null)).toBe(7000);
+  });
+
+  it("counts one whole cycle of an infinite animation, whatever its delay", () => {
+    const loop = (delay: number) => timing({ duration: 8000, delay, iterations: "infinite" });
+    expect(activeEnd(loop(0))).toBe(8000);
+    expect(activeEnd(loop(-4000))).toBe(8000);
+    expect(activeEnd(loop(-20000))).toBe(8000);
+    expect(activeEnd(loop(500))).toBe(8500);
+    // Finite ones are unchanged: delay plus every iteration.
+    expect(activeEnd(timing({ duration: 1000, delay: 500, iterations: 2 }))).toBe(2500);
   });
 
   it("stays within limits", () => {
