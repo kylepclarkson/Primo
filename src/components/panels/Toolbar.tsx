@@ -9,6 +9,8 @@ import { useEditorStores, useHistoryAvailability, useUi } from "@/store/react";
 import { ExportDialog } from "../project/ExportDialog";
 import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
+import { keepFocus } from "../ui/focus";
+import { menuItemClass, menuPopupClass, useMenuButton } from "../ui/menu";
 import { ShapeToolButton } from "./ShapeToolButton";
 import { Icon, toolButton } from "./toolbar-parts";
 
@@ -33,11 +35,14 @@ export function Toolbar() {
   const [exporting, setExporting] = useState(false);
 
   return (
-    <div className="flex h-full items-center gap-4 px-3">
-      <span className="font-semibold tracking-tight">{APP_NAME}</span>
+    // A container, so the zoom controls can fold into a menu when the toolbar
+    // is narrow (under 60rem). Export, the tools and undo/redo never shrink;
+    // the project name gives way first.
+    <div className="@container flex h-full min-w-0 items-center gap-4 px-3 @max-[60rem]:gap-2">
+      <span className="shrink-0 font-semibold tracking-tight">{APP_NAME}</span>
       <ProjectMenu />
 
-      <div role="toolbar" aria-label="Tools" className="flex items-center gap-0.5">
+      <div role="toolbar" aria-label="Tools" className="flex shrink-0 items-center gap-0.5">
         {items.map((item) => {
           if (item.kind === "group") {
             return (
@@ -67,7 +72,7 @@ export function Toolbar() {
         })}
       </div>
 
-      <div className="flex items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           className={toolButton}
@@ -90,7 +95,18 @@ export function Toolbar() {
         </button>
       </div>
 
-      <div className="ml-auto flex items-center gap-0.5" aria-label="Zoom" role="group">
+      <ZoomMenu
+        zoom={zoom}
+        hasSelection={hasSelection}
+        mod={mod}
+        run={run}
+        className="ml-auto shrink-0 @min-[60rem]:hidden"
+      />
+      <div
+        className="ml-auto hidden shrink-0 items-center gap-0.5 @min-[60rem]:flex"
+        aria-label="Zoom"
+        role="group"
+      >
         <button
           type="button"
           className={toolButton}
@@ -134,13 +150,83 @@ export function Toolbar() {
 
       <button
         type="button"
-        className="h-8 rounded bg-accent px-3 font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="h-8 shrink-0 rounded bg-accent px-3 font-medium whitespace-nowrap text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-haspopup="dialog"
         onClick={() => setExporting(true)}
       >
         Export…
       </button>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
+    </div>
+  );
+}
+
+/**
+ * The zoom controls as one menu, for a narrow toolbar: the button shows the
+ * zoom, and the menu holds zoom in and out, Fit and Zoom to selection.
+ */
+function ZoomMenu({
+  zoom,
+  hasSelection,
+  mod,
+  run,
+  className,
+}: {
+  zoom: number;
+  hasSelection: boolean;
+  /** The shortcut modifier's label: "⌘" or "Ctrl+". */
+  mod: string;
+  run: (action: EditorAction) => void;
+  className: string;
+}) {
+  const { open, container, triggerProps, menuProps, choose } = useMenuButton();
+  const percent = `${Math.round(zoom * 100)}%`;
+  const entries: { label: string; keys: string; action: EditorAction; disabled?: boolean }[] = [
+    { label: "Zoom in", keys: `${mod}+`, action: { type: "zoomIn" } },
+    { label: "Zoom out", keys: `${mod}−`, action: { type: "zoomOut" } },
+    { label: "Fit to window", keys: `${mod}0`, action: { type: "zoomFit" } },
+    {
+      label: "Zoom to selection",
+      keys: "Shift+2",
+      action: { type: "zoomSelection" },
+      disabled: !hasSelection,
+    },
+  ];
+  return (
+    <div ref={container} className={`relative ${className}`}>
+      <button
+        {...triggerProps}
+        type="button"
+        className="flex h-8 items-center gap-1 rounded px-2 whitespace-nowrap text-foreground tabular-nums hover:bg-background"
+        aria-label={`Zoom, ${percent}`}
+        title="Zoom"
+      >
+        {percent}
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div
+          {...menuProps}
+          role="menu"
+          aria-label="Zoom"
+          className={`${menuPopupClass} top-full right-0 mt-1`}
+        >
+          {entries.map(({ label, keys, action, disabled }) => (
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              className={`${menuItemClass} flex items-center gap-2`}
+              disabled={disabled}
+              onMouseDown={keepFocus}
+              onClick={(e) => choose(e, () => run(action))}
+            >
+              <span className="flex-1">{label}</span>
+              <kbd className="font-sans text-xs text-muted">{keys}</kbd>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

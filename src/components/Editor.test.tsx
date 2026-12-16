@@ -170,7 +170,9 @@ describe("Toolbar", () => {
     act(() => stores.ui.getState().setZoom(1));
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(stores.ui.getState().zoom).toBe(1.5);
-    expect(screen.getByText("150%")).toBeDefined();
+    // The wide toolbar's group (jsdom applies no container queries, so the
+    // narrow toolbar's zoom menu is rendered too).
+    expect(within(screen.getByRole("group", { name: "Zoom" })).getByText("150%")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
     expect(stores.ui.getState().zoom).toBe(1);
   });
@@ -965,6 +967,37 @@ describe("keyboard shortcuts", () => {
     expect(stores.ui.getState().frame?.request).toBe(1);
     fireEvent.click(button);
     expect(stores.ui.getState().frame?.request).toBe(2);
+  });
+
+  it("the narrow toolbar's zoom menu: shows the zoom, and holds every zoom action", () => {
+    const { stores } = setup(withShape(emptyDoc(), "a", { transform: { x: 50, y: 50 } }));
+    act(() => stores.ui.getState().setZoom(1));
+    const zoomButton = screen.getByRole("button", { name: "Zoom, 100%" });
+    const choose = (name: string) => {
+      fireEvent.click(zoomButton);
+      fireEvent.click(within(screen.getByRole("menu", { name: "Zoom" })).getByText(name));
+      expect(screen.queryByRole("menu", { name: "Zoom" })).toBeNull();
+    };
+
+    choose("Zoom in");
+    expect(stores.ui.getState().zoom).toBeGreaterThan(1);
+    expect(zoomButton.getAttribute("aria-label")).toBe(
+      `Zoom, ${Math.round(stores.ui.getState().zoom * 100)}%`,
+    );
+    choose("Zoom out");
+    expect(stores.ui.getState().zoom).toBe(1);
+    const fits = stores.ui.getState().fitRequests;
+    choose("Fit to window");
+    expect(stores.ui.getState().fitRequests).toBe(fits + 1);
+
+    fireEvent.click(zoomButton);
+    const toSelection = screen.getByRole("menuitem", { name: /Zoom to selection/ });
+    expect((toSelection as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(zoomButton);
+    act(() => stores.ui.getState().select(["a"]));
+    const before = stores.ui.getState().frame?.request ?? 0;
+    choose("Zoom to selection");
+    expect(stores.ui.getState().frame?.request).toBe(before + 1);
   });
 
   it("copy and paste: the keys wait for the clipboard event, and work without one", () => {

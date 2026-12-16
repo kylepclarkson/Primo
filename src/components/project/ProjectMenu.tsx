@@ -103,13 +103,15 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   };
 
   return (
-    <div ref={menu} className="relative flex items-center gap-1">
+    // It may shrink: the project name truncates before anything else in the toolbar gives way.
+    <div ref={menu} className="relative flex min-w-0 items-center gap-1">
       <input
         key={name}
         aria-label="Project name"
         defaultValue={name}
         maxLength={PROJECT_NAME_MAX}
-        className="w-40 min-w-0 truncate rounded border border-transparent bg-transparent px-1.5 py-0.5 text-foreground hover:border-border focus:border-border focus:bg-background focus:outline-2 focus:outline-accent"
+        title={name}
+        className="w-40 min-w-16 shrink truncate rounded border border-transparent bg-transparent px-1.5 py-0.5 text-foreground hover:border-border focus:border-border focus:bg-background focus:outline-2 focus:outline-accent"
         onBlur={(e) => {
           const value = e.currentTarget.value;
           documents.getState().apply((d) => setName(d, value));
@@ -122,7 +124,7 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
       />
       <button
         type="button"
-        className="grid h-8 place-items-center rounded px-2 text-foreground hover:bg-background"
+        className="grid h-8 shrink-0 place-items-center rounded px-2 whitespace-nowrap text-foreground hover:bg-background"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
