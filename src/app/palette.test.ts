@@ -5,6 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { defaultStyle } from "@/core/model/defaults";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
@@ -93,5 +94,32 @@ describe("contrast", () => {
   it("matches the WCAG reference values", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
+  });
+});
+
+describe("the checkerboard behind a transparent artboard", () => {
+  it("follows the interface: light squares in light mode, darker squares in dark mode", () => {
+    for (const square of ["checker-a", "checker-b"]) {
+      expect(luminance(light[square]), `light ${square}`).toBeGreaterThan(0.7);
+      expect(luminance(dark[square]), `dark ${square}`).toBeLessThan(0.1);
+    }
+    // Faint, but still a visible pattern.
+    expect(contrast(dark["checker-a"], dark["checker-b"])).toBeGreaterThan(1.1);
+  });
+
+  it("in dark mode, shows both a new shape's dark default stroke and white artwork", () => {
+    const stroke = defaultStyle().stroke as string;
+    for (const square of ["checker-a", "checker-b"]) {
+      expect(contrast(stroke, dark[square]), `default stroke on ${square}`).toBeGreaterThan(1.6);
+      expect(contrast("#ffffff", dark[square]), `white on ${square}`).toBeGreaterThan(7);
+    }
+  });
+
+  it("takes its colours from the palette only", () => {
+    const start = css.indexOf(".primo-checkerboard {");
+    const rule = css.slice(start, css.indexOf("\n}", start));
+    expect(rule).toContain("var(--checker-a)");
+    expect(rule).toContain("var(--checker-b)");
+    expect(rule).not.toMatch(/#[0-9a-f]{3,6}\b/i);
   });
 });

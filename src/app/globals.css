@@ -26,6 +26,9 @@
   --on-time: #1d1f24;
   --warning: #c2410c;
   --danger: #c4162a;
+  /* The two squares of the checkerboard behind a transparent artboard. */
+  --checker-a: #ffffff;
+  --checker-b: #e4e4e7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +45,10 @@
     --on-time: #121317;
     --warning: #fb923c;
     --danger: #f87171;
+    /* Mid-dark greys: no glare and light artwork shows, yet a new shape's dark default
+       stroke stays visible too (palette.test.ts checks both). */
+    --checker-a: #4d5058;
+    --checker-b: #43464d;
   }
 }
 
@@ -92,9 +99,14 @@ body {
   cursor: grabbing !important;
 }
 
-/* Shown behind a transparent artboard. */
+/* Shown behind a transparent artboard. Follows the interface's light or dark mode. */
 .primo-checkerboard {
-  background-color: #ffffff;
-  background-image: conic-gradient(#e4e4e7 25%, transparent 0 50%, #e4e4e7 0 75%, transparent 0);
+  background-color: var(--checker-a);
+  background-image: conic-gradient(
+    var(--checker-b) 25%,
+    transparent 0 50%,
+    var(--checker-b) 0 75%,
+    transparent 0
+  );
   background-size: 16px 16px;
 }
