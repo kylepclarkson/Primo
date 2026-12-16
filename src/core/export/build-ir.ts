@@ -53,6 +53,12 @@ import {
 
 export interface BuildOptions {
   registry?: ShapeRegistry;
+  /**
+   * Include the artboard's solid background as the first `<rect>` (the
+   * default). The editor passes false and draws the background itself, under
+   * its grid. The colour is checked either way.
+   */
+  background?: boolean;
 }
 
 /** Draw-on: stroke-dashoffset for "hidden". Slightly over 1 so no round-cap dot shows. */
@@ -69,9 +75,8 @@ export function buildIR(doc: PrimoDocument, options: BuildOptions = {}): ExportI
 
   const children: SvgNode[] = [{ tag: "title", attrs: {}, children: [], text: doc.name }];
   if (background !== null) {
-    children.push(
-      el("rect", { width, height, fill: safeColor(background, "Artboard background") }),
-    );
+    const fill = safeColor(background, "Artboard background");
+    if (options.background !== false) children.push(el("rect", { width, height, fill }));
   }
 
   const visit = (id: NodeId): SvgNode | null => {

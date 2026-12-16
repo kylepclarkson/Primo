@@ -523,8 +523,8 @@ export function Canvas() {
             onMouseDown={(e) => e.preventDefault()}
             onLostPointerCapture={onPointerCancel}
           >
-            <SceneView />
-            <GridOverlay />
+            {/* The grid shows on the artboard's background, never over the artwork. */}
+            <SceneView underlay={<GridOverlay />} />
             <HitOverlay />
             <SelectionOverlay />
             <DraftOverlay />
