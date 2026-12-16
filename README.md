@@ -1,3 +1,5 @@
+<p><img src="public/logo.svg" alt="" width="72" height="72"></p>
+
 # Primo
 
 **Primitives in motion.** Draw primitive SVG shapes, animate them with CSS keyframes, and export

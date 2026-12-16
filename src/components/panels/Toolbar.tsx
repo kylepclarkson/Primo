@@ -39,7 +39,12 @@ export function Toolbar() {
     // is narrow (under 60rem). Export, the tools and undo/redo never shrink;
     // the project name gives way first.
     <div className="@container flex h-full min-w-0 items-center gap-4 px-3 @max-[60rem]:gap-2">
-      <span className="shrink-0 font-semibold tracking-tight">{APP_NAME}</span>
+      <span className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+        {/* Plays once on load, the interface's only decorative motion; still under reduced motion. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-animated.svg" alt="" width={24} height={24} className="h-6 w-6" />
+        {APP_NAME}
+      </span>
       <ProjectMenu />
 
       <div role="toolbar" aria-label="Tools" className="flex shrink-0 items-center gap-0.5">

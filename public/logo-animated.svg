@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="primo-primologo" role="img">
+  <title>Primo logo</title>
+  <style>
+    /* Primo export: primo-primologo */
+
+    .primo-primologo-tile {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-primologo-tile-scale, primo-primologo-tile-opacity;
+      animation-duration: 260ms;
+      animation-delay: 0ms;
+      animation-timing-function: ease-out;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-primologo-tile-scale {
+      0% {
+        scale: 0.8;
+      }
+      100% {
+        scale: 1;
+      }
+    }
+
+    @keyframes primo-primologo-tile-opacity {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    .primo-primologo-square {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-primologo-square-translate, primo-primologo-square-opacity;
+      animation-duration: 360ms;
+      animation-delay: 120ms;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-primologo-square-translate {
+      0% {
+        translate: 0px -20px;
+        animation-timing-function: ease-in;
+      }
+      60% {
+        translate: 0px 0px;
+        animation-timing-function: ease-out;
+      }
+      80% {
+        translate: 0px -2px;
+        animation-timing-function: ease-in;
+      }
+      100% {
+        translate: 0px 0px;
+      }
+    }
+
+    @keyframes primo-primologo-square-opacity {
+      0% {
+        opacity: 0;
+      }
+      35% {
+        opacity: 1;
+      }
+    }
+
+    .primo-primologo-triangle {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-primologo-triangle-translate, primo-primologo-triangle-opacity;
+      animation-duration: 360ms;
+      animation-delay: 220ms;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-primologo-triangle-translate {
+      0% {
+        translate: 0px -20px;
+        animation-timing-function: ease-in;
+      }
+      60% {
+        translate: 0px 0px;
+        animation-timing-function: ease-out;
+      }
+      80% {
+        translate: 0px -2px;
+        animation-timing-function: ease-in;
+      }
+      100% {
+        translate: 0px 0px;
+      }
+    }
+
+    @keyframes primo-primologo-triangle-opacity {
+      0% {
+        opacity: 0;
+      }
+      35% {
+        opacity: 1;
+      }
+    }
+
+    .primo-primologo-circle {
+      transform-box: view-box;
+      transform-origin: 0 0;
+      animation-name: primo-primologo-circle-translate, primo-primologo-circle-scale, primo-primologo-circle-opacity;
+      animation-duration: 580ms;
+      animation-delay: 320ms;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+      animation-direction: normal;
+      animation-fill-mode: both;
+    }
+
+    @keyframes primo-primologo-circle-translate {
+      0% {
+        translate: 0px -16px;
+        animation-timing-function: ease-in;
+      }
+      40% {
+        translate: 0px 5px;
+        animation-timing-function: ease-out;
+      }
+      100% {
+        translate: 0px 0px;
+      }
+    }
+
+    @keyframes primo-primologo-circle-scale {
+      30% {
+        scale: 1;
+      }
+      40% {
+        scale: 1.15 0.85;
+      }
+      55% {
+        scale: 1;
+      }
+    }
+
+    @keyframes primo-primologo-circle-opacity {
+      0% {
+        opacity: 0;
+      }
+      35% {
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .primo-primologo-tile,
+      .primo-primologo-square,
+      .primo-primologo-triangle,
+      .primo-primologo-circle {
+        animation: none;
+      }
+    }
+  </style>
+  <g transform="translate(32 32)">
+    <rect class="primo-primologo-tile" x="-32" y="-32" width="64" height="64" rx="14" fill="#1d1f24" stroke="none"/>
+  </g>
+  <g transform="translate(20 39)">
+    <rect class="primo-primologo-square" x="-11" y="-11" width="22" height="22" rx="3" fill="#6b8cff" stroke="none"/>
+  </g>
+  <g transform="translate(45 39.5)">
+    <polygon class="primo-primologo-triangle" points="0,-10.5 12,10.5 -12,10.5" fill="#eceef2" stroke="none"/>
+  </g>
+  <g transform="translate(32 17)">
+    <circle class="primo-primologo-circle" cx="0" cy="0" r="9.5" fill="#f5b73b" stroke="none"/>
+  </g>
+</svg>
