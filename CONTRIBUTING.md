@@ -63,6 +63,12 @@ Node:
 ESLint enforces the import and global rules, so `pnpm lint` fails if they're broken. The one exception is a test named
 `*.dom.test.ts`, which runs in jsdom on purpose (for example, to check that exported SVG parses).
 
+### Images and other files
+
+The static export may be served from a subpath (for example GitHub Pages at `/primo/`), so a root path like
+`src="/logo.svg"` would miss there. Import the file instead (`import logo from "../../../public/logo.svg"`): the
+bundler gives it a URL that works anywhere. ESLint rejects a root `src` or `href` in components.
+
 ### Extension points
 
 - **A new shape** is one file in `src/core/shapes/` plus one line in the registry. Follow

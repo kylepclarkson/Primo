@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="primo-primologo" role="img">
+  <title>Primo logo</title>
+  <g transform="translate(32 32)">
+    <rect class="primo-primologo-tile" x="-32" y="-32" width="64" height="64" rx="14" fill="#1d1f24" stroke="none"/>
+  </g>
+  <g transform="translate(20 39)">
+    <rect class="primo-primologo-square" x="-11" y="-11" width="22" height="22" rx="3" fill="#6b8cff" stroke="none"/>
+  </g>
+  <g transform="translate(45 39.5)">
+    <polygon class="primo-primologo-triangle" points="0,-10.5 12,10.5 -12,10.5" fill="#eceef2" stroke="none"/>
+  </g>
+  <g transform="translate(32 17)">
+    <circle class="primo-primologo-circle" cx="0" cy="0" r="9.5" fill="#f5b73b" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,431 @@
+{
+  "format": "primo-project",
+  "version": 5,
+  "document": {
+    "version": 1,
+    "projectId": "primologo",
+    "name": "Primo logo",
+    "artboard": {
+      "width": 64,
+      "height": 64,
+      "background": null
+    },
+    "grid": {
+      "size": 1,
+      "snap": false
+    },
+    "root": ["tile", "square", "triangle", "circle"],
+    "nodes": {
+      "tile": {
+        "kind": "shape",
+        "id": "tile",
+        "name": "Tile",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 32,
+          "y": 32,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 260,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-out"
+            },
+            "iterations": 1,
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "s0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0.8,
+                    "y": 0.8
+                  }
+                },
+                {
+                  "id": "s1",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "o0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "o1",
+                  "offset": 1,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 64,
+          "height": 64,
+          "rx": 14
+        },
+        "style": {
+          "fill": "#1d1f24",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "square": {
+        "kind": "shape",
+        "id": "square",
+        "name": "Square",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 20,
+          "y": 39,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 360,
+            "delay": 120,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": 1,
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "qt0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": -20
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "qt1",
+                  "offset": 0.6,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "qt2",
+                  "offset": 0.8,
+                  "value": {
+                    "x": 0,
+                    "y": -2
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "qt3",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "qo0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "qo1",
+                  "offset": 0.35,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 22,
+          "height": 22,
+          "rx": 3
+        },
+        "style": {
+          "fill": "#6b8cff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "triangle": {
+        "kind": "shape",
+        "id": "triangle",
+        "name": "Triangle",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 45,
+          "y": 39.5,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 360,
+            "delay": 220,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": 1,
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "rt0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": -20
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "rt1",
+                  "offset": 0.6,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "rt2",
+                  "offset": 0.8,
+                  "value": {
+                    "x": 0,
+                    "y": -2
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "rt3",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "ro0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "ro1",
+                  "offset": 0.35,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "triangle",
+        "geometry": {
+          "width": 24,
+          "height": 21
+        },
+        "style": {
+          "fill": "#eceef2",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "circle": {
+        "kind": "shape",
+        "id": "circle",
+        "name": "Circle",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 32,
+          "y": 17,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 580,
+            "delay": 320,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": 1,
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "ct0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": -16
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in"
+                  }
+                },
+                {
+                  "id": "ct1",
+                  "offset": 0.4,
+                  "value": {
+                    "x": 0,
+                    "y": 5
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "ct2",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "cs0",
+                  "offset": 0.3,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "cs1",
+                  "offset": 0.4,
+                  "value": {
+                    "x": 1.15,
+                    "y": 0.85
+                  }
+                },
+                {
+                  "id": "cs2",
+                  "offset": 0.55,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "co0",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "co1",
+                  "offset": 0.35,
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 9.5
+        },
+        "style": {
+          "fill": "#f5b73b",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

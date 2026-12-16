@@ -13,6 +13,7 @@ import { ProjectMenu } from "../project/ProjectMenu";
 import { PATH_EDIT_TOOL, SELECT_TOOL } from "@/store/ui-store";
 import { keepFocus } from "../ui/focus";
 import { menuItemClass, menuPopupClass, useMenuButton } from "../ui/menu";
+import { Logo } from "../ui/Logo";
 import { ShapeToolButton } from "./ShapeToolButton";
 import { Icon, toolButton } from "./toolbar-parts";
 
@@ -39,7 +40,11 @@ export function Toolbar() {
     // is narrow (under 60rem). Export, the tools and undo/redo never shrink;
     // the project name gives way first.
     <div className="@container flex h-full min-w-0 items-center gap-4 px-3 @max-[60rem]:gap-2">
-      <span className="shrink-0 font-semibold tracking-tight">{APP_NAME}</span>
+      <span className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+        {/* Plays once on load; still under reduced motion. */}
+        <Logo size={24} animate />
+        {APP_NAME}
+      </span>
       <ProjectMenu />
 
       <div role="toolbar" aria-label="Tools" className="flex shrink-0 items-center gap-0.5">
