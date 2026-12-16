@@ -38,6 +38,7 @@ the ellipse) still work, and switch the button too. Drag on the artboard to draw
   (Ctrl/⌘+0) zooms to fit and re-centers the artboard; the zoom buttons (Ctrl/⌘ + and −) step through fixed levels
   and keep the middle of the view where it was. **Zoom to selection** (Shift+2, or the button beside Fit) fills the
   view with the selected layers.
+  In a narrow window the zoom buttons fold into one menu, which shows the zoom (for example **54% ▾**).
   The view isn't part of the project: it isn't saved and isn't undone.
 
 ## Arranging the panels
