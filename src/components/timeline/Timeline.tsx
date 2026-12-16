@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { animatableProps, effectiveLength } from "@/core/animation/sample";
 import type { SceneNode } from "@/core/model/types";
 import { shapes } from "@/core/shapes";
@@ -9,47 +15,92 @@ import { useDocument, useEditorStores, usePlayback, useUi } from "@/store/react"
 import { formatSeconds } from "./labels";
 import { tickStep, timeAtPointer, timeToPercent } from "./lane";
 import { LABEL_COLUMN, Playhead } from "./Playhead";
+import { Overview } from "./Overview";
 import { PresetMenu } from "./PresetMenu";
+import { keepFocus } from "../ui/focus";
 import { PanelToggle } from "../ui/PanelResizer";
 import { TrackRow } from "./TrackRow";
 import { Transport } from "./Transport";
 
 /**
- * The timeline: transport and presets, a ruler to scrub, and a row per
- * property the selected layer can animate, with its keyframes.
+ * The timeline: transport and presets, a ruler to scrub, and either a row per
+ * property the selected layer can animate, with its keyframes, or (with no
+ * single layer selected, or "All layers") an overview of every animated layer.
  */
 export function Timeline() {
+  const stores = useEditorStores();
   const selection = useUi((s) => s.selection);
   const nodes = useDocument((s) => s.doc.nodes);
   const doc = useDocument((s) => s.doc);
   const override = usePlayback((s) => s.lengthOverride);
   const length = effectiveLength(doc, override);
-  const node: SceneNode | null = selection.length === 1 ? (nodes[selection[0]] ?? null) : null;
+  const selected: SceneNode | null = selection.length === 1 ? (nodes[selection[0]] ?? null) : null;
+  const overview = useUi((s) => s.timelineOverview);
+  const node = overview ? null : selected;
   const collapsed = useUi((s) => s.panels.timeline.collapsed);
+  const body = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  /** Set by a keyboard switch between views: where focus goes once the new view is shown. */
+  const focusNext = useRef<"back" | "row" | null>(null);
   useKeepPlayheadInside(length);
+
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === "back") back.current?.focus();
+    // The selected layer's row, or the group summing it up; if it has none
+    // (not animated), the playhead, so focus never drops to the page.
+    if (target === "row") {
+      const box = body.current;
+      const row = box?.querySelector<HTMLElement>("[aria-current]");
+      (row ?? box?.querySelector<HTMLElement>('[role="slider"]'))?.focus();
+    }
+  }, [node]);
+  const onOpen = useCallback((keyboard: boolean) => {
+    focusNext.current = keyboard ? "back" : null;
+  }, []);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-3 py-1">
         <h2 className="text-title font-semibold">Timeline</h2>
         <Transport />
-        <PresetMenu node={node} />
+        <PresetMenu node={selected} />
+        {node && (
+          <button
+            ref={back}
+            type="button"
+            className="shrink-0 rounded px-1.5 py-0.5 text-muted hover:bg-background hover:text-foreground focus:outline-2 focus:outline-accent"
+            onMouseDown={keepFocus}
+            onClick={(e) => {
+              focusNext.current = e.detail === 0 ? "row" : null;
+              stores.ui.getState().setTimelineOverview(true);
+            }}
+          >
+            <span aria-hidden>← </span>All layers
+          </button>
+        )}
         <span className="min-w-0 flex-1 truncate text-muted">
           {node
             ? node.name
             : selection.length > 1
               ? "Select one layer to edit its animation."
-              : "Select a layer to animate it."}
+              : selected
+                ? "All layers"
+                : "Select a layer to animate it."}
         </span>
         <PanelToggle panel="timeline" name="timeline" side="bottom" />
       </div>
       {!collapsed && (
-        <div className="min-h-0 flex-1 overflow-y-auto pr-6 pb-2 pl-3">
+        <div ref={body} className="min-h-0 flex-1 overflow-y-auto pr-6 pb-2 pl-3">
           <Ruler length={length} />
-          {node &&
+          {node ? (
             animatableProps(node, shapes).map((prop) => (
               <TrackRow key={`${node.id}-${prop}`} node={node} prop={prop} length={length} />
-            ))}
+            ))
+          ) : (
+            <Overview length={length} onOpen={onOpen} />
+          )}
         </div>
       )}
     </div>

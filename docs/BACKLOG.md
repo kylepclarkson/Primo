@@ -245,7 +245,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Problem.** Coordinating several shapes means clicking each one to see its timing. "Each item pops in 100 ms after the last" is the most common intermediate effect, and today it means typing delays one at a time.
 
-**Current.** The timeline shows the tracks of the single selected node (`src/components/timeline/Timeline.tsx:28`).
+**Current.** The overview is done (#44): with no single layer selected, or after **All layers**, the timeline lists every animated layer with its span and keyframes (`src/components/timeline/Overview.tsx`). Its bars can't be dragged yet, and there is no stagger.
 
 **Proposed.**
 

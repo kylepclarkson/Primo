@@ -5,6 +5,8 @@ import { timeToPercent } from "./lane";
 
 /** Width of the label column, shared by the ruler and every track row. */
 export const LABEL_COLUMN = "w-36 shrink-0";
+/** Where the lanes start, for something laid over all of them: the label column's width. */
+export const LANE_INSET = "left-36";
 
 /**
  * The playhead line within one lane. Rows stack, so the lines read as one. The

@@ -40,3 +40,6 @@ otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can
   `panels/toolbar-parts.ts`), so search `src/components` for the old class in every file type, not just `.tsx`.
   Interface colours come only from the palette in `globals.css`: `palette.test.ts` rejects `text-white` and stock
   Tailwind colours in components.
+- **Moving focus after a view switch.** When a keyboard action swaps one view for another (the timeline's tracks and
+  its overview), the control that had focus unmounts. Focus the matching element in the new view, and fall back to
+  something always there when it may not render (a layer with no row), or focus drops to the page. Test both cases.
