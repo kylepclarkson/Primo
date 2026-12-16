@@ -39,7 +39,8 @@ export function ShapeToolButton({
         aria-pressed={pressed}
         aria-label={current.label}
         title={current.label + hint(current)}
-        onClick={() => onPick(current.id)}
+        // It's inside the menu's container, so the menu wouldn't close by itself.
+        onClick={(e) => (open ? choose(e, () => onPick(current.id)) : onPick(current.id))}
       >
         <Icon d={current.icon} />
       </button>

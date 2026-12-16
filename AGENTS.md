@@ -24,3 +24,9 @@ After fixing review findings, record any lesson likely to recur: in CONTRIBUTING
 otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can catch it.
 
 ### Agent pitfalls
+
+- **Menus: mouse and keyboard focus.** A menu opened with the mouse doesn't take focus (buttons use `keepFocus`), so the
+  editor's window shortcuts (arrows nudge, Home, Space) still fire while it's open: send the arrows into the open menu.
+  Decide "keyboard use" on each open and each close (`e.detail === 0` is a click from Enter or Space), so a mouse close
+  never moves focus. A control inside the `useDismiss` container isn't "outside", so it must close the menu itself. In
+  tests, `fireEvent.click` defaults to `detail: 0` (a keyboard click): pass `{ detail: 1 }` for a mouse click.

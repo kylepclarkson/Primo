@@ -61,7 +61,8 @@ const ITEMS = '[role^="menuitem"]:not(:disabled)';
  *
  * Spread `triggerProps` on the button and `menuProps` on the popup (with
  * `role="menu"`), put both in `container`, and run each item's action
- * through `choose`.
+ * through `choose`. Any other control in `container` isn't "outside" it, so
+ * it should close the menu itself (`choose` does).
  */
 export function useMenuButton() {
   const [open, setOpen] = useState(false);
@@ -91,6 +92,25 @@ export function useMenuButton() {
     }
   }, [open]);
 
+  // Opened with the mouse, focus stays where it was, so the editor would get
+  // the arrows (and nudge the selection). While the menu is open they move
+  // into it instead.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      // Inside the menu, its own handler moves between the items.
+      if (menu.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      viaKeys.current = true;
+      const all = items();
+      (e.key === "ArrowUp" || e.key === "End" ? all[all.length - 1] : all[0])?.focus();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [open]);
+
   const show = (fromKeys: boolean) => {
     viaKeys.current = fromKeys;
     setOpen(true);
@@ -106,7 +126,12 @@ export function useMenuButton() {
       "aria-expanded": open,
       onMouseDown: keepFocus,
       // A click from Enter or Space has no pointer press (`detail` 0).
-      onClick: (e: ReactMouseEvent) => (open ? close() : show(e.detail === 0)),
+      onClick: (e: ReactMouseEvent) => {
+        if (!open) return show(e.detail === 0);
+        // Closed with the mouse, focus stays put, even if the keyboard opened it.
+        viaKeys.current = e.detail === 0;
+        close();
+      },
       onKeyDown: (e: ReactKeyboardEvent) => {
         if (e.key === "ArrowDown" && !open) {
           e.preventDefault();

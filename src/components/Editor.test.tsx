@@ -101,6 +101,44 @@ describe("Toolbar", () => {
     expect(ellipse.getAttribute("title")).toBe("Ellipse (O)");
   });
 
+  // A pointer click has `detail` 1; fireEvent.click's default (0) is a click from Enter or Space.
+  const mouse = { detail: 1 };
+
+  it("clicking the Shape button with its menu open closes the menu", () => {
+    const { stores } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "More shapes" }), mouse);
+    fireEvent.click(screen.getByRole("button", { name: "Rectangle" }), mouse);
+    expect(stores.ui.getState().tool).toBe("rect");
+    expect(screen.queryByRole("menu", { name: "Shapes" })).toBeNull();
+  });
+
+  it("closing the Shape menu with the mouse leaves focus alone, even if the keyboard opened it", () => {
+    setup();
+    const more = screen.getByRole("button", { name: "More shapes" });
+    more.focus();
+    fireEvent.keyDown(more, { key: "ArrowDown" });
+    expect(screen.getByRole("menu", { name: "Shapes" })).toBeDefined();
+    fireEvent.click(more, mouse);
+    expect(screen.queryByRole("menu", { name: "Shapes" })).toBeNull();
+    expect(document.activeElement).not.toBe(more);
+  });
+
+  it("with the Shape menu opened by the mouse, the arrows move into it, not the selection", () => {
+    const { stores, doc } = setup(withShape(emptyDoc(), "a"));
+    act(() => stores.ui.getState().select(["a"]));
+    const before = doc().nodes.a;
+    fireEvent.click(screen.getByRole("button", { name: "More shapes" }), mouse);
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    const items = within(screen.getByRole("menu", { name: "Shapes" })).getAllByRole(
+      "menuitemradio",
+    );
+    expect(document.activeElement).toBe(items[0]);
+    expect(doc().nodes.a).toBe(before);
+    // Now it's keyboard use: Esc gives focus back to ▾.
+    fireEvent.keyDown(items[0], { key: "Escape" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More shapes" }));
+  });
+
   it("the Shape menu from the keyboard: ↓ opens on the current shape, arrows move, Esc returns", () => {
     const { stores } = setup();
     const more = screen.getByRole("button", { name: "More shapes" });
@@ -998,6 +1036,24 @@ describe("keyboard shortcuts", () => {
     const before = stores.ui.getState().frame?.request ?? 0;
     choose("Zoom to selection");
     expect(stores.ui.getState().frame?.request).toBe(before + 1);
+  });
+
+  it("the zoom menu, opened by the mouse, takes the arrows rather than nudging the selection", () => {
+    const { stores, doc } = setup(withShape(emptyDoc(), "a"));
+    act(() => stores.ui.getState().select(["a"]));
+    const before = doc().nodes.a;
+    const zoomButton = screen.getByRole("button", { name: /^Zoom, / });
+    fireEvent.click(zoomButton, { detail: 1 });
+    fireEvent.keyDown(document.body, { key: "End" });
+    const items = within(screen.getByRole("menu", { name: "Zoom" })).getAllByRole("menuitem");
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    // Keys now go to the focused item, and the menu's own handler moves on.
+    fireEvent.keyDown(items[items.length - 1], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[0]);
+    expect(doc().nodes.a).toBe(before);
+    fireEvent.click(zoomButton, { detail: 1 });
+    expect(screen.queryByRole("menu", { name: "Zoom" })).toBeNull();
+    expect(document.activeElement).not.toBe(zoomButton);
   });
 
   it("copy and paste: the keys wait for the clipboard event, and work without one", () => {
