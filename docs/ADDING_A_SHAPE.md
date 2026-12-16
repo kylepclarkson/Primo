@@ -173,7 +173,7 @@ With `pnpm dev` running:
 1. Draw an arrow, with and without Shift. Drag it from right to left and bottom to top too.
 2. Resize, rotate and group it. Change **Head** in the Inspector, then undo.
 3. Give it the **Draw on** preset and play it. Export it and open the files in a page (see the Export dialog's how-to).
-4. Export the project file, start a new project and import the file again: the arrow comes back unchanged.
+4. Use **Download project file**, start a new project, then **Open project file…**: the arrow comes back unchanged.
 
 If your shape should appear in the cross-browser examples, add it to the `draw-every-shape` fixture in
 `src/core/export/fixtures.ts`, run `pnpm test -u` and `pnpm export:fixtures`, and review the changes to

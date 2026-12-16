@@ -163,7 +163,7 @@ export function ProjectsDialog({
           </button>
         </div>
         <p className="text-muted">
-          Projects are saved in this browser only. Export a project to keep a copy elsewhere.
+          Projects are saved in this browser only. Download a project file to keep a copy elsewhere.
         </p>
 
         {problem && (

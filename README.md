@@ -268,7 +268,7 @@ copies without their gradient.
   left in place.
 - **If a saved project can't be read** (for example, it was saved by a newer version), it is left as it is: opening
   it says why and offers its data as a download.
-- **If storage is full or disabled,** Primo shows a warning and keeps working; export the project to keep a copy.
+- **If storage is full or disabled,** Primo shows a warning and keeps working; download the project file (_Project → Download project file_) to keep a copy.
   Without any storage, projects are kept only until the page closes.
 
 ## Scripts
