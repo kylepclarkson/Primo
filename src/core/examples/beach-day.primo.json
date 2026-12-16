@@ -1,0 +1,3503 @@
+{
+  "format": "primo-project",
+  "version": 5,
+  "document": {
+    "version": 1,
+    "projectId": "beachday",
+    "name": "Beach day",
+    "artboard": {
+      "width": 800,
+      "height": 520,
+      "background": null
+    },
+    "grid": {
+      "size": 10,
+      "snap": true
+    },
+    "root": [
+      "n0",
+      "n2",
+      "n4",
+      "n5",
+      "n6",
+      "n7",
+      "n8",
+      "n9",
+      "n10",
+      "n11",
+      "n12",
+      "n15",
+      "n16",
+      "n19",
+      "n24",
+      "n25",
+      "n26",
+      "n27",
+      "n28",
+      "n34",
+      "n35",
+      "n36"
+    ],
+    "nodes": {
+      "n0": {
+        "kind": "group",
+        "id": "n0",
+        "name": "Sun",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 640,
+          "y": 86,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "offset": 0,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k1",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 0,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k2",
+                  "offset": 1,
+                  "value": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k3",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k4",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 1.05,
+                    "y": 1.05
+                  }
+                },
+                {
+                  "id": "k5",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n1"
+        ]
+      },
+      "n1": {
+        "kind": "shape",
+        "id": "n1",
+        "name": "Sun: disc",
+        "parent": "n0",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 46
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ffe8a3",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#ffc24d",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n2": {
+        "kind": "group",
+        "id": "n2",
+        "name": "Gull path",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 16000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "linear"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k6",
+                  "offset": 0,
+                  "value": {
+                    "x": -60,
+                    "y": 70
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k7",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 380,
+                    "y": 46
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "linear"
+                  }
+                },
+                {
+                  "id": "k8",
+                  "offset": 1,
+                  "value": {
+                    "x": 860,
+                    "y": 70
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n3"
+        ]
+      },
+      "n3": {
+        "kind": "shape",
+        "id": "n3",
+        "name": "Gull",
+        "parent": "n2",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -1.1304,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 16000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k9",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k10",
+                  "offset": 0.04,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k11",
+                  "offset": 0.06,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k12",
+                  "offset": 0.08,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k13",
+                  "offset": 0.1,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k14",
+                  "offset": 0.12,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k15",
+                  "offset": 0.14,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k16",
+                  "offset": 0.16,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k17",
+                  "offset": 0.18,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k18",
+                  "offset": 0.2,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k19",
+                  "offset": 0.52,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k20",
+                  "offset": 0.54,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k21",
+                  "offset": 0.56,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k22",
+                  "offset": 0.58,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k23",
+                  "offset": 0.6,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k24",
+                  "offset": 0.62,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k25",
+                  "offset": 0.64,
+                  "value": {
+                    "x": 1,
+                    "y": -0.6
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k26",
+                  "offset": 0.66,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k27",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -22,
+                  "y": 1.1304347826086962,
+                  "in": {
+                    "x": -14.666666666666668,
+                    "y": -3.53623188405797
+                  },
+                  "out": {
+                    "x": -14.666666666666668,
+                    "y": -6.869565217391304
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": 0.13043478260869623,
+                  "in": {
+                    "x": -7.333333333333333,
+                    "y": -7.202898550724636
+                  },
+                  "out": {
+                    "x": 7.333333333333333,
+                    "y": -7.202898550724636
+                  }
+                },
+                {
+                  "x": 22,
+                  "y": 1.1304347826086962,
+                  "in": {
+                    "x": 14.666666666666668,
+                    "y": -6.869565217391304
+                  },
+                  "out": {
+                    "x": 14.666666666666668,
+                    "y": -3.53623188405797
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": 5.130434782608696,
+                  "in": {
+                    "x": 7.333333333333333,
+                    "y": -2.202898550724637
+                  },
+                  "out": {
+                    "x": -7.333333333333333,
+                    "y": -2.202898550724637
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#171717",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n4": {
+        "kind": "shape",
+        "id": "n4",
+        "name": "Sea",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 235,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 720,
+          "height": 170,
+          "rx": 40
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#61aeef",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#005aa6",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n5": {
+        "kind": "shape",
+        "id": "n5",
+        "name": "Sparkle 1",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 170,
+          "y": 196,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 5200,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k28",
+                  "offset": 0,
+                  "value": {
+                    "x": -14,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k29",
+                  "offset": 1,
+                  "value": {
+                    "x": 14,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k30",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k31",
+                  "offset": 0.3,
+                  "value": 1
+                },
+                {
+                  "id": "k32",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k33",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 5,
+          "rx": 2.5
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n6": {
+        "kind": "shape",
+        "id": "n6",
+        "name": "Sparkle 2",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 520,
+          "y": 184,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 5200,
+            "delay": -2600,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k34",
+                  "offset": 0,
+                  "value": {
+                    "x": -14,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k35",
+                  "offset": 1,
+                  "value": {
+                    "x": 14,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k36",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k37",
+                  "offset": 0.3,
+                  "value": 1
+                },
+                {
+                  "id": "k38",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k39",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 5,
+          "rx": 2.5
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n7": {
+        "kind": "shape",
+        "id": "n7",
+        "name": "Sparkle 3",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 360,
+          "y": 236,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 5200,
+            "delay": -5200,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k40",
+                  "offset": 0,
+                  "value": {
+                    "x": -14,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k41",
+                  "offset": 1,
+                  "value": {
+                    "x": 14,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k42",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k43",
+                  "offset": 0.3,
+                  "value": 1
+                },
+                {
+                  "id": "k44",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k45",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 5,
+          "rx": 2.5
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n8": {
+        "kind": "shape",
+        "id": "n8",
+        "name": "Sparkle 4",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 640,
+          "y": 250,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 5200,
+            "delay": -1300,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k46",
+                  "offset": 0,
+                  "value": {
+                    "x": -14,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k47",
+                  "offset": 1,
+                  "value": {
+                    "x": 14,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k48",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k49",
+                  "offset": 0.3,
+                  "value": 1
+                },
+                {
+                  "id": "k50",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k51",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 5,
+          "rx": 2.5
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n9": {
+        "kind": "shape",
+        "id": "n9",
+        "name": "Sparkle 5",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 250,
+          "y": 262,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 5200,
+            "delay": -3900,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k52",
+                  "offset": 0,
+                  "value": {
+                    "x": -14,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "k53",
+                  "offset": 1,
+                  "value": {
+                    "x": 14,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k54",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k55",
+                  "offset": 0.3,
+                  "value": 1
+                },
+                {
+                  "id": "k56",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k57",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 40,
+          "height": 5,
+          "rx": 2.5
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.6
+        }
+      },
+      "n10": {
+        "kind": "shape",
+        "id": "n10",
+        "name": "Sand",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 380,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 720,
+          "height": 200,
+          "rx": 40
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ffe9c4",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#f3c98a",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n11": {
+        "kind": "shape",
+        "id": "n11",
+        "name": "Wave A: wet sand",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 315.5,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k58",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k59",
+                  "offset": 0.3,
+                  "value": 0
+                },
+                {
+                  "id": "k60",
+                  "offset": 0.46,
+                  "value": 1
+                },
+                {
+                  "id": "k61",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -320.00000000000006,
+                  "y": -33.5,
+                  "in": {
+                    "x": -324.00000000000006,
+                    "y": -14.166666666666686
+                  }
+                },
+                {
+                  "x": 319.99999999999994,
+                  "y": -33.5,
+                  "out": {
+                    "x": 323.99999999999994,
+                    "y": -14.166666666666686
+                  }
+                },
+                {
+                  "x": 297.14285714285705,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 316.38095238095235,
+                    "y": 1.3000000000000114
+                  },
+                  "out": {
+                    "x": 266.6666666666666,
+                    "y": 36.5
+                  }
+                },
+                {
+                  "x": 205.7142857142856,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 236.1904761904761,
+                    "y": 36.5
+                  },
+                  "out": {
+                    "x": 175.23809523809513,
+                    "y": 26.833333333333314
+                  }
+                },
+                {
+                  "x": 114.28571428571416,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 144.76190476190465,
+                    "y": 26.833333333333314
+                  },
+                  "out": {
+                    "x": 83.80952380952368,
+                    "y": 40.366666666666674
+                  }
+                },
+                {
+                  "x": 22.85714285714272,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 53.3333333333332,
+                    "y": 40.366666666666674
+                  },
+                  "out": {
+                    "x": -7.6190476190477625,
+                    "y": 32.633333333333326
+                  }
+                },
+                {
+                  "x": -68.57142857142873,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -38.095238095238244,
+                    "y": 32.633333333333326
+                  },
+                  "out": {
+                    "x": -99.04761904761921,
+                    "y": 28.76666666666665
+                  }
+                },
+                {
+                  "x": -160.00000000000017,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -129.5238095238097,
+                    "y": 28.76666666666665
+                  },
+                  "out": {
+                    "x": -190.47619047619065,
+                    "y": 38.43333333333334
+                  }
+                },
+                {
+                  "x": -251.42857142857162,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -220.95238095238113,
+                    "y": 38.43333333333334
+                  },
+                  "out": {
+                    "x": -266.6666666666668,
+                    "y": 30.69999999999999
+                  }
+                },
+                {
+                  "x": -297.1428571428572,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -281.904761904762,
+                    "y": 30.69999999999999
+                  },
+                  "out": {
+                    "x": -316.3809523809524,
+                    "y": 1.3000000000000114
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#e9b56e",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.55
+        }
+      },
+      "n12": {
+        "kind": "group",
+        "id": "n12",
+        "name": "Wave A",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 282,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k62",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k63",
+                  "offset": 0.46,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k64",
+                  "offset": 0.86,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  }
+                },
+                {
+                  "id": "k65",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k66",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k67",
+                  "offset": 0.08,
+                  "value": 1
+                },
+                {
+                  "id": "k68",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k69",
+                  "offset": 0.86,
+                  "value": 0
+                },
+                {
+                  "id": "k70",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n13",
+          "n14"
+        ]
+      },
+      "n13": {
+        "kind": "shape",
+        "id": "n13",
+        "name": "Wave A: foam",
+        "parent": "n12",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 33.5,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -320.00000000000006,
+                  "y": -33.5,
+                  "in": {
+                    "x": -324.00000000000006,
+                    "y": -14.166666666666686
+                  }
+                },
+                {
+                  "x": 319.99999999999994,
+                  "y": -33.5,
+                  "out": {
+                    "x": 323.99999999999994,
+                    "y": -14.166666666666686
+                  }
+                },
+                {
+                  "x": 297.14285714285705,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 316.38095238095235,
+                    "y": 1.3000000000000114
+                  },
+                  "out": {
+                    "x": 266.6666666666666,
+                    "y": 36.5
+                  }
+                },
+                {
+                  "x": 205.7142857142856,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 236.1904761904761,
+                    "y": 36.5
+                  },
+                  "out": {
+                    "x": 175.23809523809513,
+                    "y": 26.833333333333314
+                  }
+                },
+                {
+                  "x": 114.28571428571416,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 144.76190476190465,
+                    "y": 26.833333333333314
+                  },
+                  "out": {
+                    "x": 83.80952380952368,
+                    "y": 40.366666666666674
+                  }
+                },
+                {
+                  "x": 22.85714285714272,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": 53.3333333333332,
+                    "y": 40.366666666666674
+                  },
+                  "out": {
+                    "x": -7.6190476190477625,
+                    "y": 32.633333333333326
+                  }
+                },
+                {
+                  "x": -68.57142857142873,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -38.095238095238244,
+                    "y": 32.633333333333326
+                  },
+                  "out": {
+                    "x": -99.04761904761921,
+                    "y": 28.76666666666665
+                  }
+                },
+                {
+                  "x": -160.00000000000017,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -129.5238095238097,
+                    "y": 28.76666666666665
+                  },
+                  "out": {
+                    "x": -190.47619047619065,
+                    "y": 38.43333333333334
+                  }
+                },
+                {
+                  "x": -251.42857142857162,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -220.95238095238113,
+                    "y": 38.43333333333334
+                  },
+                  "out": {
+                    "x": -266.6666666666668,
+                    "y": 30.69999999999999
+                  }
+                },
+                {
+                  "x": -297.1428571428572,
+                  "y": 12.899999999999977,
+                  "in": {
+                    "x": -281.904761904762,
+                    "y": 30.69999999999999
+                  },
+                  "out": {
+                    "x": -316.3809523809524,
+                    "y": 1.3000000000000114
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.85
+        }
+      },
+      "n14": {
+        "kind": "shape",
+        "id": "n14",
+        "name": "Wave A: water",
+        "parent": "n12",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 28.5,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -312,
+                  "y": -28.5,
+                  "in": {
+                    "x": -316,
+                    "y": -12.5
+                  }
+                },
+                {
+                  "x": 312,
+                  "y": -28.5,
+                  "out": {
+                    "x": 316,
+                    "y": -12.5
+                  }
+                },
+                {
+                  "x": 289.71428571428567,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": 308.57142857142856,
+                    "y": 0.30000000000001137
+                  },
+                  "out": {
+                    "x": 260,
+                    "y": 31.5
+                  }
+                },
+                {
+                  "x": 200.57142857142856,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": 230.28571428571422,
+                    "y": 31.5
+                  },
+                  "out": {
+                    "x": 170.8571428571429,
+                    "y": 23.5
+                  }
+                },
+                {
+                  "x": 111.42857142857144,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": 141.1428571428571,
+                    "y": 23.5
+                  },
+                  "out": {
+                    "x": 81.71428571428572,
+                    "y": 34.69999999999999
+                  }
+                },
+                {
+                  "x": 22.285714285714334,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": 52.00000000000006,
+                    "y": 34.69999999999999
+                  },
+                  "out": {
+                    "x": -7.428571428571388,
+                    "y": 28.30000000000001
+                  }
+                },
+                {
+                  "x": -66.85714285714278,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": -37.14285714285705,
+                    "y": 28.30000000000001
+                  },
+                  "out": {
+                    "x": -96.5714285714285,
+                    "y": 25.099999999999966
+                  }
+                },
+                {
+                  "x": -155.99999999999991,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": -126.28571428571422,
+                    "y": 25.099999999999966
+                  },
+                  "out": {
+                    "x": -185.71428571428564,
+                    "y": 33.099999999999966
+                  }
+                },
+                {
+                  "x": -245.14285714285705,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": -215.42857142857136,
+                    "y": 33.099999999999966
+                  },
+                  "out": {
+                    "x": -259.99999999999994,
+                    "y": 26.69999999999999
+                  }
+                },
+                {
+                  "x": -289.7142857142857,
+                  "y": 9.899999999999977,
+                  "in": {
+                    "x": -274.85714285714283,
+                    "y": 26.69999999999999
+                  },
+                  "out": {
+                    "x": -308.57142857142856,
+                    "y": 0.30000000000001137
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#a6d8fa",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n15": {
+        "kind": "shape",
+        "id": "n15",
+        "name": "Wave B: wet sand",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 307.95,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": -4000,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k71",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k72",
+                  "offset": 0.3,
+                  "value": 0
+                },
+                {
+                  "id": "k73",
+                  "offset": 0.46,
+                  "value": 1
+                },
+                {
+                  "id": "k74",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -300.0000000000001,
+                  "y": -25.94999999999999,
+                  "in": {
+                    "x": -304.0000000000001,
+                    "y": -11.283333333333303
+                  }
+                },
+                {
+                  "x": 299.9999999999999,
+                  "y": -25.94999999999999,
+                  "out": {
+                    "x": 303.9999999999999,
+                    "y": -11.283333333333303
+                  }
+                },
+                {
+                  "x": 278.57142857142844,
+                  "y": 9.25,
+                  "in": {
+                    "x": 296.8571428571428,
+                    "y": 0.44999999999998863
+                  },
+                  "out": {
+                    "x": 249.9999999999999,
+                    "y": 24.183333333333337
+                  }
+                },
+                {
+                  "x": 192.85714285714278,
+                  "y": 9.25,
+                  "in": {
+                    "x": 221.42857142857133,
+                    "y": 24.183333333333337
+                  },
+                  "out": {
+                    "x": 164.28571428571422,
+                    "y": 31.51666666666671
+                  }
+                },
+                {
+                  "x": 107.14285714285705,
+                  "y": 9.25,
+                  "in": {
+                    "x": 135.71428571428567,
+                    "y": 31.51666666666671
+                  },
+                  "out": {
+                    "x": 78.5714285714285,
+                    "y": 27.116666666666674
+                  }
+                },
+                {
+                  "x": 21.42857142857133,
+                  "y": 9.25,
+                  "in": {
+                    "x": 49.99999999999994,
+                    "y": 27.116666666666674
+                  },
+                  "out": {
+                    "x": -7.142857142857281,
+                    "y": 21.25
+                  }
+                },
+                {
+                  "x": -64.28571428571439,
+                  "y": 9.25,
+                  "in": {
+                    "x": -35.714285714285836,
+                    "y": 21.25
+                  },
+                  "out": {
+                    "x": -92.85714285714295,
+                    "y": 30.05000000000001
+                  }
+                },
+                {
+                  "x": -150.0000000000001,
+                  "y": 9.25,
+                  "in": {
+                    "x": -121.4285714285715,
+                    "y": 30.05000000000001
+                  },
+                  "out": {
+                    "x": -178.5714285714287,
+                    "y": 25.650000000000034
+                  }
+                },
+                {
+                  "x": -235.71428571428584,
+                  "y": 9.25,
+                  "in": {
+                    "x": -207.14285714285725,
+                    "y": 25.650000000000034
+                  },
+                  "out": {
+                    "x": -250.0000000000001,
+                    "y": 24.183333333333337
+                  }
+                },
+                {
+                  "x": -278.57142857142867,
+                  "y": 9.25,
+                  "in": {
+                    "x": -264.2857142857144,
+                    "y": 24.183333333333337
+                  },
+                  "out": {
+                    "x": -296.857142857143,
+                    "y": 0.44999999999998863
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#e9b56e",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.55
+        }
+      },
+      "n16": {
+        "kind": "group",
+        "id": "n16",
+        "name": "Wave B",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 400,
+          "y": 282,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": -4000,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k75",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-out"
+                  }
+                },
+                {
+                  "id": "k76",
+                  "offset": 0.46,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  },
+                  "easing": {
+                    "kind": "named",
+                    "name": "ease-in-out"
+                  }
+                },
+                {
+                  "id": "k77",
+                  "offset": 0.86,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  }
+                },
+                {
+                  "id": "k78",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 0.04
+                  }
+                }
+              ]
+            },
+            {
+              "prop": "opacity",
+              "keyframes": [
+                {
+                  "id": "k79",
+                  "offset": 0,
+                  "value": 0
+                },
+                {
+                  "id": "k80",
+                  "offset": 0.08,
+                  "value": 1
+                },
+                {
+                  "id": "k81",
+                  "offset": 0.7,
+                  "value": 1
+                },
+                {
+                  "id": "k82",
+                  "offset": 0.86,
+                  "value": 0
+                },
+                {
+                  "id": "k83",
+                  "offset": 1,
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n17",
+          "n18"
+        ]
+      },
+      "n17": {
+        "kind": "shape",
+        "id": "n17",
+        "name": "Wave B: foam",
+        "parent": "n16",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 25.95,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -300.0000000000001,
+                  "y": -25.94999999999999,
+                  "in": {
+                    "x": -304.0000000000001,
+                    "y": -11.283333333333303
+                  }
+                },
+                {
+                  "x": 299.9999999999999,
+                  "y": -25.94999999999999,
+                  "out": {
+                    "x": 303.9999999999999,
+                    "y": -11.283333333333303
+                  }
+                },
+                {
+                  "x": 278.57142857142844,
+                  "y": 9.25,
+                  "in": {
+                    "x": 296.8571428571428,
+                    "y": 0.44999999999998863
+                  },
+                  "out": {
+                    "x": 249.9999999999999,
+                    "y": 24.183333333333337
+                  }
+                },
+                {
+                  "x": 192.85714285714278,
+                  "y": 9.25,
+                  "in": {
+                    "x": 221.42857142857133,
+                    "y": 24.183333333333337
+                  },
+                  "out": {
+                    "x": 164.28571428571422,
+                    "y": 31.51666666666671
+                  }
+                },
+                {
+                  "x": 107.14285714285705,
+                  "y": 9.25,
+                  "in": {
+                    "x": 135.71428571428567,
+                    "y": 31.51666666666671
+                  },
+                  "out": {
+                    "x": 78.5714285714285,
+                    "y": 27.116666666666674
+                  }
+                },
+                {
+                  "x": 21.42857142857133,
+                  "y": 9.25,
+                  "in": {
+                    "x": 49.99999999999994,
+                    "y": 27.116666666666674
+                  },
+                  "out": {
+                    "x": -7.142857142857281,
+                    "y": 21.25
+                  }
+                },
+                {
+                  "x": -64.28571428571439,
+                  "y": 9.25,
+                  "in": {
+                    "x": -35.714285714285836,
+                    "y": 21.25
+                  },
+                  "out": {
+                    "x": -92.85714285714295,
+                    "y": 30.05000000000001
+                  }
+                },
+                {
+                  "x": -150.0000000000001,
+                  "y": 9.25,
+                  "in": {
+                    "x": -121.4285714285715,
+                    "y": 30.05000000000001
+                  },
+                  "out": {
+                    "x": -178.5714285714287,
+                    "y": 25.650000000000034
+                  }
+                },
+                {
+                  "x": -235.71428571428584,
+                  "y": 9.25,
+                  "in": {
+                    "x": -207.14285714285725,
+                    "y": 25.650000000000034
+                  },
+                  "out": {
+                    "x": -250.0000000000001,
+                    "y": 24.183333333333337
+                  }
+                },
+                {
+                  "x": -278.57142857142867,
+                  "y": 9.25,
+                  "in": {
+                    "x": -264.2857142857144,
+                    "y": 24.183333333333337
+                  },
+                  "out": {
+                    "x": -296.857142857143,
+                    "y": 0.44999999999998863
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.85
+        }
+      },
+      "n18": {
+        "kind": "shape",
+        "id": "n18",
+        "name": "Wave B: water",
+        "parent": "n16",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 21.075,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -291.99999999999994,
+                  "y": -21.07499999999999,
+                  "in": {
+                    "x": -295.99999999999994,
+                    "y": -9.741666666666674
+                  }
+                },
+                {
+                  "x": 292.00000000000006,
+                  "y": -21.07499999999999,
+                  "out": {
+                    "x": 296.00000000000006,
+                    "y": -9.741666666666674
+                  }
+                },
+                {
+                  "x": 271.14285714285717,
+                  "y": 6.125,
+                  "in": {
+                    "x": 289.0476190476191,
+                    "y": -0.6750000000000114
+                  },
+                  "out": {
+                    "x": 243.33333333333331,
+                    "y": 20.39166666666671
+                  }
+                },
+                {
+                  "x": 187.71428571428572,
+                  "y": 6.125,
+                  "in": {
+                    "x": 215.52380952380946,
+                    "y": 20.39166666666671
+                  },
+                  "out": {
+                    "x": 159.90476190476198,
+                    "y": 26.058333333333337
+                  }
+                },
+                {
+                  "x": 104.28571428571428,
+                  "y": 6.125,
+                  "in": {
+                    "x": 132.09523809523813,
+                    "y": 26.058333333333337
+                  },
+                  "out": {
+                    "x": 76.47619047619048,
+                    "y": 22.65833333333336
+                  }
+                },
+                {
+                  "x": 20.857142857142833,
+                  "y": 6.125,
+                  "in": {
+                    "x": 48.66666666666663,
+                    "y": 22.65833333333336
+                  },
+                  "out": {
+                    "x": -6.952380952380963,
+                    "y": 18.125
+                  }
+                },
+                {
+                  "x": -62.57142857142861,
+                  "y": 6.125,
+                  "in": {
+                    "x": -34.761904761904816,
+                    "y": 18.125
+                  },
+                  "out": {
+                    "x": -90.38095238095241,
+                    "y": 24.92500000000001
+                  }
+                },
+                {
+                  "x": -146.00000000000006,
+                  "y": 6.125,
+                  "in": {
+                    "x": -118.19047619047626,
+                    "y": 24.92500000000001
+                  },
+                  "out": {
+                    "x": -173.80952380952388,
+                    "y": 21.525000000000034
+                  }
+                },
+                {
+                  "x": -229.4285714285715,
+                  "y": 6.125,
+                  "in": {
+                    "x": -201.61904761904768,
+                    "y": 21.525000000000034
+                  },
+                  "out": {
+                    "x": -243.33333333333334,
+                    "y": 20.39166666666671
+                  }
+                },
+                {
+                  "x": -271.1428571428571,
+                  "y": 6.125,
+                  "in": {
+                    "x": -257.2380952380952,
+                    "y": 20.39166666666671
+                  },
+                  "out": {
+                    "x": -289.047619047619,
+                    "y": -0.6750000000000114
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#a6d8fa",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n19": {
+        "kind": "group",
+        "id": "n19",
+        "name": "Umbrella (sway)",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 318,
+          "y": 196,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "rotate",
+              "keyframes": [
+                {
+                  "id": "k84",
+                  "offset": 0,
+                  "value": -1.5
+                },
+                {
+                  "id": "k85",
+                  "offset": 0.5,
+                  "value": 1.5
+                },
+                {
+                  "id": "k86",
+                  "offset": 1,
+                  "value": -1.5
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n20",
+          "n21",
+          "n22",
+          "n23"
+        ]
+      },
+      "n20": {
+        "kind": "shape",
+        "id": "n20",
+        "name": "Umbrella: pole",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 11,
+          "y": 136,
+          "rotation": 85.37584867157094,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 280.888255518628,
+          "height": 8,
+          "rx": 4
+        },
+        "style": {
+          "fill": "#171717",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n21": {
+        "kind": "shape",
+        "id": "n21",
+        "name": "Umbrella: canopy",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -37,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -130,
+                  "y": 51,
+                  "in": {
+                    "x": -115.33333333333333,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": -122,
+                    "y": -14.333333333333329
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": -51,
+                  "in": {
+                    "x": -78.66666666666666,
+                    "y": -48.33333333333333
+                  },
+                  "out": {
+                    "x": 78.66666666666666,
+                    "y": -48.33333333333333
+                  }
+                },
+                {
+                  "x": 130,
+                  "y": 51,
+                  "in": {
+                    "x": 122,
+                    "y": -14.333333333333329
+                  },
+                  "out": {
+                    "x": 115.33333333333333,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": 87,
+                  "y": 51,
+                  "in": {
+                    "x": 101,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": 72.33333333333333,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": 43,
+                  "y": 51,
+                  "in": {
+                    "x": 57.666666666666664,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": 29,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": 0,
+                  "y": 51,
+                  "in": {
+                    "x": 14.666666666666666,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": -14.666666666666666,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": -43,
+                  "y": 51,
+                  "in": {
+                    "x": -29,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": -57.666666666666664,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": -87,
+                  "y": 51,
+                  "in": {
+                    "x": -72.33333333333333,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": -101,
+                    "y": 41.66666666666667
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ff9aa0",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#e0525b",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n22": {
+        "kind": "shape",
+        "id": "n22",
+        "name": "Umbrella: stripe",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -21.5,
+          "y": -37,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -2.5,
+                  "y": -49,
+                  "out": {
+                    "x": -10.5,
+                    "y": -11.666666666666671
+                  }
+                },
+                {
+                  "x": -21.5,
+                  "y": 51,
+                  "in": {
+                    "x": -16.833333333333336,
+                    "y": 21.666666666666668
+                  },
+                  "out": {
+                    "x": -7.5,
+                    "y": 41.66666666666667
+                  }
+                },
+                {
+                  "x": 21.5,
+                  "y": 51,
+                  "in": {
+                    "x": 6.833333333333334,
+                    "y": 41.66666666666667
+                  },
+                  "out": {
+                    "x": 13.5,
+                    "y": 21.666666666666668
+                  }
+                },
+                {
+                  "x": 19.5,
+                  "y": -51,
+                  "in": {
+                    "x": 12.833333333333334,
+                    "y": -12.333333333333336
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.55
+        }
+      },
+      "n23": {
+        "kind": "shape",
+        "id": "n23",
+        "name": "Umbrella: tip",
+        "parent": "n19",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -92,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "circle",
+        "geometry": {
+          "r": 7
+        },
+        "style": {
+          "fill": "#171717",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n24": {
+        "kind": "shape",
+        "id": "n24",
+        "name": "Towel shadow",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 210,
+          "y": 452,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "ellipse",
+        "geometry": {
+          "rx": 130,
+          "ry": 16
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.1
+        }
+      },
+      "n25": {
+        "kind": "shape",
+        "id": "n25",
+        "name": "Towel",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 212,
+          "y": 427,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 240,
+          "height": 46,
+          "rx": 12
+        },
+        "style": {
+          "fill": "#f07178",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n26": {
+        "kind": "shape",
+        "id": "n26",
+        "name": "Towel stripe 1",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 139,
+          "y": 427,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 14,
+          "height": 46,
+          "rx": 0
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.5
+        }
+      },
+      "n27": {
+        "kind": "shape",
+        "id": "n27",
+        "name": "Towel stripe 2",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 285,
+          "y": 427,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 14,
+          "height": 46,
+          "rx": 0
+        },
+        "style": {
+          "fill": "#ffffff",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 0.5
+        }
+      },
+      "n28": {
+        "kind": "group",
+        "id": "n28",
+        "name": "Person (breathe)",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 200,
+          "y": 430,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k87",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k88",
+                  "offset": 0.25,
+                  "value": {
+                    "x": 1.01,
+                    "y": 1.025
+                  }
+                },
+                {
+                  "id": "k89",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k90",
+                  "offset": 0.75,
+                  "value": {
+                    "x": 1.01,
+                    "y": 1.025
+                  }
+                },
+                {
+                  "id": "k91",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n29",
+          "n30"
+        ]
+      },
+      "n29": {
+        "kind": "shape",
+        "id": "n29",
+        "name": "Person: body",
+        "parent": "n28",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": -100,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 120,
+          "height": 200,
+          "rx": 60
+        },
+        "style": {
+          "fill": {
+            "kind": "linear",
+            "angle": 90,
+            "spread": "pad",
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#ffda9b",
+                "opacity": 1
+              },
+              {
+                "offset": 1,
+                "color": "#cf8a16",
+                "opacity": 1
+              }
+            ]
+          },
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n30": {
+        "kind": "group",
+        "id": "n30",
+        "name": "Person: eyes blink",
+        "parent": "n28",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 18,
+          "y": -150,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "scale",
+              "keyframes": [
+                {
+                  "id": "k92",
+                  "offset": 0,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k93",
+                  "offset": 0.3,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k94",
+                  "offset": 0.315,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k95",
+                  "offset": 0.33,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k96",
+                  "offset": 0.78,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k97",
+                  "offset": 0.795,
+                  "value": {
+                    "x": 1,
+                    "y": 0.15
+                  }
+                },
+                {
+                  "id": "k98",
+                  "offset": 0.81,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                },
+                {
+                  "id": "k99",
+                  "offset": 1,
+                  "value": {
+                    "x": 1,
+                    "y": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n31"
+        ]
+      },
+      "n31": {
+        "kind": "group",
+        "id": "n31",
+        "name": "Person: eyes look",
+        "parent": "n30",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 8000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "none"
+          },
+          "tracks": [
+            {
+              "prop": "translate",
+              "keyframes": [
+                {
+                  "id": "k100",
+                  "offset": 0,
+                  "value": {
+                    "x": 8,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k101",
+                  "offset": 0.23,
+                  "value": {
+                    "x": 14,
+                    "y": 2
+                  }
+                },
+                {
+                  "id": "k102",
+                  "offset": 0.5,
+                  "value": {
+                    "x": 8,
+                    "y": -6
+                  }
+                },
+                {
+                  "id": "k103",
+                  "offset": 0.73,
+                  "value": {
+                    "x": 14,
+                    "y": 2
+                  }
+                },
+                {
+                  "id": "k104",
+                  "offset": 1,
+                  "value": {
+                    "x": 8,
+                    "y": -6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          "n32",
+          "n33"
+        ]
+      },
+      "n32": {
+        "kind": "shape",
+        "id": "n32",
+        "name": "Person: left eye",
+        "parent": "n31",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": -15.5,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 15,
+          "height": 28,
+          "rx": 7.5
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n33": {
+        "kind": "shape",
+        "id": "n33",
+        "name": "Person: right eye",
+        "parent": "n31",
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 15.5,
+          "y": 0,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 15,
+          "height": 28,
+          "rx": 7.5
+        },
+        "style": {
+          "fill": "#000000",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n34": {
+        "kind": "shape",
+        "id": "n34",
+        "name": "Bucket",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 580,
+          "y": 450,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": -20,
+                  "y": -22
+                },
+                {
+                  "x": 20,
+                  "y": -22
+                },
+                {
+                  "x": 14,
+                  "y": 18,
+                  "out": {
+                    "x": 13.333333333333371,
+                    "y": 20.666666666666686
+                  }
+                },
+                {
+                  "x": 9,
+                  "y": 22,
+                  "in": {
+                    "x": 11.666666666666629,
+                    "y": 22
+                  }
+                },
+                {
+                  "x": -9,
+                  "y": 22,
+                  "out": {
+                    "x": -11.666666666666629,
+                    "y": 22
+                  }
+                },
+                {
+                  "x": -14,
+                  "y": 18,
+                  "in": {
+                    "x": -13.333333333333371,
+                    "y": 20.666666666666686
+                  }
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#61aeef",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n35": {
+        "kind": "shape",
+        "id": "n35",
+        "name": "Bucket rim",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 580,
+          "y": 427,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "rect",
+        "geometry": {
+          "width": 48,
+          "height": 10,
+          "rx": 5
+        },
+        "style": {
+          "fill": "#005aa6",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      },
+      "n36": {
+        "kind": "shape",
+        "id": "n36",
+        "name": "Starfish",
+        "parent": null,
+        "visible": true,
+        "locked": false,
+        "transform": {
+          "x": 640,
+          "y": 463,
+          "rotation": 0,
+          "scaleX": 1,
+          "scaleY": 1
+        },
+        "animation": {
+          "timing": {
+            "duration": 1000,
+            "delay": 0,
+            "easing": {
+              "kind": "named",
+              "name": "ease-in-out"
+            },
+            "iterations": "infinite",
+            "direction": "normal",
+            "fillMode": "both"
+          },
+          "tracks": []
+        },
+        "shape": "path",
+        "geometry": {
+          "subpaths": [
+            {
+              "closed": true,
+              "nodes": [
+                {
+                  "x": 0,
+                  "y": -17
+                },
+                {
+                  "x": 6,
+                  "y": -5
+                },
+                {
+                  "x": 19,
+                  "y": -4
+                },
+                {
+                  "x": 9,
+                  "y": 4
+                },
+                {
+                  "x": 13,
+                  "y": 17
+                },
+                {
+                  "x": 0,
+                  "y": 10
+                },
+                {
+                  "x": -13,
+                  "y": 17
+                },
+                {
+                  "x": -9,
+                  "y": 4
+                },
+                {
+                  "x": -19,
+                  "y": -4
+                },
+                {
+                  "x": -6,
+                  "y": -5
+                }
+              ]
+            }
+          ],
+          "fillRule": "nonzero"
+        },
+        "style": {
+          "fill": "#f07178",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

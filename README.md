@@ -18,6 +18,13 @@ pnpm dev          # http://localhost:3000
 
 Primo runs entirely in your browser. Projects are autosaved in the browser (IndexedDB), and there is no backend.
 
+## Starting out
+
+An empty project shows a short welcome over the canvas, with four examples to start from (Volleyball set, Toller
+fetch, Beach day and Rainy day reading), each playing as its exported SVG. Clicking one opens it as a new project; the
+same examples are under _Project → New from example_. The welcome goes away once the project has a layer, or while a
+drawing tool is picked. The examples are project files in `src/core/examples/`, loaded only when shown.
+
 ## Drawing shapes
 
 The toolbar has **Select (V)**, **Hand (H)**, **Shape**, **Line (L)**, **Text (T)** and **Pen (P)**. The closed shapes
@@ -279,6 +286,13 @@ what gets exported can be unit-tested in Node.
 Automated tests cover the model, export and most of the UI, but drawing and animation also need checking by eye. Run
 through this list in Chrome, Firefox and Safari (or WebKit) before a release, and for any change to the canvas, the
 timeline or export. Start from a new project (_Project → New project_).
+
+**Starting out**
+
+- [ ] With site data cleared, the editor opens on the welcome, and the four example cards play. With the system's
+      reduce-motion setting on, the cards are still and play while hovered or focused.
+- [ ] Each example opens as a new project (from a card and from _Project → New from example_) and plays as its
+      card did when you press Space. The project you were on is still in _Projects…_.
 
 **Drawing and editing**
 

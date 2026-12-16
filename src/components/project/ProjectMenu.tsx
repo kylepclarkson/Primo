@@ -14,6 +14,7 @@ import { PROJECT_FILE_EXTENSION } from "@/core/brand";
 import { useDocument, useEditorStores, useUi } from "@/store/react";
 import { menuItemClass as menuItem, menuPopupClass, useDismiss } from "../ui/menu";
 import { downloadFile } from "./download";
+import { EXAMPLES, useOpenExample } from "./examples";
 import { ProjectsDialog } from "./ProjectsDialog";
 
 /** Things the menu needs from the browser. Tests pass their own. */
@@ -24,9 +25,10 @@ export interface ProjectMenuEnv {
 /**
  * The project's name, and a menu to start a new project, open the Projects
  * dialog, open a project file (keeping its project id, or as a copy with a
- * new one) and download this one as `<name>.primo.json`. New and Open start
- * another project in the library once the open one is saved; if it can't be
- * saved, it stays open and a notice says why.
+ * new one), download this one as `<name>.primo.json`, or start from an
+ * example. New, Open and the examples start another project in the library
+ * once the open one is saved; if it can't be saved, it stays open and a
+ * notice says why.
  */
 export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const { documents, ui, library } = useEditorStores();
@@ -37,6 +39,8 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const importAsCopy = useRef(false);
   const hintId = useId();
+  const examplesId = useId();
+  const openExample = useOpenExample();
 
   const download = env.download ?? downloadFile;
 
@@ -174,6 +178,26 @@ export function ProjectMenu({ env = {} }: { env?: ProjectMenuEnv }) {
               {PROJECT_FILE_EXTENSION}, to open in Primo later
             </span>
           </button>
+          <div role="separator" className="my-1 border-t border-border" />
+          <div role="group" aria-labelledby={examplesId}>
+            <div id={examplesId} className="px-3 py-1 text-xs text-muted">
+              New from example
+            </div>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                role="menuitem"
+                className={menuItem}
+                onClick={() => {
+                  setOpen(false);
+                  void openExample(example);
+                }}
+              >
+                {example.title}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <input
