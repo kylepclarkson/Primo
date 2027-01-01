@@ -20,7 +20,7 @@ The project rule applies to everything here: **everything must export, but only 
 | ---- | ------------------------------------------------------------------------------------------------------------------ | ---- | ------ |
 | 14   | [Keyboard shortcut sheet and help](#14-keyboard-shortcut-sheet-and-help)                                           | P2   | S      |
 | 15   | [Fix cut-off Inspector label and wrapped Layers button](#15-fix-cut-off-inspector-label-and-wrapped-layers-button) | Done | S      |
-| 16   | [Colour swatch shows black for `none` and `rgba()`](#16-colour-swatch-shows-black-for-none-and-rgba)               | P2   | S      |
+| 16   | [Colour swatch shows black for `none` and `rgba()`](#16-colour-swatch-shows-black-for-none-and-rgba)               | Done | S      |
 | 17   | [Say when coordinates are relative to a group](#17-say-when-coordinates-are-relative-to-a-group)                   | P2   | S      |
 | 18   | [Apply presets and timing to several layers at once](#18-apply-presets-and-timing-to-several-layers-at-once)       | P2   | S      |
 | 19   | [Flip horizontal and vertical](#19-flip-horizontal-and-vertical)                                                   | P2   | S      |
@@ -104,6 +104,8 @@ The project rule applies to everything here: **everything must export, but only 
 ### 16. Colour swatch shows black for `none` and `rgba()`
 
 **Label:** bug · **Priority:** P2, rank 16 · **Effort:** S (or as part of item 31)
+
+**Current.** Done: the swatch paints any colour the editor can resolve over a small checkerboard, so alpha shows, and crosses out `none` (`swatchValue`, `src/components/panels/fields.tsx`). The system picker still opens on the opaque hex, so picking from it drops the alpha.
 
 **Problem.** When the fill or stroke is `none`, or a colour with alpha, the swatch shows **black**, which is misleading.
 
@@ -434,7 +436,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Problem.** The native colour input has no alpha, no "none" and no document palette, and how it looks depends on the OS. Typing `none` or `rgba()` works but is hard to discover.
 
-**Current.** `ColorField` is a native swatch plus a text box (`src/components/panels/fields.tsx:228-288`).
+**Current.** `ColorField` is a native swatch plus a text box (`src/components/panels/fields.tsx:341-424`), with a preview behind the swatch for alpha and `none` (item 16).
 
 **Proposed.**
 

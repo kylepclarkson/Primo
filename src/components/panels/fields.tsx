@@ -11,6 +11,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { formatColor, parseColor } from "@/core/animation/color";
 import { isSafeStopColor, safeColor } from "@/core/export/format";
 import { round3 } from "@/core/geometry/num";
 import { useEditorStores } from "@/store/react";
@@ -313,12 +314,23 @@ const isValidColor = (value: string): boolean => {
   }
 };
 
-/** `#rgb` / `#rrggbb` to `#rrggbb`, or null for anything a color swatch can't show. */
-export function swatchValue(color: string): string | null {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
-  if (!m) return null;
-  const hex = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1];
-  return `#${hex.toLowerCase()}`;
+/**
+ * What a color swatch shows for `color`:
+ * - `none` for no paint (drawn crossed out);
+ * - a `preview` to paint over a checkerboard, so alpha shows, and the opaque
+ *   `hex` the system picker opens with (it can't take alpha);
+ * - null for a color the editor can't resolve, such as `currentcolor`.
+ *
+ * The preview is rebuilt from the parsed channels, so it is always plain
+ * `#rrggbb` or `rgba()` whatever was typed.
+ */
+export type Swatch = "none" | { preview: string; hex: string } | null;
+
+export function swatchValue(color: string): Swatch {
+  if (color.trim().toLowerCase() === "none") return "none";
+  const rgba = parseColor(color);
+  if (!rgba) return null;
+  return { preview: formatColor(rgba), hex: formatColor({ ...rgba, a: 1 }) };
 }
 
 /**
@@ -349,16 +361,38 @@ export function ColorField({
 
   return (
     <Row label={label} htmlFor={id}>
-      <input
-        type="color"
-        aria-label={`${name(label)} swatch`}
-        className="h-6 w-8 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0 disabled:cursor-default"
-        value={swatch ?? "#000000"}
-        disabled={disabled}
-        onFocus={gesture.onFocus}
-        onBlur={gesture.onBlur}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {/* The native picker, invisible, over a preview it can't draw itself:
+          alpha over a checkerboard, or a cross for no paint. */}
+      <span className="primo-checkerboard relative h-6 w-8 shrink-0 overflow-hidden rounded border border-border [--checker-size:8px] has-focus-visible:outline-2 has-focus-visible:outline-accent has-disabled:opacity-50">
+        {swatch !== null && swatch !== "none" && (
+          <span
+            data-testid="swatch-preview"
+            className="absolute inset-0"
+            style={{ background: swatch.preview }}
+          />
+        )}
+        {swatch === "none" && (
+          <svg
+            data-testid="swatch-none"
+            className="absolute inset-0 h-full w-full text-muted"
+            viewBox="0 0 32 24"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <line x1="0" y1="24" x2="32" y2="0" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        )}
+        <input
+          type="color"
+          aria-label={`${name(label)} swatch`}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+          value={swatch !== null && swatch !== "none" ? swatch.hex : "#000000"}
+          disabled={disabled}
+          onFocus={gesture.onFocus}
+          onBlur={gesture.onBlur}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </span>
       <input
         id={id}
         type="text"

@@ -99,7 +99,8 @@ body {
   cursor: grabbing !important;
 }
 
-/* Shown behind a transparent artboard. Follows the interface's light or dark mode. */
+/* Shown behind a transparent artboard, and behind a color swatch so alpha shows.
+   Follows the interface's light or dark mode. Set --checker-size for smaller squares. */
 .primo-checkerboard {
   background-color: var(--checker-a);
   background-image: conic-gradient(
@@ -108,5 +109,5 @@ body {
     var(--checker-b) 0 75%,
     transparent 0
   );
-  background-size: 16px 16px;
+  background-size: var(--checker-size, 16px) var(--checker-size, 16px);
 }
