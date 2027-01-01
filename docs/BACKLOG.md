@@ -8,6 +8,8 @@ Each item below is written so it can be pasted into a GitHub issue:
 - **Label** is the suggested label.
 - **Priority** gives the rank out of 49.
 
+Finished items stay listed, marked **Done** in the index, so the ranks don't shift. A partly finished item says what's left under **Current.**
+
 The project rule applies to everything here: **everything must export, but only in its final form.** Editor-only aids are never saved into the export.
 
 **Effort:** S (≤1 day), M (a few days), L (a week or more).
@@ -17,7 +19,7 @@ The project rule applies to everything here: **everything must export, but only 
 | Rank | Item                                                                                                               | Tier | Effort |
 | ---- | ------------------------------------------------------------------------------------------------------------------ | ---- | ------ |
 | 14   | [Keyboard shortcut sheet and help](#14-keyboard-shortcut-sheet-and-help)                                           | P2   | S      |
-| 15   | [Fix cut-off Inspector label and wrapped Layers button](#15-fix-cut-off-inspector-label-and-wrapped-layers-button) | P2   | S      |
+| 15   | [Fix cut-off Inspector label and wrapped Layers button](#15-fix-cut-off-inspector-label-and-wrapped-layers-button) | Done | S      |
 | 16   | [Colour swatch shows black for `none` and `rgba()`](#16-colour-swatch-shows-black-for-none-and-rgba)               | P2   | S      |
 | 17   | [Say when coordinates are relative to a group](#17-say-when-coordinates-are-relative-to-a-group)                   | P2   | S      |
 | 18   | [Apply presets and timing to several layers at once](#18-apply-presets-and-timing-to-several-layers-at-once)       | P2   | S      |
@@ -63,7 +65,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Problem.** Many shortcuts can only be found in the README: group and ungroup, duplicate, `[` and `]`, Space, Home, the pen keys (Enter, Backspace, Alt, Shift) and the point-editing keys (Enter, X). The Layers header tooltips don't show shortcuts. Six shape tools have no key at all.
 
-**Current.** Tooltips show shortcuts only for tools, undo/redo and zoom (`src/components/panels/Toolbar.tsx:49-57,71,81`). There is no help UI.
+**Current.** Mostly done (#43): **Help ▾** in the toolbar opens a **Keyboard shortcuts** dialog (also `?`) generated from the keymap (`src/components/help/ShortcutsDialog.tsx`), and the Layers header tooltips show their keys. Still open: the shape tools behind the Shape button other than Rectangle and Ellipse (Rounded rectangle, Circle, Triangle, Polygon, Star and Cylinder) have no key.
 
 **Proposed.**
 
@@ -82,6 +84,8 @@ The project rule applies to everything here: **everything must export, but only 
 ### 15. Fix cut-off Inspector label and wrapped Layers button
 
 **Label:** bug · **Priority:** P2, rank 15 · **Effort:** S
+
+**Current.** Done (#37): the checkbox label wraps, and the Layers collapse button sits on the title row.
 
 **Problem.** Seen at 1400×900 with default panel widths:
 
@@ -103,7 +107,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Problem.** When the fill or stroke is `none`, or a colour with alpha, the swatch shows **black**, which is misleading.
 
-**Cause.** `swatchValue` (`src/components/panels/fields.tsx:216`) accepts only `#rgb` and `#rrggbb`, and the field falls back to black.
+**Cause.** `swatchValue` (`src/components/panels/fields.tsx:317`) accepts only `#rgb` and `#rrggbb`, and the field falls back to black.
 
 **Proposed.**
 
@@ -499,6 +503,8 @@ The project rule applies to everything here: **everything must export, but only 
 ### 34. Start from an example; first-run hint
 
 **Label:** enhancement · **Priority:** P3, rank 34 · **Effort:** S · **Related:** #8
+
+**Current.** Mostly done (#39): an empty project shows a welcome panel with examples to open (`src/components/project/Welcome.tsx`), and **Project ▾ → New from example** opens one as a new project. Still open: the Help menu (`src/components/help/HelpMenu.tsx`) doesn't link `/examples`.
 
 **Problem.** A blank canvas gives no hint of how animating works. The example documents exist (`src/core/export/fixtures.ts`) but can only be viewed on `/examples`.
 
