@@ -176,8 +176,8 @@ With `pnpm dev` running:
 4. Use **Download project file**, start a new project, then **Open project file…**: the arrow comes back unchanged.
 
 If your shape should appear in the cross-browser examples, add it to the `draw-every-shape` fixture in
-`src/core/export/fixtures.ts`, run `pnpm test -u` and `pnpm export:fixtures`, and review the changes to
-`src/core/export/__snapshots__/` and `examples/`.
+`src/core/export/fixtures.ts`, run `pnpm test -u`, and review the changes to `src/core/export/__snapshots__/`. Then
+check it at http://localhost:3000/examples in Chrome, Firefox and Safari.
 
 ## Changing a released shape
 

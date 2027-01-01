@@ -20,6 +20,9 @@
 # production
 /build
 
+# plain-file export fixtures (pnpm export:fixtures)
+/examples/
+
 # misc
 .DS_Store
 *.pem

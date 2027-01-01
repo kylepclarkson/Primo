@@ -10,7 +10,6 @@ const eslintConfig = defineConfig([
   {
     // `src/core` is pure TypeScript: model, geometry, shapes, export and
     // persistence must run (and be tested) without React, Next or the DOM.
-    // See docs/IMPLEMENTATION_PLAN.md §3.
     files: ["src/core/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [

@@ -1,11 +1,11 @@
-# Primo — Data Model & Editor State Relationships
+# Primo's data model and editor state
 
-Companion to [`IMPLEMENTATION_PLAN.md`](./IMPLEMENTATION_PLAN.md) §4 (data model) and §5 (editor behavior).
-The diagrams render on GitHub and in VS Code's Markdown preview.
+Diagrams of the document model and of how the editor's state flows, with the reason for each relationship. They go
+with [How Primo works](ARCHITECTURE.md). The diagrams render on GitHub and in VS Code's Markdown preview.
 
 ---
 
-## 1. Document model (§4)
+## Document model
 
 ```mermaid
 classDiagram
@@ -132,19 +132,19 @@ classDiagram
 | **`Document.root` and `GroupNode.children` hold ordered id lists**       | **Z-order is just the order of this list**: last means painted on top, because SVG draws in document order. Reordering a layer is then an array move, and the export emits elements in exactly this order, so canvas, layers panel and output always agree. Keeping order out of the node itself avoids a second source of truth.                                                                                                                                                                                               |
 | **`NodeBase.parent` points back to its group**                           | Needed to go _up_ the tree: computing a node's world position (its own transform composed with every ancestor's), resolving "click a child to select its group", and reparenting during layer drag-and-drop. `children` (down) and `parent` (up) must agree; `assertDocument` checks this in tests.                                                                                                                                                                                                                             |
 | **ShapeNode and GroupNode share `NodeBase`**                             | Shapes and groups are selected, moved, rotated, hidden, locked, layered and animated the same way. One base type means one set of tools and commands. `kind` tells them apart where they differ: groups have children and no style.                                                                                                                                                                                                                                                                                             |
-| **Every node owns exactly one static `Transform`**                       | This is the resting position, rotation and scale set in the editor. It becomes the outer `<g transform>` in the export and is **never animated**. Keeping it separate from animation is what stops an animated rotation from erasing your placement (plan §6.2).                                                                                                                                                                                                                                                                |
+| **Every node owns exactly one static `Transform`**                       | This is the resting position, rotation and scale set in the editor. It becomes the outer `<g transform>` in the export and is **never animated**. Keeping it separate from animation is what stops an animated rotation from erasing your placement (see [Export](ARCHITECTURE.md#export-the-preview-is-the-export)).                                                                                                                                                                                                           |
 | **Every node owns one `Animation`** (tracks may be empty)                | Always present, so code never has to check for "no animation" first. An empty track list means the export emits no class and no keyframes for that node. Groups have their own Animation, so a group animates as a single unit.                                                                                                                                                                                                                                                                                                 |
 | **ShapeNode owns `Style`, groups don't**                                 | Fill, stroke, stroke width and opacity belong to drawable elements. Groups only animate transform and opacity, which is why the UI hides fill, stroke and draw tracks for groups.                                                                                                                                                                                                                                                                                                                                               |
 | **A fill or stroke is a color or a `Gradient`**                          | Solid colors stay plain strings, so existing projects are unchanged (file versions 3 and 6 only add gradient fills and strokes). A gradient's stops stay sorted by offset, and a gradient's keyframes hold one `{color, opacity}` per stop in the same order, so stop edits in the Inspector move the keyframe values with their stops (`editor/paint.ts`). Export writes the gradient in `<defs>`, in the shape's own coordinates (a stroke's box grown by half its width), and animates only `stop-color` and `stop-opacity`. |
 | **ShapeNode references a ShapeDefinition by `shape` key, not by object** | The document stays plain JSON, so it can be saved, imported, diffed and undone. Everything shape-specific (drawing, bounds, resizing, export markup, validation of `geometry`) lives in the registry. Adding a new shape changes the registry, not the model.                                                                                                                                                                                                                                                                   |
-| **Animation owns one `AnimationTiming`**                                 | Duration, delay, iterations, direction and fill-mode apply to the whole node. All of a node's tracks share them through comma-separated `animation-name` values in the CSS (plan §6.3).                                                                                                                                                                                                                                                                                                                                         |
+| **Animation owns one `AnimationTiming`**                                 | Duration, delay, iterations, direction and fill-mode apply to the whole node. All of a node's tracks share them through comma-separated `animation-name` values in the CSS.                                                                                                                                                                                                                                                                                                                                                     |
 | **Animation owns at most one Track per property**                        | Each track becomes its own `@keyframes`. One track per property means each CSS property is driven by exactly one animation, so two tracks can never fight over `rotate`, for example.                                                                                                                                                                                                                                                                                                                                           |
 | **Track owns keyframes sorted by `offset` (0..1)**                       | Sorted order maps directly onto the `0%…100%` stops of a CSS keyframe block. Normalized offsets mean changing the duration rescales the animation without moving any keyframe.                                                                                                                                                                                                                                                                                                                                                  |
 | **Easing: one default on the timing, an optional override per keyframe** | CSS works the same way: `animation-timing-function` sets the default, and a keyframe-level value overrides it for the segment after that keyframe. Each track has its own `@keyframes`, so an override affects only its own property.                                                                                                                                                                                                                                                                                           |
 
 ---
 
-## 2. Editor state and data flow (§5)
+## Editor state and data flow
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   end
 
   subgraph Tools["editor/tools"]
-    Tool["Active tool: select, draw or pen"]
+    Tool["Active tool: select, draw, pen or hand"]
   end
 
   subgraph Stores["store (zustand)"]

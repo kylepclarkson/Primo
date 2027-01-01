@@ -6,7 +6,7 @@
  * Operations that move nodes between groups keep each node's world pose: the
  * node stays exactly where it is on the artboard. This is exact unless a
  * group combines rotation with non-uniform scale, which would need skew; the
- * skew is dropped (see plan §5.3).
+ * skew is dropped.
  */
 import { produce, type Draft } from "immer";
 import { GROUP_ANIM_PROPS } from "../animation/types";

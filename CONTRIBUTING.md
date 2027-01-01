@@ -33,7 +33,7 @@ GUIs don't support SHA-256 repositories yet.
 | `pnpm lint`                     | Lint with ESLint.                                                                              |
 | `pnpm format` / `format:check`  | Format with Prettier, or only check the formatting.                                            |
 | `pnpm check`                    | Typecheck, lint and test.                                                                      |
-| `pnpm export:fixtures`          | Write the export fixtures to `examples/` for checking in real browsers.                        |
+| `pnpm export:fixtures`          | Write the export fixtures to `examples/` (not committed) as plain files.                       |
 
 ## How the code is organized
 
@@ -46,8 +46,8 @@ src/
   core/         Pure TypeScript: model, geometry, shapes, animation, export, persistence
 ```
 
-Dependencies point inward: `components` → `store` and `editor` → `core`. The
-[implementation plan](docs/IMPLEMENTATION_PLAN.md) explains the design, and
+Dependencies point inward: `components` → `store` and `editor` → `core`.
+[How Primo works](docs/ARCHITECTURE.md) explains the design, and
 [MODEL_AND_STATE.md](docs/MODEL_AND_STATE.md) diagrams the data model and editor state.
 
 ### `src/core` stays pure
@@ -93,10 +93,39 @@ and shape path data (`src/core/shapes/__snapshots__/`). Any change to them chang
 - Explain each snapshot change in the pull request: what changed in the output and why. A reviewer should be able to
   check the reason against the diff.
 - An unexpected snapshot change is a bug until shown otherwise. Fix the code, not the snapshot.
-- When export output changes, run `pnpm export:fixtures` and commit the updated `examples/` too, so the plain-file
-  samples match (a test fails until they do). If the change could look different between browsers, open
-  http://localhost:3000/examples with `pnpm dev` running (or `examples/index.html`) in Chrome, Firefox and Safari.
+- If an export change could look different between browsers, open http://localhost:3000/examples with `pnpm dev`
+  running in Chrome, Firefox and Safari. It shows every export fixture with its CSS, without it, and as a single file.
 - A new shape or fixture adds new snapshots. Read them before committing, as you would a change.
+
+## Pitfalls in the UI code
+
+These have each caused a bug before. Where a test or lint rule can catch one, prefer adding it.
+
+- **Menus, mouse and keyboard focus.** A menu opened with the mouse doesn't take focus (its buttons use `keepFocus`),
+  so the editor's window shortcuts (arrows nudge, Home, Space) still fire while it's open: send the arrows into the open
+  menu. Decide "keyboard use" on each open and each close (`e.detail === 0` is a click from Enter or Space), so a mouse
+  close never moves focus. A control inside the `useDismiss` container isn't "outside", so it must close the menu
+  itself. In tests, `fireEvent.click` defaults to `detail: 0` (a keyboard click): pass `{ detail: 1 }` for a mouse
+  click. A modal that opens while a menu is open (a shortcut like `?`) must close the menu, or the menu's key handlers
+  keep pulling focus out of the dialog: `useModalDialog` announces itself and `useDismiss` closes on it.
+- **Async UI actions.** A click that starts async work (a dynamic `import()`, a save) can be clicked again before it
+  ends: guard against running twice where that would duplicate data. Catch a failed `import()` and say so in a notice;
+  a fire-and-forget `void promise` otherwise fails silently. Don't cache a failed promise for the page's life: forget it
+  so the next attempt retries.
+- **Swapping a class or token across the UI.** Shared class strings live in `.ts` files too (`ui/dialog.ts`,
+  `panels/toolbar-parts.ts`), so search `src/components` for the old class in every file type, not just `.tsx`.
+  Interface colours come only from the palette in `globals.css`: `palette.test.ts` rejects `text-white` and stock
+  Tailwind colours in components.
+- **Moving focus after a view switch.** When a keyboard action swaps one view for another (the timeline's tracks and
+  its overview), the control that had focus unmounts. Focus the matching element in the new view, and fall back to
+  something always there when it may not render (a layer with no row), or focus drops to the page. Test both cases.
+- **Drag gestures and keys.** A drag wraps its changes in `beginGesture`/`endGesture` to make one undo step, but an
+  undo (Ctrl+Z) mid-drag ends that gesture, and every later move becomes its own step. While a drag is under way,
+  swallow keys on the dragged element (Escape can `cancelGesture`). A new drag handle laid over existing controls must
+  not cover them: keep it under clickable markers (DOM order and z-index), and test both the drag and the marker.
+  Gestures don't nest, so a field elsewhere that still has focus ends the drag's gesture when it blurs mid-drag: on
+  pointerdown, blur a focused element outside the drag surface before `beginGesture`. jsdom has no default actions,
+  so a test must blur that field itself after the pointerdown, or it passes without the fix.
 
 ## Pull requests
 
@@ -113,7 +142,7 @@ it must pass before merging.
 - [ ] New or changed behavior has tests. New `src/core` code has unit tests.
 - [ ] Any snapshot change is intentional and explained in the description.
 - [ ] `pnpm dev` loads with no errors in the browser console, and I tried the change in a browser.
-- [ ] The README, the docs and the implementation plan describe the change where they need to.
+- [ ] The README and the docs describe the change where they need to.
 - [ ] If a user-facing action was renamed, every message, notice and doc that tells people to use it says the new name
       (search the code for the old verb, not just the old label).
 - [ ] If the project file format changed, old project files still load.

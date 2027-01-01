@@ -1,59 +1,55 @@
-# Primo backlog: items 14–49
+# Primo roadmap
 
-References like **#24** are GitHub issues. "Item N" means another entry in this file.
+Ideas and known problems, roughly in priority order. Each entry is written so it can become a GitHub issue: the
+heading is the title, and it has a suggested label, a priority, the problem, what's there today, a proposal and how to
+check it. If you'd like to work on one, open an issue first so we can agree on the approach.
 
-Each item below is written so it can be pasted into a GitHub issue:
+- **P2** items matter most; **P3** items are nice to have.
+- **Rank** is the entry's number, kept stable so links to it don't break. Gaps are items that are done.
+- References like **#24** are GitHub issues. "Item N" means another entry in this file.
 
-- **The heading** is the issue title.
-- **Label** is the suggested label.
-- **Priority** gives the rank out of 49.
-
-Finished items stay listed, marked **Done** in the index, so the ranks don't shift. A partly finished item says what's left under **Current.**
-
-The project rule applies to everything here: **everything must export, but only in its final form.** Editor-only aids are never saved into the export.
+The project rule applies to everything here: **everything must export, but only in its final form.** Editor-only aids
+are never saved into the export.
 
 **Effort:** S (≤1 day), M (a few days), L (a week or more).
 
 ## Index
 
-| Rank | Item                                                                                                               | Tier | Effort |
-| ---- | ------------------------------------------------------------------------------------------------------------------ | ---- | ------ |
-| 14   | [Keyboard shortcut sheet and help](#14-keyboard-shortcut-sheet-and-help)                                           | P2   | S      |
-| 15   | [Fix cut-off Inspector label and wrapped Layers button](#15-fix-cut-off-inspector-label-and-wrapped-layers-button) | Done | S      |
-| 16   | [Colour swatch shows black for `none` and `rgba()`](#16-colour-swatch-shows-black-for-none-and-rgba)               | Done | S      |
-| 17   | [Say when coordinates are relative to a group](#17-say-when-coordinates-are-relative-to-a-group)                   | P2   | S      |
-| 18   | [Apply presets and timing to several layers at once](#18-apply-presets-and-timing-to-several-layers-at-once)       | P2   | S      |
-| 19   | [Flip horizontal and vertical](#19-flip-horizontal-and-vertical)                                                   | P2   | S      |
-| 20   | [Drawing conveniences](#20-drawing-conveniences-keep-tool-active-alt-from-centre-nudge-undo-selection-on-undo)     | P2   | S      |
-| 21   | [Layers panel polish](#21-layers-panel-polish)                                                                     | P2   | S      |
-| 22   | [Copy and paste style; new shapes use the last style](#22-copy-and-paste-style-new-shapes-use-the-last-style)      | P2   | S      |
-| 23   | [Timeline overview of all layers, and stagger](#23-timeline-overview-of-all-layers-and-stagger)                    | P2   | M/L    |
-| 24   | [Transform several shapes at once; W/H for groups](#24-transform-several-shapes-at-once-wh-for-groups)             | P2   | M      |
-| 25   | [Line caps, joins and arrowheads](#25-line-caps-joins-and-arrowheads)                                              | P2   | M      |
-| 26   | [Movable pivot point](#26-movable-pivot-point-for-rotate-and-scale)                                                | P2   | M      |
-| 27   | [Show content outside the artboard](#27-show-content-outside-the-artboard)                                         | P2   | S/M    |
-| 28   | [Edge snapping and smart guides](#28-edge-snapping-and-smart-guides)                                               | P2   | M      |
-| 29   | [Timeline zoom, snapping and times in seconds](#29-timeline-zoom-snapping-and-times-in-seconds)                    | P2   | M      |
-| 30   | [Select, move, copy and paste several keyframes](#30-select-move-copy-and-paste-several-keyframes)                 | P2   | M      |
-| 31   | [Better colour picker](#31-better-colour-picker)                                                                   | P2   | M      |
-| 32   | [Dashed strokes and marching ants](#32-dashed-strokes-and-marching-ants)                                           | P2   | M      |
-| 33   | [Animate stroke width](#33-animate-stroke-width)                                                                   | P2   | S/M    |
-| 34   | [Start from an example; first-run hint](#34-start-from-an-example-first-run-hint)                                  | Done | S      |
-| 35   | [Easier artboard settings](#35-easier-artboard-settings)                                                           | P3   | S      |
-| 36   | [More presets, with options](#36-more-presets-with-options)                                                        | P3   | S/M    |
-| 37   | [Say when grouping changes the stacking](#37-say-when-grouping-changes-the-stacking)                               | P3   | S      |
-| 38   | [Convert a shape to a custom path](#38-convert-a-shape-to-a-custom-path)                                           | P3   | S/M    |
-| 39   | [More export options](#39-more-export-options)                                                                     | P3   | S/M    |
-| 40   | [Drag and drop project files](#40-drag-and-drop-project-files)                                                     | P3   | S      |
-| 41   | [Static opacity on groups](#41-static-opacity-on-groups)                                                           | P3   | S      |
-| 42   | [Easing presets and `steps()`](#42-easing-presets-and-steps)                                                       | P3   | M      |
-| 43   | [Playback speed, frame step and onion skin](#43-playback-speed-frame-step-and-onion-skin)                          | P3   | M      |
-| 44   | [Drop shadow and blur](#44-drop-shadow-and-blur)                                                                   | P3   | M      |
-| 45   | [Freehand pencil](#45-freehand-pencil)                                                                             | P3   | M      |
-| 46   | [Gradient handles on the canvas](#46-gradient-handles-on-the-canvas)                                               | P3   | M      |
-| 47   | [PNG, GIF and video export](#47-png-gif-and-video-export)                                                          | P3   | L      |
-| 48   | [Basic SVG import](#48-basic-svg-import)                                                                           | P3   | L      |
-| 49   | [Motion along a path](#49-motion-along-a-path)                                                                     | P3   | L      |
+| Rank | Item                                                                                                           | Tier | Effort |
+| ---- | -------------------------------------------------------------------------------------------------------------- | ---- | ------ |
+| 14   | [Keyboard shortcut sheet and help](#14-keyboard-shortcut-sheet-and-help)                                       | P2   | S      |
+| 17   | [Say when coordinates are relative to a group](#17-say-when-coordinates-are-relative-to-a-group)               | P2   | S      |
+| 18   | [Apply presets and timing to several layers at once](#18-apply-presets-and-timing-to-several-layers-at-once)   | P2   | S      |
+| 19   | [Flip horizontal and vertical](#19-flip-horizontal-and-vertical)                                               | P2   | S      |
+| 20   | [Drawing conveniences](#20-drawing-conveniences-keep-tool-active-alt-from-centre-nudge-undo-selection-on-undo) | P2   | S      |
+| 21   | [Layers panel polish](#21-layers-panel-polish)                                                                 | P2   | S      |
+| 22   | [Copy and paste style; new shapes use the last style](#22-copy-and-paste-style-new-shapes-use-the-last-style)  | P2   | S      |
+| 23   | [Timeline overview of all layers, and stagger](#23-timeline-overview-of-all-layers-and-stagger)                | P2   | M/L    |
+| 24   | [Transform several shapes at once; W/H for groups](#24-transform-several-shapes-at-once-wh-for-groups)         | P2   | M      |
+| 25   | [Line caps, joins and arrowheads](#25-line-caps-joins-and-arrowheads)                                          | P2   | M      |
+| 26   | [Movable pivot point](#26-movable-pivot-point-for-rotate-and-scale)                                            | P2   | M      |
+| 27   | [Show content outside the artboard](#27-show-content-outside-the-artboard)                                     | P2   | S/M    |
+| 28   | [Edge snapping and smart guides](#28-edge-snapping-and-smart-guides)                                           | P2   | M      |
+| 29   | [Timeline zoom, snapping and times in seconds](#29-timeline-zoom-snapping-and-times-in-seconds)                | P2   | M      |
+| 30   | [Select, move, copy and paste several keyframes](#30-select-move-copy-and-paste-several-keyframes)             | P2   | M      |
+| 31   | [Better colour picker](#31-better-colour-picker)                                                               | P2   | M      |
+| 32   | [Dashed strokes and marching ants](#32-dashed-strokes-and-marching-ants)                                       | P2   | M      |
+| 33   | [Animate stroke width](#33-animate-stroke-width)                                                               | P2   | S/M    |
+| 35   | [Easier artboard settings](#35-easier-artboard-settings)                                                       | P3   | S      |
+| 36   | [More presets, with options](#36-more-presets-with-options)                                                    | P3   | S/M    |
+| 37   | [Say when grouping changes the stacking](#37-say-when-grouping-changes-the-stacking)                           | P3   | S      |
+| 38   | [Convert a shape to a custom path](#38-convert-a-shape-to-a-custom-path)                                       | P3   | S/M    |
+| 39   | [More export options](#39-more-export-options)                                                                 | P3   | S/M    |
+| 40   | [Drag and drop project files](#40-drag-and-drop-project-files)                                                 | P3   | S      |
+| 41   | [Static opacity on groups](#41-static-opacity-on-groups)                                                       | P3   | S      |
+| 42   | [Easing presets and `steps()`](#42-easing-presets-and-steps)                                                   | P3   | M      |
+| 43   | [Playback speed, frame step and onion skin](#43-playback-speed-frame-step-and-onion-skin)                      | P3   | M      |
+| 44   | [Drop shadow and blur](#44-drop-shadow-and-blur)                                                               | P3   | M      |
+| 45   | [Freehand pencil](#45-freehand-pencil)                                                                         | P3   | M      |
+| 46   | [Gradient handles on the canvas](#46-gradient-handles-on-the-canvas)                                           | P3   | M      |
+| 47   | [PNG, GIF and video export](#47-png-gif-and-video-export)                                                      | P3   | L      |
+| 48   | [Basic SVG import](#48-basic-svg-import)                                                                       | P3   | L      |
+| 49   | [Motion along a path](#49-motion-along-a-path)                                                                 | P3   | L      |
 
 ---
 
@@ -80,46 +76,6 @@ The project rule applies to everything here: **everything must export, but only 
 - A test checks that every keymap action has a description.
 
 **Files.** `src/editor/keymap.ts`, `src/components/ui/ShortcutsDialog.tsx` (new), `src/components/panels/Toolbar.tsx`, `src/components/panels/LayersPanel.tsx`, shape `shortcut` fields in `src/core/shapes/*.ts`.
-
-### 15. Fix cut-off Inspector label and wrapped Layers button
-
-**Label:** bug · **Priority:** P2, rank 15 · **Effort:** S
-
-**Current.** Done (#37): the checkbox label wraps, and the Layers collapse button sits on the title row.
-
-**Problem.** Seen at 1400×900 with default panel widths:
-
-- The keyframe Inspector label "Same X and Y" is cut off to "Same X an…".
-- The Layers panel's collapse "<" button wraps onto its own line under the header.
-
-**Proposed.**
-
-- Let checkbox labels wrap, or put the checkbox before its label in `CheckboxField`.
-- Keep the Layers header buttons on one row (`flex-nowrap` with overflow), or move collapse into the resizer.
-
-**Acceptance.** No truncation or wrapping at the default panel widths. Check visually at the minimum panel width.
-
-**Files.** `src/components/timeline/KeyframeEditor.tsx`, `src/components/panels/fields.tsx`, `src/components/panels/LayersPanel.tsx`.
-
-### 16. Colour swatch shows black for `none` and `rgba()`
-
-**Label:** bug · **Priority:** P2, rank 16 · **Effort:** S (or as part of item 31)
-
-**Current.** Done: the swatch paints any colour the editor can resolve over a small checkerboard, so alpha shows, and crosses out `none` (`swatchValue`, `src/components/panels/fields.tsx`). The system picker still opens on the opaque hex, so picking from it drops the alpha.
-
-**Problem.** When the fill or stroke is `none`, or a colour with alpha, the swatch shows **black**, which is misleading.
-
-**Cause.** `swatchValue` (`src/components/panels/fields.tsx:317`) accepts only `#rgb` and `#rrggbb`, and the field falls back to black.
-
-**Proposed.**
-
-- For `none`, show a crossed-out or checkerboard swatch.
-- For other valid CSS colours, draw a preview square behind the native input using the real colour (`background: <color>` over a checkerboard), so alpha shows.
-- The native `<input type=color>` still opens with the nearest hex value.
-
-**Acceptance.** `none`, `rgba(255,0,0,.5)`, `hsl()` and named colours all preview correctly. Unit test for the swatch helper.
-
-**Files.** `src/components/panels/fields.tsx`.
 
 ### 17. Say when coordinates are relative to a group
 
@@ -319,7 +275,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Label:** enhancement · **Priority:** P2, rank 26 · **Effort:** M
 
-**Problem.** Doors, clock hands, pendulums and waving arms rotate about an edge or a corner. Decision 18 in the implementation plan notes this for later.
+**Problem.** Doors, clock hands, pendulums and waving arms rotate about an edge or a corner.
 
 **Current.** The pivot is always the node's local origin, which is its centre: `transform-box: view-box; transform-origin: 0 0` on a local frame centred on the node (`src/core/export/css.ts:37-41`, `src/core/export/build-ir.ts:11-14`).
 
@@ -432,11 +388,11 @@ The project rule applies to everything here: **everything must export, but only 
 
 ### 31. Better colour picker
 
-**Label:** enhancement · **Priority:** P2, rank 31 · **Effort:** M · **Includes:** item 16
+**Label:** enhancement · **Priority:** P2, rank 31 · **Effort:** M
 
 **Problem.** The native colour input has no alpha, no "none" and no document palette, and how it looks depends on the OS. Typing `none` or `rgba()` works but is hard to discover.
 
-**Current.** `ColorField` is a native swatch plus a text box (`src/components/panels/fields.tsx:341-424`), with a preview behind the swatch for alpha and `none` (item 16).
+**Current.** `ColorField` is a native swatch plus a text box (`src/components/panels/fields.tsx:341-424`), with a preview behind the swatch that shows alpha and crosses out `none`.
 
 **Proposed.**
 
@@ -501,22 +457,6 @@ The project rule applies to everything here: **everything must export, but only 
 ---
 
 ## P3
-
-### 34. Start from an example; first-run hint
-
-**Label:** enhancement · **Priority:** P3, rank 34 · **Effort:** S · **Related:** #8
-
-**Current.** Done: an empty project shows a welcome panel with examples to open (#39, `src/components/project/Welcome.tsx`), and **Project ▾ → New from example** and **Help ▾ → Open an example** open one as a new project. Help lists the example projects rather than linking `/examples`, which is now the export test page.
-
-**Problem.** A blank canvas gives no hint of how animating works. The example documents exist (`src/core/export/fixtures.ts`) but can only be viewed on `/examples`.
-
-**Proposed.**
-
-- **Project ▾ → New from example ▸** lists a few curated fixtures and loads them as a new project. Open it as a copy, so the project gets a new id.
-- On first launch, show a one-line, dismissible hint on the empty canvas: "Draw a shape, then pick a preset in the timeline".
-- Link `/examples` from the Help button.
-
-**Files.** `src/components/project/ProjectMenu.tsx`, `src/core/export/fixtures.ts`, `src/components/canvas/Canvas.tsx`.
 
 ### 35. Easier artboard settings
 
@@ -670,7 +610,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Label:** enhancement · **Priority:** P3, rank 46 · **Effort:** M
 
-**Problem.** A gradient's angle, centre and radius can only be set by typing numbers. (Gradient strokes, the other half of this item, are done: decision 22 in the implementation plan.)
+**Problem.** A gradient's angle, centre and radius can only be set by typing numbers.
 
 **Proposed.**
 
@@ -698,7 +638,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Label:** enhancement · **Priority:** P3, rank 48 · **Effort:** L
 
-**Problem.** You can't trace over, or reuse, existing SVG art. This is currently a stated non-goal (`docs/IMPLEMENTATION_PLAN.md:35`). Revisit before starting.
+**Problem.** You can't trace over, or reuse, existing SVG art. Primo has so far left import out on purpose: arbitrary SVG rarely maps onto its shapes and animation model. Agree the scope in an issue before starting.
 
 **Proposed.**
 

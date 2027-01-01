@@ -45,7 +45,6 @@ export const PANEL_LIMITS: Record<PanelId, { initial: number; min: number; max: 
 /** Timeline panel height in px: the default, and the limits a drag can reach. */
 export const TIMELINE_HEIGHT = PANEL_LIMITS.timeline.initial;
 export const TIMELINE_MIN_HEIGHT = PANEL_LIMITS.timeline.min;
-export const TIMELINE_MAX_HEIGHT = PANEL_LIMITS.timeline.max;
 
 const initialPanels = (): Record<PanelId, PanelState> => ({
   layers: { size: PANEL_LIMITS.layers.initial, collapsed: false },

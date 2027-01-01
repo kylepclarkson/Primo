@@ -1,10 +1,10 @@
 /**
  * The export fixture pages: every fixture's exported SVG inlined with its
  * exported CSS, a "no CSS" page with the same SVGs alone, and a "single file"
- * page with each fixture's single-file export in an `<img>`. Shared by
- * `pnpm export:fixtures` (which writes them to `examples/` as plain files) and
- * the app's `/examples` route (which shows them in an iframe), so the two
- * can't drift.
+ * page with each fixture's single-file export in an `<img>`. Shared by the
+ * app's `/examples` route (which shows them in an iframe) and
+ * `pnpm export:fixtures` (which writes them to an uncommitted `examples/`
+ * folder as plain files), so the two can't drift.
  */
 import type { ExportFile } from "./emitters";
 import { EXPORT_FIXTURES, type ExportFixture } from "./fixtures";
