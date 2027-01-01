@@ -38,7 +38,7 @@ The project rule applies to everything here: **everything must export, but only 
 | 31   | [Better colour picker](#31-better-colour-picker)                                                                   | P2   | M      |
 | 32   | [Dashed strokes and marching ants](#32-dashed-strokes-and-marching-ants)                                           | P2   | M      |
 | 33   | [Animate stroke width](#33-animate-stroke-width)                                                                   | P2   | S/M    |
-| 34   | [Start from an example; first-run hint](#34-start-from-an-example-first-run-hint)                                  | P3   | S      |
+| 34   | [Start from an example; first-run hint](#34-start-from-an-example-first-run-hint)                                  | Done | S      |
 | 35   | [Easier artboard settings](#35-easier-artboard-settings)                                                           | P3   | S      |
 | 36   | [More presets, with options](#36-more-presets-with-options)                                                        | P3   | S/M    |
 | 37   | [Say when grouping changes the stacking](#37-say-when-grouping-changes-the-stacking)                               | P3   | S      |
@@ -504,7 +504,7 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Label:** enhancement · **Priority:** P3, rank 34 · **Effort:** S · **Related:** #8
 
-**Current.** Mostly done (#39): an empty project shows a welcome panel with examples to open (`src/components/project/Welcome.tsx`), and **Project ▾ → New from example** opens one as a new project. Still open: the Help menu (`src/components/help/HelpMenu.tsx`) doesn't link `/examples`.
+**Current.** Done: an empty project shows a welcome panel with examples to open (#39, `src/components/project/Welcome.tsx`), and **Project ▾ → New from example** and **Help ▾ → Open an example** open one as a new project. Help lists the example projects rather than linking `/examples`, which is now the export test page.
 
 **Problem.** A blank canvas gives no hint of how animating works. The example documents exist (`src/core/export/fixtures.ts`) but can only be viewed on `/examples`.
 

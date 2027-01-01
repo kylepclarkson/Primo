@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_VERSION, REPO_URL } from "@/core/brand";
+import { EXAMPLES } from "@/core/examples";
 import { emptyDoc, withShape } from "@/core/testing";
 import { shortcutGroups } from "@/editor/shortcuts";
 import { toolList } from "@/editor/tools";
@@ -17,7 +18,7 @@ function setup() {
   const dialog = () => screen.queryByRole("dialog", { name: "Keyboard shortcuts" });
   const openHelp = () =>
     fireEvent.click(screen.getByRole("button", { name: /^Help/ }), { detail: 1 });
-  return { stores, dialog, openHelp };
+  return { stores, dialog, openHelp, projectId: stores.documents.getState().doc.projectId };
 }
 
 describe("<HelpMenu />", () => {
@@ -82,6 +83,22 @@ describe("<HelpMenu />", () => {
     expect(body).not.toContain("Secret plans");
     fireEvent.click(source, { detail: 1 });
     expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
+  });
+
+  it("lists every example and opens one as a new project", async () => {
+    const h = setup();
+    h.openHelp();
+    const group = screen.getByRole("group", { name: "Open an example" });
+    expect(
+      within(group)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(EXAMPLES.map((e) => e.title));
+    fireEvent.click(within(group).getByRole("menuitem", { name: "Beach" }), { detail: 1 });
+    expect(screen.queryByRole("menu", { name: "Help" })).toBeNull();
+    const doc = () => h.stores.documents.getState().doc;
+    await waitFor(() => expect(doc().name).toBe("Beach"));
+    expect(doc().projectId).not.toBe(h.projectId);
   });
 
   it("reportProblemUrl fills in only the version and the browser", () => {

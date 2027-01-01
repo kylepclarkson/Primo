@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { APP_DESCRIPTION, APP_NAME, APP_VERSION, LICENSE_NAME, REPO_URL } from "@/core/brand";
 import { useEditorStores, useUi } from "@/store/react";
+import { EXAMPLES, useOpenExample } from "../project/examples";
 import { keepFocus } from "../ui/focus";
 import {
   dialogBackdropClass,
@@ -37,14 +38,17 @@ export function reportProblemUrl(version: string, userAgent: string): string {
 }
 
 /**
- * Help: the keyboard shortcuts (also ?), the source code, a way to report a
- * problem, and the version.
+ * Help: the keyboard shortcuts (also ?), the examples to open as a new
+ * project (as in Project ▾), the source code, a way to report a problem, and
+ * the version.
  */
 export function HelpMenu() {
   const { ui } = useEditorStores();
   const shortcutsOpen = useUi((s) => s.shortcutsOpen);
   const [about, setAbout] = useState(false);
   const { open, container, triggerProps, menuProps, choose } = useMenuButton();
+  const openExample = useOpenExample();
+  const examplesId = useId();
   const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
 
   // A dialog opens once the menu has closed, so a menu used from the keyboard
@@ -78,6 +82,25 @@ export function HelpMenu() {
             <span className="flex-1">Keyboard shortcuts</span>
             <kbd className="font-sans text-xs text-muted">?</kbd>
           </button>
+          <div role="separator" className="my-1 border-t border-border" />
+          <div role="group" aria-labelledby={examplesId}>
+            <div id={examplesId} className="px-3 py-1 text-xs text-muted">
+              Open an example
+            </div>
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                role="menuitem"
+                className={menuItemClass}
+                onMouseDown={keepFocus}
+                onClick={(e) => choose(e, () => void openExample(example))}
+              >
+                {example.title}
+              </button>
+            ))}
+          </div>
+          <div role="separator" className="my-1 border-t border-border" />
           <a
             role="menuitem"
             className={menuItemClass}

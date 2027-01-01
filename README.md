@@ -24,7 +24,7 @@ Primo runs entirely in your browser. Projects are autosaved in the browser (Inde
 
 An empty project shows a short welcome over the canvas, with four examples to start from (Volleyball, Fetch, Beach
 and Reading), each playing as its exported SVG. Clicking one opens it as a new project; the same examples are under
-_Project → New from example_. The welcome goes away once the project has a layer, or while a drawing tool is picked.
+_Project → New from example_ and _Help → Open an example_. The welcome goes away once the project has a layer, or while a drawing tool is picked.
 The examples are project files in `src/core/examples/`, loaded only when shown.
 
 Primo is made for a desktop browser. On a phone or a small tablet (narrower than 768 px, or a touch screen narrower
@@ -39,7 +39,7 @@ The toolbar has **Select (V)**, **Hand (H)**, **Shape**, **Line (L)**, **Text (T
 opens the list, and the button itself draws with the last shape you picked. Their shortcuts (R for the rectangle, O for
 the ellipse) still work, and switch the button too. Drag on the artboard to draw; Shift makes it square or round.
 
-Press **?** (or _Help → Keyboard shortcuts_) for every shortcut. The **Help** menu also links to this repository, opens a
+Press **?** (or _Help → Keyboard shortcuts_) for every shortcut. The **Help** menu also opens the examples, links to this repository, opens a
 new issue with your Primo version and browser filled in (nothing about your project), and shows the version under
 _About Primo_.
 
