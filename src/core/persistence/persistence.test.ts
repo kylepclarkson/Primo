@@ -23,6 +23,7 @@ const V2_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v2.json"), "ut
 const V3_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v3.json"), "utf8");
 const V4_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v4.json"), "utf8");
 const V5_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v5.json"), "utf8");
+const V6_FIXTURE = readFileSync(join(__dirname, "fixtures/project.v6.json"), "utf8");
 
 /** A file around `document`, which tests may break in any way. */
 const fileWith = (document: unknown, envelope: Record<string, unknown> = {}) =>
@@ -175,6 +176,57 @@ describe("v5 fixture (kept forever)", () => {
       file.document.nodes.n1.geometry.content = content;
       expectError(JSON.stringify(file), "invalid-document", /content/);
     }
+  });
+});
+
+describe("v6 fixture (kept forever)", () => {
+  const result = parseProject(V6_FIXTURE);
+  /** The v6 fixture's document as plain JSON, to modify. */
+  const v6 = () => JSON.parse(V6_FIXTURE).document;
+
+  it("loads, with gradient strokes on a line, text, a drawn path and beside a gradient fill", () => {
+    if (!result.ok) throw new Error(describeProjectError(result.error));
+    const doc = result.value;
+    assertDocument(doc);
+    expect(doc.projectId).toBe("fixv6");
+    const [svg, css] = exportProject(doc, "svg-css", { fileBase: "f" });
+    for (const id of ["n1-stroke", "n2-fill", "n2-stroke", "n3-stroke", "n4-stroke"]) {
+      expect(svg.content).toContain(`id="primo-fixv6-${id}"`);
+    }
+    expect(svg.content).toContain(
+      'stroke="url(#primo-fixv6-n4-stroke)" stroke-width="6" pathLength="1"',
+    );
+    expect(css.content).toContain("@keyframes primo-fixv6-n2-stroke-1-opacity");
+    expect(css.content).toContain("@keyframes primo-fixv6-n5-stroke");
+  });
+
+  it("refuses unsafe stroke stop colors", () => {
+    for (const color of ["none", "url(#x)", "red;}body{color:red"]) {
+      const doc = v6();
+      doc.nodes.n1.style.stroke.stops[0].color = color;
+      expectError(fileWith(doc, { version: 6 }), "invalid-document", /stroke\.stops\.0\.color/);
+    }
+  });
+
+  it("refuses a stroke keyframe that doesn't fit the stroke", () => {
+    const short = v6();
+    short.nodes.n2.animation.tracks[1].keyframes[0].value.pop();
+    expectError(
+      fileWith(short, { version: 6 }),
+      "invalid-document",
+      /gradient stroke keyframe needs one color per stop \(3\)/,
+    );
+    const solid = v6();
+    solid.nodes.n2.animation.tracks[1].keyframes[0].value = "#ff0000";
+    expectError(fileWith(solid, { version: 6 }), "invalid-document", /one color per stop/);
+    // A solid stroke's keyframe can't hold stops.
+    const onSolid = v6();
+    onSolid.nodes.n5.animation.tracks = onSolid.nodes.n2.animation.tracks.slice(1);
+    expectError(
+      fileWith(onSolid, { version: 6 }),
+      "invalid-document",
+      /stroke needs a supported color/,
+    );
   });
 });
 

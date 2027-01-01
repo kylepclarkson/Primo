@@ -14,10 +14,13 @@
  * in screen orientation, centered on the shape, on top of its resting pose.
  * Groups use the same pattern with an inner `<g>` holding their children.
  *
- * A gradient fill becomes a `<linearGradient>` or `<radialGradient>` in a
- * `<defs>` at the top, in the shape's own coordinates (`userSpaceOnUse`), so
- * it turns and scales with the shape. Its colors are attributes, so the SVG
- * looks right without the CSS; an animated fill animates the stops' colors.
+ * A gradient fill or stroke becomes a `<linearGradient>` or `<radialGradient>`
+ * in a `<defs>` at the top, in the shape's own coordinates (`userSpaceOnUse`),
+ * so it turns and scales with the shape. Its colors are attributes, so the
+ * SVG looks right without the CSS; an animated gradient animates the stops'
+ * colors. A stroke's gradient spans the shape's bounds grown by half the
+ * stroke width, so it covers the whole stroke and a straight line still has
+ * a box to lay it over.
  */
 import { easingToCss } from "../animation/easing";
 import { timingProblems } from "../animation/timing";
@@ -27,15 +30,17 @@ import {
   type Keyframe,
   type Track,
 } from "../animation/types";
-import type { Rect } from "../geometry/bbox";
+import { inflate, type Rect } from "../geometry/bbox";
 import type { Vec2 } from "../geometry/vec";
 import { isCssSafeId } from "../model/ids";
 import {
   isGradient,
+  isPaintProp,
   linearEnds,
   radialCircle,
   stopsProblem,
   type Gradient,
+  type PaintProp,
   type StopPaint,
 } from "../model/paint";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Transform } from "../model/types";
@@ -43,13 +48,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { ExportError } from "./errors";
 import { isSafeStopColor, num, safeColor } from "./format";
 import type { ExportIR, IRAnimation, IRStop, IRTiming, IRTrack, SvgNode } from "./ir";
-import {
-  fillGradientId,
-  fillStopClassName,
-  keyframesName,
-  nodeClassName,
-  rootClassName,
-} from "./names";
+import { gradientId, keyframesName, nodeClassName, rootClassName, stopClassName } from "./names";
 
 export interface BuildOptions {
   registry?: ShapeRegistry;
@@ -171,20 +170,23 @@ function shapeElement(
 
   const { tag, attrs, text } = def.toElement(parsed.data);
   const { style } = node;
-  const where = `Node "${node.id}"`;
-  let fill: string;
-  if (isGradient(style.fill)) {
-    const id = fillGradientId(projectId, node.id);
-    const stops = stopAnimations(projectId, node, style.fill);
-    paints.push(gradientElement(id, style.fill, def.bounds(parsed.data), stops, where));
+  /** The `fill` or `stroke` attribute; a gradient also adds its element and stop animations. */
+  const paint = (prop: PaintProp): string => {
+    const value = style[prop];
+    const where = `Node "${node.id}" ${prop}`;
+    if (!isGradient(value)) return safeColor(value, where);
+    const id = gradientId(projectId, node.id, prop);
+    const stops = stopAnimations(projectId, node, prop, value);
+    const bounds = def.bounds(parsed.data);
+    const box = prop === "stroke" ? inflate(bounds, style.strokeWidth / 2) : bounds;
+    paints.push(gradientElement(id, value, box, stops, where));
     animations.push(...stops.filter((s): s is IRAnimation => s !== null));
-    fill = `url(#${id})`;
-  } else {
-    fill = safeColor(style.fill, `${where} fill`);
-  }
-  const out: SvgNode["attrs"] = { ...attrs, fill };
-  const stroke = safeColor(style.stroke, `${where} stroke`);
-  out.stroke = stroke;
+    return `url(#${id})`;
+  };
+  // Fill first: its gradient comes first in the `<defs>`.
+  const fill = paint("fill");
+  const stroke = paint("stroke");
+  const out: SvgNode["attrs"] = { ...attrs, fill, stroke };
   const strokeAnimated = animation?.tracks.some((t) => t.prop === "stroke" || t.prop === "draw");
   if (stroke !== "none" || strokeAnimated) out["stroke-width"] = style.strokeWidth;
   if (style.opacity !== 1) out.opacity = style.opacity;
@@ -194,7 +196,7 @@ function shapeElement(
   return element;
 }
 
-/** A gradient fill's element, in the shape's own coordinates (`box` is its bounds). */
+/** A gradient's element, in the shape's own coordinates (`box` is what it spans). `where` names the node and paint. */
 function gradientElement(
   id: string,
   gradient: Gradient,
@@ -203,15 +205,15 @@ function gradientElement(
   where: string,
 ): SvgNode {
   const problem = stopsProblem(gradient.stops);
-  if (problem) throw new ExportError(`${where} fill: ${problem}`);
+  if (problem) throw new ExportError(`${where}: ${problem}`);
   const stops = gradient.stops.map((stop, i) => {
     if (!(stop.offset >= 0 && stop.offset <= 1) || !(stop.opacity >= 0 && stop.opacity <= 1)) {
-      throw new ExportError(`${where} fill: stop ${i + 1} is out of range`);
+      throw new ExportError(`${where}: stop ${i + 1} is out of range`);
     }
     const attrs: SvgNode["attrs"] = {
       ...(animated[i] ? { class: animated[i].className } : {}),
       offset: stop.offset,
-      "stop-color": stopColor(stop.color, `${where} fill stop ${i + 1}`),
+      "stop-color": stopColor(stop.color, `${where} stop ${i + 1}`),
     };
     if (stop.opacity !== 1) attrs["stop-opacity"] = stop.opacity;
     return el("stop", attrs);
@@ -223,7 +225,7 @@ function gradientElement(
     return el("linearGradient", { id, gradientUnits: "userSpaceOnUse", ...ends, ...spread }, stops);
   }
   const { cx, cy, r, fx, fy } = radialCircle(gradient, box);
-  if (!(r >= 0)) throw new ExportError(`${where} fill: the radius can't be negative`);
+  if (!(r >= 0)) throw new ExportError(`${where}: the radius can't be negative`);
   const focus: SvgNode["attrs"] = gradient.focus ? { fx, fy } : {};
   return el(
     "radialGradient",
@@ -239,18 +241,19 @@ function stopColor(value: string, where: string): string {
 }
 
 /**
- * The animations of a gradient fill's stops, one per stop (null for a stop
- * the fill track never changes). Each animated stop gets its own class and
+ * The animations of a gradient fill's or stroke's stops, one per stop (null
+ * for a stop the `prop` track never changes). Each animated stop gets its own class and
  * `@keyframes` for `stop-color` and `stop-opacity`, with the node's timing.
  */
 function stopAnimations(
   projectId: string,
   node: ShapeNode,
+  prop: PaintProp,
   gradient: Gradient,
 ): (IRAnimation | null)[] {
-  const track = node.animation.tracks.find((t) => t.prop === "fill");
+  const track = node.animation.tracks.find((t) => t.prop === prop);
   if (!track || track.keyframes.length === 0) return gradient.stops.map(() => null);
-  const where = `Node "${node.id}" fill keyframe`;
+  const where = `Node "${node.id}" ${prop} keyframe`;
   const values = track.keyframes.map((kf): StopPaint[] => {
     const v = kf.value;
     if (!Array.isArray(v) || v.length !== gradient.stops.length) {
@@ -263,12 +266,12 @@ function stopAnimations(
   const easings = track.keyframes.map((kf) => (kf.easing ? easingToCss(kf.easing) : undefined));
 
   return gradient.stops.map((stop, i) => {
-    const className = fillStopClassName(projectId, node.id, i);
+    const className = stopClassName(projectId, node.id, prop, i);
     const tracks: IRTrack[] = [];
     const add = (part: "color" | "opacity", declaration: (v: StopPaint) => [string, string]) => {
       if (values.every((v) => v[i][part] === stop[part])) return;
       tracks.push({
-        prop: "fill",
+        prop,
         name: `${className}-${part}`,
         stops: values.map((v, k) => ({
           offset: offsets[k],
@@ -309,8 +312,8 @@ function buildAnimation(
   const allowed = (track: Track): boolean => {
     if (track.keyframes.length === 0) return false;
     if (node.kind === "group") return GROUP_ANIM_PROPS.includes(track.prop);
-    // A gradient fill animates its stops instead (see `stopAnimations`).
-    if (track.prop === "fill" && isGradient(node.style.fill)) return false;
+    // A gradient fill or stroke animates its stops instead (see `stopAnimations`).
+    if (isPaintProp(track.prop) && isGradient(node.style[track.prop])) return false;
     if (track.prop === "draw") return registry.get(node.shape).supportsDraw;
     return true;
   };

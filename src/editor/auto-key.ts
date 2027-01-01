@@ -34,6 +34,7 @@ import {
 import { add, rotate as rotateVec, sub, type Vec2 } from "@/core/geometry/vec";
 import { posedWorldMatrix } from "@/core/animation/pose";
 import type { IdGenerator } from "@/core/model/ids";
+import { isGradient, PAINT_PROPS, type PaintProp } from "@/core/model/paint";
 import { getNode } from "@/core/model/selectors";
 import { localBounds } from "@/core/model/transform-node";
 import { updateNode } from "@/core/model/tree";
@@ -218,7 +219,8 @@ export interface KeyedStyle {
  * multiplies the resting one, so it can only lower it: the key is the shown
  * opacity over the resting one, at most 1. A shape whose resting opacity is
  * 0 shows nothing whatever the key, so its opacity is set instead. Shapes
- * with a gradient fill keep their fill (its stops are keyed in the timeline).
+ * with a gradient fill or stroke keep it (its stops are keyed in the
+ * timeline).
  */
 export function keyStyle(
   doc: PrimoDocument,
@@ -231,10 +233,12 @@ export function keyStyle(
     const node = d.nodes[id];
     if (node?.kind !== "shape") return d;
     let next = d;
-    if (style.fill !== undefined && typeof node.style.fill === "string") {
-      next = keyAt(next, id, "fill", style.fill, time, newId);
+    for (const prop of PAINT_PROPS) {
+      const color = style[prop];
+      if (color !== undefined && !isGradient(node.style[prop])) {
+        next = keyAt(next, id, prop, color, time, newId);
+      }
     }
-    if (style.stroke !== undefined) next = keyAt(next, id, "stroke", style.stroke, time, newId);
     if (style.opacity !== undefined) {
       const rest = node.style.opacity;
       next =
@@ -251,14 +255,15 @@ export function shownStyle(
   doc: PrimoDocument,
   id: NodeId,
   time: number,
-): { fill: string | null; stroke: string; opacity: number } | null {
+): { fill: string | null; stroke: string | null; opacity: number } | null {
   const node = doc.nodes[id];
   if (node?.kind !== "shape") return null;
+  // A gradient shows its own editor, so it has no color here.
+  const color = (prop: PaintProp) =>
+    isGradient(node.style[prop]) ? null : (authoringValue(node, prop, time) as string);
   return {
-    // A gradient fill shows its own editor.
-    fill:
-      typeof node.style.fill === "string" ? (authoringValue(node, "fill", time) as string) : null,
-    stroke: authoringValue(node, "stroke", time) as string,
+    fill: color("fill"),
+    stroke: color("stroke"),
     opacity: node.style.opacity * (authoringValue(node, "opacity", time) as number),
   };
 }

@@ -12,7 +12,7 @@ import { ANIM_PROPS } from "../animation/types";
 import { isSafeColor, isSafeStopColor } from "../export/format";
 import { isCssSafeId } from "../model/ids";
 import { clampName, NAME_MAX as MODEL_NAME_MAX } from "../model/defaults";
-import { isGradient, MAX_STOPS, SPREADS, stopsProblem, type Paint } from "../model/paint";
+import { isPaintProp, MAX_STOPS, SPREADS, stopsProblem, type Paint } from "../model/paint";
 import { ARTBOARD_MAX, ARTBOARD_MIN, GRID_MAX, GRID_MIN } from "../model/settings";
 import type { ShapeRegistry } from "../shapes";
 
@@ -56,6 +56,8 @@ const gradient = z.discriminatedUnion("kind", [
     spread: z.enum(SPREADS),
   }),
 ]);
+
+const paint = z.union([color, gradient]);
 
 const easing = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -114,8 +116,8 @@ const shapeNode = z.strictObject({
   shape: z.string().max(50),
   geometry: z.unknown(),
   style: z.strictObject({
-    fill: z.union([color, gradient]),
-    stroke: color,
+    fill: paint,
+    stroke: paint,
     strokeWidth: finite().min(0),
     opacity: finite().min(0).max(1),
   }),
@@ -125,10 +127,10 @@ const groupNode = z.strictObject({ ...nodeBase, kind: z.literal("group"), childr
 
 /**
  * Why a keyframe value doesn't fit its property, or null if it does. A fill
- * keyframe depends on the shape's `fill`: a color for a solid fill, one
- * `{color, opacity}` per stop for a gradient.
+ * or stroke keyframe depends on the shape's paint for that property (`paint`):
+ * a color for a solid paint, one `{color, opacity}` per stop for a gradient.
  */
-export function keyframeValueProblem(prop: string, value: unknown, fill?: Paint): string | null {
+export function keyframeValueProblem(prop: string, value: unknown, paint?: Paint): string | null {
   const isNumber = typeof value === "number" && Number.isFinite(value);
   switch (prop) {
     case "translate":
@@ -138,19 +140,17 @@ export function keyframeValueProblem(prop: string, value: unknown, fill?: Paint)
     case "scale":
       return vec.safeParse(value).success ? null : "scale needs an {x, y} value";
     case "fill":
-      if (fill !== undefined && isGradient(fill)) {
+    case "stroke":
+      // (Checked by hand, not with `isGradient`: the paint may itself be invalid.)
+      if (typeof paint === "object" && paint !== null && Array.isArray(paint.stops)) {
         const ok = z
           .array(z.strictObject(stopPaint))
-          .length(fill.stops.length)
+          .length(paint.stops.length)
           .safeParse(value).success;
         return ok
           ? null
-          : `a gradient fill keyframe needs one color per stop (${fill.stops.length})`;
+          : `a gradient ${prop} keyframe needs one color per stop (${paint.stops.length})`;
       }
-      return typeof value === "string" && isSafeColor(value)
-        ? null
-        : "fill needs a supported color";
-    case "stroke":
       return typeof value === "string" && isSafeColor(value)
         ? null
         : `${prop} needs a supported color`;
@@ -185,8 +185,11 @@ export function documentSchema(registry: ShapeRegistry) {
       for (const [key, node] of Object.entries(doc.nodes ?? {})) {
         (node?.animation?.tracks ?? []).forEach((track, t) =>
           track?.keyframes?.forEach((kf, k) => {
-            const fill = node?.kind === "shape" ? node.style?.fill : undefined;
-            const problem = keyframeValueProblem(track.prop, kf?.value, fill as Paint | undefined);
+            const paint =
+              node?.kind === "shape" && isPaintProp(track?.prop)
+                ? node.style?.[track.prop]
+                : undefined;
+            const problem = keyframeValueProblem(track.prop, kf?.value, paint as Paint | undefined);
             if (problem) {
               ctx.addIssue({
                 code: "custom",

@@ -753,6 +753,97 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
     },
   },
   {
+    name: "gradient-stroke",
+    title: "Gradient strokes",
+    checks: [
+      "Top: a thick horizontal line, orange along its top edge and violet along its bottom: the gradient runs across the line, not along it.",
+      "Middle left: a rounded rectangle with an amber-to-orange fill and a cyan-to-navy ring of a stroke. The fill's right color warms to red and back, and the stroke's inner edge turns lime and back, forever.",
+      "Middle right: the word Primo, white inside, outlined pink on the left shading to indigo on the right.",
+      "Bottom: a curve that draws itself on from the left, green turning to blue along its length.",
+      "Without the CSS (or with reduced motion), everything shows its resting colors, and the curve is drawn in full.",
+    ],
+    doc: () => {
+      const s = new Scene("gradstroke", "Gradient strokes", 480, 280);
+      s.shape(
+        "line",
+        { x: 240, y: 40 },
+        {
+          geometry: { dx: 260, dy: 0 },
+          style: { stroke: linear(90, stops([0, "#f97316"], [1, "#7c3aed"])), strokeWidth: 14 },
+        },
+      );
+      const ring = s.shape(
+        "rect",
+        { x: 130, y: 140 },
+        {
+          geometry: { width: 150, height: 90, rx: 14 },
+          style: {
+            fill: linear(0, stops([0, "#fde68a"], [1, "#f97316"])),
+            stroke: radial(stops([0.6, "#22d3ee"], [1, "#1e3a8a"]), { radius: 0.6 }),
+            strokeWidth: 12,
+          },
+        },
+      );
+      /** A keyframe for a two-stop gradient: the two stops' colors, fully opaque. */
+      const kf = (offset: number, first: string, second: string) => ({
+        id: s.kf(),
+        offset,
+        value: [first, second].map((color) => ({ color, opacity: 1 })),
+      });
+      // The fill's second stop warms to red; the stroke's first (inner) stop turns lime.
+      s.animate(ring, {
+        timing: timing({ duration: 2000, direction: "alternate", iterations: "infinite" }),
+        tracks: [
+          { prop: "fill", keyframes: [kf(0, "#fde68a", "#f97316"), kf(1, "#fde68a", "#dc2626")] },
+          { prop: "stroke", keyframes: [kf(0, "#22d3ee", "#1e3a8a"), kf(1, "#a3e635", "#1e3a8a")] },
+        ],
+      });
+      s.shape(
+        "text",
+        { x: 350, y: 140 },
+        {
+          geometry: measureText({
+            ...shapes.get("text").example(),
+            content: "Primo",
+            fontSize: 52,
+            fontWeight: "bold",
+          }),
+          style: {
+            fill: "#ffffff",
+            stroke: linear(0, stops([0, "#ec4899"], [1, "#6366f1"])),
+            strokeWidth: 2.5,
+          },
+        },
+      );
+      const curve = s.shape(
+        "path",
+        { x: 240, y: 235 },
+        {
+          geometry: {
+            subpaths: [
+              {
+                closed: false,
+                nodes: [
+                  { x: -190, y: 20 },
+                  { x: 0, y: -10, in: { x: -90, y: 40 }, out: { x: 90, y: -60 } },
+                  { x: 190, y: 20 },
+                ],
+              },
+            ],
+            fillRule: "nonzero",
+          },
+          style: {
+            fill: "none",
+            stroke: linear(0, stops([0, "#10b981"], [1, "#3b82f6"])),
+            strokeWidth: 7,
+          },
+        },
+      );
+      s.preset(curve, "draw-on");
+      return s.doc;
+    },
+  },
+  {
     name: "combined-shapes",
     title: "Combined shapes: union, subtract, intersect and exclude",
     checks: [

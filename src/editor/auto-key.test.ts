@@ -172,7 +172,7 @@ describe("keyStyle and shownStyle", () => {
     expect(zero.nodes.r.kind === "shape" && zero.nodes.r.style.opacity).toBe(0.7);
   });
 
-  it("a gradient fill isn't keyed from a colour, and groups are skipped", () => {
+  it("a gradient fill or stroke isn't keyed from a colour, and groups are skipped", () => {
     const gradient = {
       kind: "linear",
       angle: 0,
@@ -182,15 +182,16 @@ describe("keyStyle and shownStyle", () => {
       ],
     };
     const doc = keyStyle(
-      withGroup(styled({ fill: gradient }), "g"),
+      withGroup(styled({ fill: gradient, stroke: gradient }), "g"),
       ["r", "g"],
-      { fill: "#00ff00" },
+      { fill: "#00ff00", stroke: "#0000ff" },
       500,
       ids(),
     );
     expect(track(doc, "r", "fill")).toBeUndefined();
+    expect(track(doc, "r", "stroke")).toBeUndefined();
     expect(doc.nodes.g.animation.tracks).toEqual([]);
-    expect(shownStyle(doc, "r", 500)?.fill).toBeNull();
+    expect(shownStyle(doc, "r", 500)).toMatchObject({ fill: null, stroke: null });
     expect(shownStyle(doc, "g", 500)).toBeNull();
   });
 });

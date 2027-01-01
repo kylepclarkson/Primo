@@ -1,6 +1,7 @@
 import type { AnimProp } from "../animation/types";
 import { CLASS_PREFIX } from "../brand";
 import { isCssSafeId } from "../model/ids";
+import type { PaintProp } from "../model/paint";
 import { ExportError } from "./errors";
 
 function safe(id: string, what: string): string {
@@ -20,10 +21,19 @@ export const nodeClassName = (projectId: string, nodeId: string): string =>
 export const keyframesName = (projectId: string, nodeId: string, prop: AnimProp): string =>
   `${nodeClassName(projectId, nodeId)}-${prop}`;
 
-/** Id of a node's gradient fill: `primo-<projectId>-<nodeId>-fill`. Ids are page-wide, so they carry the project too. */
-export const fillGradientId = (projectId: string, nodeId: string): string =>
-  `${nodeClassName(projectId, nodeId)}-fill`;
+/**
+ * Id of a node's gradient fill or stroke: `primo-<projectId>-<nodeId>-fill`
+ * (or `-stroke`). Ids are page-wide, so they carry the project too. A solid
+ * stroke's `@keyframes` share the name, but ids and keyframe names don't
+ * clash, and a gradient stroke has no such keyframes.
+ */
+export const gradientId = (projectId: string, nodeId: string, prop: PaintProp): string =>
+  `${nodeClassName(projectId, nodeId)}-${prop}`;
 
-/** Class on an animated stop of a node's gradient fill: `primo-<projectId>-<nodeId>-fill-<index>`. */
-export const fillStopClassName = (projectId: string, nodeId: string, index: number): string =>
-  `${fillGradientId(projectId, nodeId)}-${index}`;
+/** Class on an animated stop of a node's gradient: `primo-<projectId>-<nodeId>-<fill|stroke>-<index>`. */
+export const stopClassName = (
+  projectId: string,
+  nodeId: string,
+  prop: PaintProp,
+  index: number,
+): string => `${gradientId(projectId, nodeId, prop)}-${index}`;

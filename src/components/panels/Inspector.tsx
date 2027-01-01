@@ -6,8 +6,8 @@ import { updateNode, type NodePatch } from "@/core/model/tree";
 import type { NodeId, PrimoDocument, SceneNode, ShapeNode, Style } from "@/core/model/types";
 import { minNodes } from "@/core/geometry/path-data";
 import { shapes } from "@/core/shapes";
-import { isGradient, paintKind, type PaintKind } from "@/core/model/paint";
-import { fillKeyframesLostBy, setFillKind, setGradient } from "@/editor/fill";
+import { paintPatch, type PaintProp } from "@/core/model/paint";
+import { setPaintColor } from "@/editor/paint";
 import { setPathClosed } from "@/editor/tools/path-edit";
 import { keyStyle, shownStyle, type KeyedStyle } from "@/editor/auto-key";
 import { removeIfBlank, setShapeGeometry } from "@/editor/shape-edit";
@@ -18,7 +18,6 @@ import { AlignSection } from "./AlignSection";
 import { ArtboardSettings } from "./ArtboardSettings";
 import {
   CheckboxField,
-  ColorField,
   NumberField,
   RangeField,
   Section,
@@ -26,7 +25,7 @@ import {
   SelectField,
   TextField,
 } from "./fields";
-import { GradientEditor } from "./GradientEditor";
+import { PaintField } from "./PaintField";
 
 /** Largest shape size the size fields accept. */
 const SIZE_MAX = 10000;
@@ -221,12 +220,6 @@ function ShapeSection({ node }: { node: ShapeNode }) {
   );
 }
 
-const FILL_KINDS: readonly { value: PaintKind; label: string }[] = [
-  { value: "solid", label: "Solid" },
-  { value: "linear", label: "Linear" },
-  { value: "radial", label: "Radial" },
-];
-
 function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
   const stores = useEditorStores();
   const apply = useApply();
@@ -236,65 +229,29 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
   const time = usePoseTime();
   const doc = useDocument((s) => s.doc);
   const shown = time === null ? null : shownStyle(doc, nodes[0].id, time);
-  const set = (patch: Partial<Style>) =>
-    apply((d) => patchNodes(d, ids, (n) => (n.kind === "shape" ? { style: patch } : null)));
-  /** Set, or with auto-key key, a colour or the opacity. */
-  const setKeyed = (patch: KeyedStyle) => {
+  const restyle = (patch: Partial<Style>) => (d: PrimoDocument) =>
+    patchNodes(d, ids, (n) => (n.kind === "shape" ? { style: patch } : null));
+  /** With auto-key, key `patch` at the frame on screen; otherwise `rest` changes the resting pose. */
+  const keyOr = (patch: KeyedStyle, rest: (d: PrimoDocument) => PrimoDocument) => {
     const now = stores.ui.getState().autoKey ? stores.playback.getState().time : null;
-    if (now === null) return set(patch);
+    if (now === null) return apply(rest);
     // Key the frame on screen: stop there, and show it.
     if (stores.playback.getState().playing) stores.playback.getState().setPlaying(false);
     stores.ui.getState().setMode("preview");
     apply((d) => keyStyle(d, ids, patch, now, newNodeId));
   };
-
-  const setKind = (kind: PaintKind) => {
-    const doc = stores.documents.getState().doc;
-    const lost = fillKeyframesLostBy(doc, ids, kind);
-    if (
-      lost > 0 &&
-      !window.confirm(
-        `Changing the fill type removes the fill animation (${lost} keyframe${lost === 1 ? "" : "s"}). Continue?`,
-      )
-    ) {
-      return;
-    }
-    apply((d) => setFillKind(d, ids, kind));
-    // The selected keyframe may have been one of them.
-    const selected = stores.ui.getState().keyframe;
-    const after = stores.documents.getState().doc;
-    if (
-      selected?.prop === "fill" &&
-      !after.nodes[selected.nodeId]?.animation.tracks.some((t) => t.prop === "fill")
-    ) {
-      stores.ui.getState().selectKeyframe(null);
-    }
-  };
+  const setColor = (prop: PaintProp) => (color: string) =>
+    keyOr(paintPatch(prop, color), (d) => setPaintColor(d, ids, prop, color));
 
   return (
     <Section title={nodes.length > 1 ? `Style (${nodes.length} shapes)` : "Style"}>
-      <SegmentedField
-        label="Fill type"
-        value={paintKind(style.fill)}
-        options={FILL_KINDS}
-        onChange={setKind}
-      />
-      {isGradient(style.fill) ? (
-        <GradientEditor
-          gradient={style.fill}
-          onChange={(after, remap) => apply((d) => setGradient(d, ids, after, remap))}
-        />
-      ) : (
-        <ColorField
-          label="Fill"
-          value={shown?.fill ?? style.fill}
-          onChange={(fill) => setKeyed({ fill })}
-        />
-      )}
-      <ColorField
-        label="Stroke"
-        value={shown?.stroke ?? style.stroke}
-        onChange={(stroke) => setKeyed({ stroke })}
+      <PaintField prop="fill" nodes={nodes} shownColor={shown?.fill} onColor={setColor("fill")} />
+      <div className="border-t border-border" />
+      <PaintField
+        prop="stroke"
+        nodes={nodes}
+        shownColor={shown?.stroke}
+        onColor={setColor("stroke")}
       />
       <NumberField
         label="Stroke width"
@@ -302,7 +259,7 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
         min={0}
         max={STROKE_WIDTH_MAX}
         step={0.5}
-        onChange={(strokeWidth) => set({ strokeWidth })}
+        onChange={(strokeWidth) => apply(restyle({ strokeWidth }))}
       />
       <RangeField
         label="Opacity"
@@ -311,7 +268,7 @@ function StyleSection({ nodes }: { nodes: ShapeNode[] }) {
         max={1}
         step={0.01}
         format={(v) => `${Math.round(v * 100)}%`}
-        onChange={(opacity) => setKeyed({ opacity })}
+        onChange={(opacity) => keyOr({ opacity }, restyle({ opacity }))}
       />
     </Section>
   );

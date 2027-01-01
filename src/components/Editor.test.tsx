@@ -5,6 +5,7 @@ import { createEditorStores } from "@/store/editor-stores";
 import { emptyDoc, withShape } from "@/core/testing";
 import { removeNodes, updateNode } from "@/core/model/tree";
 import { shapes } from "@/core/shapes";
+import type { PaintProp } from "@/core/model/paint";
 import type { PrimoDocument, ShapeNode } from "@/core/model/types";
 import type { PathGeometry } from "@/core/shapes/path";
 import { estimateText, type TextGeometry } from "@/core/shapes/text";
@@ -686,28 +687,64 @@ describe("Inspector", () => {
   });
 });
 
+/** Shared by the gradient fill and stroke tests: shape "a", selected. */
+const selectedA = (doc = withShape(emptyDoc(), "a")) => {
+  const h = setup(doc);
+  act(() => h.stores.ui.getState().select(["a"]));
+  return h;
+};
+/** A choice in the Inspector's "Fill type" or "Stroke type". */
+const kindIn = (paint: "Fill" | "Stroke", name: string) =>
+  within(screen.getByRole("radiogroup", { name: `${paint} type` })).getByRole("radio", { name });
+const paintGradient = (doc: PrimoDocument, prop: PaintProp, id = "a") => {
+  const paint = shapeAt(doc, id).style[prop];
+  if (typeof paint === "string") throw new Error("expected a gradient");
+  return paint;
+};
+/** A stop bar (by its accessible name), laid out 200px wide from x = 0. */
+const layOutBar = (name: string) => {
+  const el = screen.getByRole("group", { name });
+  el.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect;
+  return el;
+};
+/** Give "a" a `prop` keyframe with one value per stop of its two-stop gradient, and select it. */
+const keyStops = (stores: ReturnType<typeof setup>["stores"], prop: PaintProp) => {
+  act(() =>
+    stores.documents.getState().apply((d) =>
+      updateNode(d, "a", {
+        animation: {
+          ...d.nodes.a.animation,
+          tracks: [
+            {
+              prop,
+              keyframes: [
+                {
+                  id: "k1",
+                  offset: 1,
+                  value: [
+                    { color: "#000000", opacity: 1 },
+                    { color: "#ffffff", opacity: 1 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    ),
+  );
+  act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop, id: "k1" }));
+};
+
 describe("gradient fills in the Inspector", () => {
-  const selected = (doc = withShape(emptyDoc(), "a")) => {
-    const h = setup(doc);
-    act(() => h.stores.ui.getState().select(["a"]));
-    return h;
-  };
+  const selected = selectedA;
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
   const fillOf = (doc: PrimoDocument) => shapeAt(doc, "a").style.fill;
-  const gradientOf = (doc: PrimoDocument) => {
-    const fill = fillOf(doc);
-    if (typeof fill === "string") throw new Error("expected a gradient");
-    return fill;
-  };
-  const kind = (name: string) => screen.getByRole("radio", { name });
+  const gradientOf = (doc: PrimoDocument) => paintGradient(doc, "fill");
+  const kind = (name: string) => kindIn("Fill", name);
   const handles = () =>
     within(screen.getByRole("group", { name: "Gradient stops" })).getAllByRole("button");
-  /** The stop bar, laid out 200px wide from x = 0. */
-  const bar = () => {
-    const el = screen.getByRole("group", { name: "Gradient stops" });
-    el.getBoundingClientRect = () => ({ left: 0, width: 200 }) as DOMRect;
-    return el;
-  };
+  const bar = () => layOutBar("Gradient stops");
 
   it("switches the fill between solid, linear and radial, one undo step each", () => {
     const { doc, undoSteps } = selected();
@@ -809,21 +846,19 @@ describe("gradient fills in the Inspector", () => {
     });
     const { doc, stores } = selected(start);
     act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "fill", id: "k1" }));
-    const asked: string[] = [];
-    const original = window.confirm;
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
     try {
-      window.confirm = (message?: string) => (asked.push(message ?? ""), false);
       fireEvent.click(kind("Linear"));
       expect(fillOf(doc())).toBe("#6366f1");
-      window.confirm = (message?: string) => (asked.push(message ?? ""), true);
       fireEvent.click(kind("Linear"));
+      const message = "Changing the fill type removes the fill animation (1 keyframe). Continue?";
+      expect(confirm.mock.calls).toEqual([[message], [message]]);
     } finally {
-      window.confirm = original;
+      confirm.mockRestore();
     }
-    expect(asked).toEqual([
-      "Changing the fill type removes the fill animation (1 keyframe). Continue?",
-      "Changing the fill type removes the fill animation (1 keyframe). Continue?",
-    ]);
     expect(gradientOf(doc()).kind).toBe("linear");
     expect(doc().nodes.a.animation.tracks).toEqual([]);
     expect(stores.ui.getState().keyframe).toBeNull();
@@ -832,31 +867,7 @@ describe("gradient fills in the Inspector", () => {
   it("a gradient fill keyframe is edited stop by stop", () => {
     const { doc, stores } = selected();
     fireEvent.click(kind("Linear"));
-    act(() =>
-      stores.documents.getState().apply((d) =>
-        updateNode(d, "a", {
-          animation: {
-            ...d.nodes.a.animation,
-            tracks: [
-              {
-                prop: "fill",
-                keyframes: [
-                  {
-                    id: "k1",
-                    offset: 1,
-                    value: [
-                      { color: "#000000", opacity: 1 },
-                      { color: "#ffffff", opacity: 1 },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        }),
-      ),
-    );
-    act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "fill", id: "k1" }));
+    keyStops(stores, "fill");
     typeInto(field("Stop 2"), "#123456");
     fireEvent.change(field("Stop 1 opacity"), { target: { value: "0.2" } });
     expect(doc().nodes.a.animation.tracks[0].keyframes[0].value).toEqual([
@@ -867,6 +878,102 @@ describe("gradient fills in the Inspector", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add stop" }));
     expect(doc().nodes.a.animation.tracks[0].keyframes[0].value).toHaveLength(3);
     expect(screen.getByLabelText("Stop 3")).toBeDefined();
+  });
+});
+
+describe("gradient strokes in the Inspector", () => {
+  const selected = selectedA;
+  const strokeOf = (doc: PrimoDocument, id = "a") => shapeAt(doc, id).style.stroke;
+  const gradientOf = (doc: PrimoDocument) => paintGradient(doc, "stroke");
+  const strokeBar = () => layOutBar("Stroke Gradient stops");
+
+  it("switches the stroke to a gradient, with its own editor beside the fill's", () => {
+    const { doc, undoSteps } = selected();
+    fireEvent.click(kindIn("Stroke", "Linear"));
+    expect(gradientOf(doc())).toMatchObject({ kind: "linear", stops: [{ color: "#1e1b4b" }, {}] });
+    expect(screen.queryByLabelText("Stroke")).toBeNull();
+    // The fill is still a color; then both are gradients, each with its own names.
+    expect((screen.getByLabelText("Fill") as HTMLInputElement).value).toBe("#6366f1");
+    fireEvent.click(kindIn("Fill", "Radial"));
+    expect(screen.getByRole("group", { name: "Gradient stops" })).toBeDefined();
+    typeInto(screen.getByLabelText("Stroke Angle"), "90");
+    expect(gradientOf(doc())).toMatchObject({ angle: 90 });
+    fireEvent.click(screen.getByRole("button", { name: "Stroke Angle 180°" }));
+    expect(gradientOf(doc())).toMatchObject({ angle: 180 });
+    typeInto(screen.getByLabelText("Stroke Stop color"), "#00ff00");
+    expect(gradientOf(doc()).stops[0].color).toBe("#00ff00");
+    // The fill's gradient wasn't touched.
+    expect(shapeAt(doc(), "a").style.fill).toMatchObject({ kind: "radial", radius: 0.5 });
+
+    fireEvent.click(kindIn("Stroke", "Solid"));
+    expect(strokeOf(doc())).toBe("#00ff00");
+    expect(undoSteps()).toBe(6);
+  });
+
+  it("dragging on the stroke's bar while a fill field has focus is one undo step", () => {
+    const { doc, stores, undoSteps } = selected();
+    fireEvent.click(kindIn("Stroke", "Linear"));
+    const fill = screen.getByLabelText("Fill");
+    act(() => fill.focus());
+    fireEvent.focus(fill);
+    const before = undoSteps();
+    fireEvent.pointerDown(strokeBar(), { button: 0, clientX: 100, pointerId: 1 });
+    // A browser then moves focus off the field (jsdom has no default actions).
+    act(() => fill.blur());
+    fireEvent.pointerMove(strokeBar(), { clientX: 120, pointerId: 1 });
+    fireEvent.pointerMove(strokeBar(), { clientX: 150, pointerId: 1 });
+    fireEvent.pointerUp(strokeBar(), { clientX: 150, pointerId: 1 });
+    expect(gradientOf(doc()).stops.map((s) => s.offset)).toEqual([0, 0.75, 1]);
+    expect(undoSteps()).toBe(before + 1);
+    expect(stores.documents.getState().inGesture()).toBe(false);
+  });
+
+  it("asks before a type change removes the stroke animation", () => {
+    let start = withShape(emptyDoc(), "a");
+    start = updateNode(start, "a", {
+      animation: {
+        ...start.nodes.a.animation,
+        tracks: [{ prop: "stroke", keyframes: [{ id: "k1", offset: 0.5, value: "#ff0000" }] }],
+      },
+    });
+    const { doc, stores } = selected(start);
+    act(() => stores.ui.getState().selectKeyframe({ nodeId: "a", prop: "stroke", id: "k1" }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      fireEvent.click(kindIn("Stroke", "Radial"));
+      expect(confirm.mock.calls).toEqual([
+        ["Changing the stroke type removes the stroke animation (1 keyframe). Continue?"],
+      ]);
+    } finally {
+      confirm.mockRestore();
+    }
+    expect(gradientOf(doc()).kind).toBe("radial");
+    expect(doc().nodes.a.animation.tracks).toEqual([]);
+    expect(stores.ui.getState().keyframe).toBeNull();
+  });
+
+  it("a stroke color set on a mixed selection leaves the gradient stroke alone", () => {
+    const h = setup(withShape(withShape(emptyDoc(), "a"), "b"));
+    // "b" first gets a gradient stroke on its own.
+    act(() => h.stores.ui.getState().select(["b"]));
+    fireEvent.click(kindIn("Stroke", "Linear"));
+    const gradient = strokeOf(h.doc(), "b");
+    // With "a" first, the Inspector shows a's solid stroke.
+    act(() => h.stores.ui.getState().select(["a", "b"]));
+    typeInto(screen.getByLabelText("Stroke"), "#ff0000");
+    expect(strokeOf(h.doc(), "a")).toBe("#ff0000");
+    expect(strokeOf(h.doc(), "b")).toEqual(gradient);
+  });
+
+  it("a gradient stroke keyframe is edited stop by stop", () => {
+    const { doc, stores } = selected();
+    fireEvent.click(kindIn("Stroke", "Linear"));
+    keyStops(stores, "stroke");
+    typeInto(screen.getByLabelText("Stop 2"), "#123456");
+    expect(doc().nodes.a.animation.tracks[0].keyframes[0].value).toEqual([
+      { color: "#000000", opacity: 1 },
+      { color: "#123456", opacity: 1 },
+    ]);
   });
 });
 
