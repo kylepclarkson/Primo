@@ -1,8 +1,7 @@
 /**
  * Named example documents. They drive the export snapshot tests, the
- * `pnpm export:fixtures` browser examples (the M3 cross-browser gate), and
- * later the editor's preview-parity test. Ids are deterministic, so output is
- * stable.
+ * canvas-matches-export test and the `/examples` pages for checking exports
+ * in each browser. Ids are deterministic, so output is stable.
  */
 import { bezier, named } from "../animation/easing";
 import { applyPreset, getPreset } from "../animation/presets";
@@ -219,7 +218,7 @@ export const EXPORT_FIXTURES: readonly ExportFixture[] = [
   ),
   {
     name: "static-pose-plus-animation",
-    title: "Animation on top of a rotated or scaled shape (rendering gate)",
+    title: "Animation on top of a rotated or scaled shape",
     checks: [
       "Left: a rectangle rotated 30° and stretched 2× wide spins rigidly about its center. It doesn't change shape while spinning.",
       "Middle: an ellipse rotated 45° slides straight left and right on screen, not along its tilted axis.",

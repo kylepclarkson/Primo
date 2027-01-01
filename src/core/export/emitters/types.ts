@@ -15,7 +15,7 @@ export interface ExportFile {
 
 /**
  * An export format. Emitters only see the IR, never the document, so a new
- * format (P1: a React component) is one new file registered in `index.ts`.
+ * format (a React component, say) is one new file registered in `index.ts`.
  */
 export interface Emitter {
   id: string;

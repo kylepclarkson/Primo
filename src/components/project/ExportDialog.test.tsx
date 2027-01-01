@@ -46,7 +46,7 @@ function setup(
 
 const SVG_CSS = "SVG + CSS";
 
-/** A second format, as a P1 React emitter would register itself. */
+/** A second format, registered as a new emitter would be. */
 const fakeEmitter: Emitter = {
   id: "fake",
   label: "Fake format",

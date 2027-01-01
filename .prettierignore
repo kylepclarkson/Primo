@@ -4,4 +4,3 @@ coverage
 pnpm-lock.yaml
 src/**/__snapshots__
 examples
-public/examples

@@ -24,7 +24,7 @@ interface NodeBase {
   parent: NodeId | null;
   visible: boolean;
   locked: boolean;
-  /** Static pose relative to the parent. Never animated (see plan §6.2). */
+  /** Static pose relative to the parent. Never animated: animation applies on top of it. */
   transform: Transform;
   animation: Animation;
 }
@@ -48,7 +48,7 @@ export interface GroupNode extends NodeBase {
 export type SceneNode = ShapeNode | GroupNode;
 
 /**
- * A Primo project. Plain JSON: saved to localStorage, exported as
+ * A Primo project. Plain JSON: saved in the browser, downloaded as
  * `*.primo.json`, and tracked by undo history. (Named to avoid clashing with
  * the DOM's `Document`.)
  */

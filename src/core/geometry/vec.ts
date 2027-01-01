@@ -20,5 +20,3 @@ export function rotate(p: Vec2, deg: number): Vec2 {
   const sin = Math.sin(r);
   return { x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos };
 }
-
-export const approxEqual = (a: number, b: number, eps = 1e-9): boolean => Math.abs(a - b) <= eps;

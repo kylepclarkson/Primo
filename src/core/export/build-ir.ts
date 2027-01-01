@@ -1,7 +1,7 @@
 /**
  * Document → Export IR. The only code that walks the document for output.
  *
- * Every visible node becomes two nested elements (plan §6.2, refined in §11):
+ * Every visible node becomes two nested elements (docs/ARCHITECTURE.md):
  *
  *   <g transform="translate(x y)">                  ← position only, never animated
  *     <rect class="primo-P-N"                        ← class only when animated

@@ -14,7 +14,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/core/testing.ts", "src/app/**"],
-      // Milestone gates (docs/IMPLEMENTATION_PLAN.md §9).
+      // Each layer keeps at least 90% line coverage.
       thresholds: {
         "src/core/model/**": { lines: 90 },
         "src/core/geometry/**": { lines: 90 },

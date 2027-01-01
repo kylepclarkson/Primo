@@ -1,6 +1,6 @@
 /**
- * Writes the export fixtures to `examples/` as plain files, the samples in the
- * repo and the reference for the cross-browser gate:
+ * Writes the export fixtures to `examples/` (not committed) as plain files, to
+ * check exports in a browser without running the app:
  *
  *   examples/<fixture>.svg, examples/<fixture>.css   — exactly what Primo exports
  *   examples/index.html                              — every fixture inlined, its CSS linked
