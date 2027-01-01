@@ -103,11 +103,12 @@ _About Primo_.
 - Custom shapes can hold curves, several pieces and holes (even-odd fill). Curves come from the pen, from point
   editing, and from combining shapes.
 
-## Gradient fills
+## Gradients
 
-- A shape's fill is a solid color by default. The Inspector's **Fill type** switches it to a **Linear** or **Radial**
-  gradient (and back), keeping its colors: a solid color becomes a gradient from that color to a lighter one, and a
-  gradient becomes its first stop's color.
+- A shape's fill and stroke are solid colors by default. The Inspector's **Fill type** and **Stroke type** switch each
+  to a **Linear** or **Radial** gradient (and back), keeping its colors: a solid color becomes a gradient from that
+  color to a lighter one, and a gradient becomes its first stop's color. When both are gradients, each has its own
+  editor, the stroke's under the fill's (screen readers hear its fields as "Stroke Angle" and so on).
 - The bar shows the gradient's **stops**. Click the bar to add a stop there (and drag it straight away), drag a stop
   to move it, or focus one and use ← → (Shift for 10%) and **Delete**. The fields below edit the selected stop's color,
   opacity and position; a gradient has 2 to 16 stops. Two stops at the same position make a hard edge.
@@ -116,8 +117,13 @@ _About Primo_.
 - **Radial:** **Center**, **Radius** and **Focus** (an off-center highlight) are percentages of the shape's box; the
   radius is a percentage of its longer side. **Spread** says what's past the last stop: _Pad_ keeps its color,
   _Reflect_ mirrors the gradient and _Repeat_ starts it again.
+- A stroke's gradient spans the shape's box grown by half the stroke width on every side, so it covers the whole
+  stroke, and a straight line still has a box to lay it across: on a horizontal line, 90° shades from its top edge to
+  its bottom one. Draw-on works with a gradient stroke, and so does text.
+- With several shapes selected, setting a color changes only those whose fill (or stroke) is solid, and a gradient
+  edit only those with a gradient: one never replaces the other.
 - Gradients turn and scale with the shape, and with its animation.
-- Each change is one undo step. Stroke gradients aren't supported yet.
+- Each change is one undo step.
 
 ## Copying and lining up
 
@@ -180,10 +186,10 @@ _About Primo_.
   both; untick it to squash or stretch along one axis, or use a negative factor to flip. Scale is centered on the
   layer and follows the screen's axes, so a rotated shape squashes along the screen's vertical, not its own. The
   **Squash** preset flattens a layer to 30% of its height and back (two eyes in a group make a squint).
-- A fill keyframe on a gradient holds a color and opacity for each stop, edited stop by stop; the stops' positions,
-  angle and circle don't animate. Adding or removing a stop gives each keyframe a value for it or drops that stop's
-  value. Switching a fill between solid and gradient removes its fill animation, after asking (linear ↔ radial keeps
-  it).
+- A fill or stroke keyframe on a gradient holds a color and opacity for each stop, edited stop by stop; the stops'
+  positions, angle and circle don't animate. Adding or removing a stop gives each keyframe a value for it or drops that
+  stop's value. Switching a fill or stroke between solid and gradient removes its animation, after asking (linear ↔
+  radial keeps it).
 - The Inspector's **Animation timing** section sets duration, delay, iterations, direction, fill mode and easing
   (named, or a custom curve with two handles). These map one-to-one onto the exported CSS.
 - **Auto-key** (the red ● button next to Loop) lets you animate by posing: move the playhead, then drag the selected
@@ -192,7 +198,7 @@ _About Primo_.
   as the animation scales, so both sides move). Arrow keys key the move track too; a run of them at one moment is one
   undo step. With a shape selected, the Inspector's fill, stroke and opacity show that frame, and changing them keys
   fill, stroke and opacity. Opacity keys scale the resting opacity, so they can only lower it. Stroke width, size,
-  position fields and gradient fills still change the resting pose. A property with no track yet gets one starting from
+  position fields and gradients still change the resting pose. A property with no track yet gets one starting from
   the resting value at 0%, so the motion starts there. Each drag or field edit is one undo step, track included. Groups
   work the same for move, rotate and scale. Before the delay or after the end, it keys the first or last frame (the one
   the canvas shows), and right at the end of a cycle it keys 100%. Auto-key isn't saved, and the export is the same CSS
@@ -244,7 +250,8 @@ Text exports as a plain `<text>` element. Fonts aren't embedded: it uses one of 
 serif, serif, monospace or the system UI font), so letter shapes and widths can differ slightly between systems. The
 anchor (Start, Middle or End in the Inspector) is the end that stays put if the text comes out wider or narrower.
 
-Gradient fills go in a `<defs>` at the top of the SVG, with ids that start with `primo-<project id>-` too. Their colors
+Gradient fills and strokes go in a `<defs>` at the top of the SVG, with ids that start with `primo-<project id>-` too
+(`…-fill` or `…-stroke`). Their colors
 are attributes in the SVG, so a drawing with gradients still looks right without the CSS (in an `<img>`, say); the CSS
 only animates their `stop-color` and `stop-opacity`. Gradient ids are shared by the whole page: pasting the same SVG
 twice is fine, but if the first copy is inside an element with `display: none`, some browsers then draw the other
@@ -343,6 +350,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] The Inspector switches a fill between solid, linear and radial. Stops can be added (click the bar), dragged,
       recolored, faded and removed. A linear gradient follows its angle on a wide shape and on a rotated one; a radial
       one follows its center, radius and focus, and _Reflect_ and _Repeat_ show rings. Each change undoes in one step.
+- [ ] The same for a stroke, with the fill a gradient too: the two editors don't affect each other, and dragging a
+      stop on one bar while a field of the other has focus undoes in one step. A horizontal line's stroke at 90°
+      shades across the line. A drawn-on path with a gradient stroke draws on.
 - [ ] **Combine** in the Layers header: Union, Subtract, Intersect and Exclude on overlapping shapes (including rotated
       ones and ones in groups) give one shape exactly where the originals were, with holes where expected. It undoes
       in one step, asks first if an animation would be lost, and says so if nothing would be left.
@@ -396,8 +406,9 @@ timeline or export. Start from a new project (_Project → New project_).
 - [ ] ⏮ (and Home) go back to 0 s: paused, the first frame shows and it stays paused; playing, the animation restarts
       from the start and keeps playing. Undo history is unchanged.
 - [ ] An animated group animates its shapes together, on top of their own animations.
-- [ ] A fill keyframe on a gradient changes its stops' colors and opacity in the preview; adding a stop keeps the
-      animation. Switching an animated fill between solid and gradient asks first, then removes the fill animation.
+- [ ] A fill or stroke keyframe on a gradient changes its stops' colors and opacity in the preview; adding a stop keeps
+      the animation. Switching an animated fill or stroke between solid and gradient asks first, then removes that
+      animation.
 
 **Exporting and saving**
 

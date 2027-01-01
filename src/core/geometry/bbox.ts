@@ -55,3 +55,11 @@ export function union(rects: readonly Rect[]): Rect | null {
 
 export const intersects = (a: Rect, b: Rect): boolean =>
   a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/** `r` grown by `by` on every side (a negative `by` shrinks it). */
+export const inflate = (r: Rect, by: number): Rect => ({
+  x: r.x - by,
+  y: r.y - by,
+  width: r.width + 2 * by,
+  height: r.height + 2 * by,
+});

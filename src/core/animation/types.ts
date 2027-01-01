@@ -7,8 +7,8 @@ import type { StopPaint } from "../model/paint";
  * - rotate: degrees
  * - scale: `{x, y}` factors (1 = unchanged), so a shape can squash along one axis
  * - opacity: multiplier from 0 to 1 (applied to the static opacity)
- * - fill / stroke: CSS colors; for a gradient fill, one `{color, opacity}`
- *   per stop, in stop order
+ * - fill / stroke: CSS colors; for a gradient fill or stroke, one
+ *   `{color, opacity}` per stop, in stop order
  * - draw: fraction of the stroke revealed, from 0 to 1
  */
 export type AnimProp = "translate" | "rotate" | "scale" | "opacity" | "fill" | "stroke" | "draw";

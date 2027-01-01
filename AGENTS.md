@@ -47,3 +47,6 @@ otherwise under "Agent pitfalls" below. Prefer a test or lint rule where one can
   undo (Ctrl+Z) mid-drag ends that gesture, and every later move becomes its own step. While a drag is under way,
   swallow keys on the dragged element (Escape can `cancelGesture`). A new drag handle laid over existing controls must
   not cover them: keep it under clickable markers (DOM order and z-index), and test both the drag and the marker.
+  Gestures don't nest, so a field elsewhere that still has focus ends the drag's gesture when it blurs mid-drag: on
+  pointerdown, blur a focused element outside the drag surface before `beginGesture`. jsdom has no default actions,
+  so a test must blur that field itself after the pointerdown, or it passes without the fix.

@@ -3,9 +3,12 @@ import { centeredRect } from "../geometry/bbox";
 import {
   addStop,
   convertPaint,
+  isPaintProp,
   linearEnds,
   MAX_STOPS,
+  PAINT_PROPS,
   moveStop,
+  paintPatch,
   paintKind,
   radialCircle,
   remapStopValues,
@@ -135,7 +138,7 @@ describe("stop edits", () => {
   });
 });
 
-describe("remapStopValues (a fill keyframe following its stops)", () => {
+describe("remapStopValues (a fill or stroke keyframe following its stops)", () => {
   const values = [
     { color: "#ff0000", opacity: 1 },
     { color: "#0000ff", opacity: 0 },
@@ -167,6 +170,26 @@ describe("remapStopValues (a fill keyframe following its stops)", () => {
       { color: "#fff", opacity: 1 },
     ]);
     expect(remapStopValues([...values, values[0]], linear(BW), linear(BW), null)).toEqual(values);
+  });
+
+  it("a move made on another shape's longer gradient leaves no empty values", () => {
+    // Several shapes selected: the remap comes from the edited shape's four
+    // stops, but this shape has two.
+    const four = linear(stops([0, "#000"], [0.3, "#444"], [0.6, "#888"], [1, "#fff"]));
+    const moved = moveStop(four, 3, 0.1);
+    const out = remapStopValues(values, linear(BW), moved.gradient, moved.remap);
+    expect(out).toHaveLength(4);
+    expect(out.every((v) => typeof v?.color === "string")).toBe(true);
+  });
+});
+
+describe("paint props", () => {
+  it("names fill and stroke, and nothing else", () => {
+    expect(PAINT_PROPS).toEqual(["fill", "stroke"]);
+    expect(isPaintProp("stroke")).toBe(true);
+    expect(isPaintProp("opacity")).toBe(false);
+    expect(paintPatch("fill", "#fff")).toEqual({ fill: "#fff" });
+    expect(paintPatch("stroke", "#fff")).toEqual({ stroke: "#fff" });
   });
 });
 

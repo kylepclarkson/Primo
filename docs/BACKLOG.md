@@ -48,7 +48,7 @@ The project rule applies to everything here: **everything must export, but only 
 | 43   | [Playback speed, frame step and onion skin](#43-playback-speed-frame-step-and-onion-skin)                          | P3   | M      |
 | 44   | [Drop shadow and blur](#44-drop-shadow-and-blur)                                                                   | P3   | M      |
 | 45   | [Freehand pencil](#45-freehand-pencil)                                                                             | P3   | M      |
-| 46   | [Gradient handles on the canvas; gradient strokes](#46-gradient-handles-on-the-canvas-gradient-strokes)            | P3   | M      |
+| 46   | [Gradient handles on the canvas](#46-gradient-handles-on-the-canvas)                                               | P3   | M      |
 | 47   | [PNG, GIF and video export](#47-png-gif-and-video-export)                                                          | P3   | L      |
 | 48   | [Basic SVG import](#48-basic-svg-import)                                                                           | P3   | L      |
 | 49   | [Motion along a path](#49-motion-along-a-path)                                                                     | P3   | L      |
@@ -658,18 +658,17 @@ The project rule applies to everything here: **everything must export, but only 
 
 **Files.** `src/editor/tools/pencil.ts` (new), `src/editor/tools/index.ts`, `src/core/geometry/bezier.ts`.
 
-### 46. Gradient handles on the canvas; gradient strokes
+### 46. Gradient handles on the canvas
 
 **Label:** enhancement · **Priority:** P3, rank 46 · **Effort:** M
 
-**Problem.** A gradient's angle, centre and radius can only be set by typing numbers. Strokes can only be a solid colour (README: "Stroke gradients aren't supported yet").
+**Problem.** A gradient's angle, centre and radius can only be set by typing numbers. (Gradient strokes, the other half of this item, are done: decision 22 in the implementation plan.)
 
 **Proposed.**
 
-- When the Fill section is a gradient, show handles on the canvas: the linear start and end points, or the radial centre, radius and focus. Dragging them updates the model.
-- Allow `Paint` on `stroke`, exported the same way as fill.
+- When the fill or stroke is a gradient, show handles on the canvas: the linear start and end points, or the radial centre, radius and focus. Dragging them updates the model. A stroke's gradient spans the bounds grown by half the stroke width, so its handles sit on that box.
 
-**Files.** `src/components/canvas/overlays.tsx`, `src/core/model/types.ts`, `src/core/model/paint.ts`, `src/core/export/build-ir.ts`, `src/components/panels/Inspector.tsx`, schema and migrations.
+**Files.** `src/components/canvas/overlays.tsx`, `src/core/model/paint.ts`, `src/editor/paint.ts`.
 
 ### 47. PNG, GIF and video export
 

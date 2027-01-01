@@ -46,7 +46,8 @@ export interface IRAnimation {
   nodeId: string;
   /**
    * What the class is on: the node's own element, or a `<stop>` of its
-   * gradient fill (which has no transform, so needs no transform origin).
+   * gradient fill or stroke (which has no transform, so needs no transform
+   * origin).
    */
   target: "node" | "stop";
   className: string;

@@ -172,19 +172,18 @@ export function restValue(node: SceneNode, prop: AnimProp): KeyValue {
     case "opacity":
     case "draw":
       return 1;
-    case "fill": {
+    case "fill":
+    case "stroke": {
       if (node.kind !== "shape") return "none";
-      const fill = node.style.fill;
-      return isGradient(fill) ? stopPaints(fill) : fill;
+      const paint = node.style[prop];
+      return isGradient(paint) ? stopPaints(paint) : paint;
     }
-    case "stroke":
-      return node.kind === "shape" ? node.style.stroke : "none";
   }
 }
 
 const isVec = (v: KeyValue): v is Vec2 => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Per-stop values of a gradient fill blend stop by stop, color and opacity apart (as CSS animates them). */
+/** Per-stop values of a gradient fill or stroke blend stop by stop, color and opacity apart (as CSS animates them). */
 const mixStops = (a: StopPaint[], b: StopPaint[], t: number): StopPaint[] =>
   a.map((s, i) => ({
     color: mixColors(s.color, b[i].color, t),

@@ -7,12 +7,12 @@ export type { Transform } from "../geometry/matrix";
 export type NodeId = string;
 
 /**
- * Static paint of a shape. `fill` is a color or a gradient; `stroke` is a
- * color. Both may be `"none"`.
+ * Static paint of a shape. `fill` and `stroke` are each a
+ * color or a gradient. Both may be `"none"`.
  */
 export interface Style {
   fill: Paint;
-  stroke: string;
+  stroke: Paint;
   strokeWidth: number;
   opacity: number;
 }

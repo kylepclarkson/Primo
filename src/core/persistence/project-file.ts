@@ -16,7 +16,7 @@ import { shapes, type ShapeRegistry } from "../shapes";
 import { documentSchema } from "./schema";
 
 /** The file format version this build writes. */
-export const CURRENT_VERSION = 5;
+export const CURRENT_VERSION = 6;
 
 /**
  * Upgrades, keyed by the version they upgrade from: `MIGRATIONS[n]` turns a
@@ -29,7 +29,15 @@ export const MIGRATIONS: Readonly<Record<number, (document: unknown) => unknown>
   2: (document) => document,
   3: scaleToXY,
   4: (document) => document,
+  5: (document) => document,
 };
+
+/*
+ * v5 → v6 changes nothing: v6 adds gradient strokes (and their per-stop
+ * stroke keyframes), and every v5 stroke (a color) is still valid. The
+ * version goes up so that older builds refuse a project with a gradient
+ * stroke as "made with a newer version" rather than as damaged.
+ */
 
 /*
  * v4 → v5 changes nothing: v5 adds the text shape, and every v4 document is

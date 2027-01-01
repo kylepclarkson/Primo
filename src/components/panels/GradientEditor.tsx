@@ -23,7 +23,7 @@ import {
   type StopRemap,
 } from "@/core/model/paint";
 import { useEditorStores } from "@/store/react";
-import { ColorField, NumberField, RangeField, SelectField } from "./fields";
+import { ColorField, NumberField, RangeField, SelectField, useFieldName } from "./fields";
 
 /** Angle presets, clockwise from left → right. */
 const ANGLES: readonly { angle: number; arrow: string }[] = [
@@ -54,10 +54,11 @@ const cssStop = (s: GradientStop) =>
 const CHECKERBOARD = "repeating-conic-gradient(#d4d4d8 0 25%, #fafafa 0 50%) 0 0 / 8px 8px";
 
 /**
- * Edits a gradient fill: a bar with its stops on it (drag a stop to move it,
+ * Edits a gradient fill or stroke: a bar with its stops on it (drag a stop to move it,
  * click the bar to add one, Delete removes the focused one), the selected
  * stop's color, opacity and position, the direction (linear) or circle
- * (radial), and the spread. Every change is one undo step.
+ * (radial), and the spread. Every change is one undo step. Inside a
+ * `FieldPrefix`, every control's accessible name starts with it.
  */
 export function GradientEditor({
   gradient,
@@ -67,6 +68,7 @@ export function GradientEditor({
   onChange: (after: Gradient, remap: StopRemap | null) => void;
 }) {
   const { documents } = useEditorStores();
+  const name = useFieldName();
   const [selectedRaw, setSelected] = useState(0);
   const selected = Math.min(selectedRaw, gradient.stops.length - 1);
   const stop = gradient.stops[selected];
@@ -86,7 +88,7 @@ export function GradientEditor({
     open.current = false;
     documents.getState().endGesture();
   }, [documents]);
-  // Removed mid-gesture (e.g. the fill switched to solid): close the gesture.
+  // Removed mid-gesture (e.g. the paint switched to solid): close the gesture.
   useEffect(() => end, [end]);
 
   const within = (el: EventTarget | null) => el instanceof Node && !!bar.current?.contains(el);
@@ -119,6 +121,11 @@ export function GradientEditor({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    // A field elsewhere that still has focus would close its gesture when it
+    // blurs, mid-drag, taking this one with it (gestures don't nest): blur it
+    // first, so the drag is one undo step of its own.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !within(active)) active.blur();
     begin();
     const handle = (e.target as HTMLElement).closest<HTMLElement>("[data-stop]");
     if (handle) {
@@ -178,7 +185,7 @@ export function GradientEditor({
         <div
           ref={bar}
           role="group"
-          aria-label="Gradient stops"
+          aria-label={name("Gradient stops")}
           title={
             gradient.stops.length < MAX_STOPS ? "Click to add a stop; drag a stop to move it" : ""
           }
@@ -198,7 +205,7 @@ export function GradientEditor({
               key={i}
               type="button"
               data-stop={i}
-              aria-label={`Stop ${i + 1} at ${percent(s.offset)}%`}
+              aria-label={name(`Stop ${i + 1} at ${percent(s.offset)}%`)}
               aria-pressed={i === selected}
               title="Drag to move; Delete removes it"
               className={
@@ -242,7 +249,7 @@ export function GradientEditor({
           <button
             type="button"
             className="rounded border border-border px-2 py-0.5 whitespace-nowrap text-foreground hover:bg-background disabled:opacity-40 disabled:hover:bg-transparent"
-            aria-label="Add stop"
+            aria-label={name("Add stop")}
             disabled={gradient.stops.length >= MAX_STOPS}
             onClick={() => {
               // Halfway to the next stop (or, from the last one, to the one before).
@@ -256,7 +263,7 @@ export function GradientEditor({
           <button
             type="button"
             className="rounded border border-border px-2 py-0.5 whitespace-nowrap text-foreground hover:bg-background disabled:opacity-40 disabled:hover:bg-transparent"
-            aria-label="Remove stop"
+            aria-label={name("Remove stop")}
             disabled={gradient.stops.length <= MIN_STOPS}
             onClick={() => commit(removeStop(gradient, selected))}
           >
@@ -274,12 +281,12 @@ export function GradientEditor({
           />
           <div className="grid grid-cols-[6rem_1fr] items-center gap-2">
             <span />
-            <div className="flex flex-wrap gap-0.5" role="group" aria-label="Angle presets">
+            <div className="flex flex-wrap gap-0.5" role="group" aria-label={name("Angle presets")}>
               {ANGLES.map(({ angle, arrow }) => (
                 <button
                   key={angle}
                   type="button"
-                  aria-label={`Angle ${angle}°`}
+                  aria-label={name(`Angle ${angle}°`)}
                   aria-pressed={toTurn(gradient.angle) === angle}
                   title={`${angle}°`}
                   className="grid h-6 w-6 place-items-center rounded text-foreground hover:bg-background aria-pressed:bg-accent aria-pressed:text-on-accent"

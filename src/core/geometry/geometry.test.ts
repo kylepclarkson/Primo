@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../testing";
-import { center, centeredRect, fromPoints, intersects, transformRect, union } from "./bbox";
+import {
+  center,
+  centeredRect,
+  fromPoints,
+  inflate,
+  intersects,
+  transformRect,
+  union,
+} from "./bbox";
 import { HANDLE_DIRECTIONS, HANDLE_IDS, resizeFromHandle, rotateFromPointer } from "./handles";
 import {
   apply,
@@ -124,6 +132,8 @@ describe("bbox", () => {
     expect(
       intersects({ x: 0, y: 0, width: 10, height: 10 }, { x: 11, y: 0, width: 5, height: 5 }),
     ).toBe(false);
+    // Growing a flat rect (a straight line's bounds) gives it height.
+    expect(inflate(centeredRect(200, 0), 6)).toEqual({ x: -106, y: -6, width: 212, height: 12 });
   });
 });
 

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -12,6 +14,21 @@ import {
 import { isSafeStopColor, safeColor } from "@/core/export/format";
 import { round3 } from "@/core/geometry/num";
 import { useEditorStores } from "@/store/react";
+
+/**
+ * A word that goes before the accessible name of the labelled fields inside
+ * (those drawn with `Row`, and names built with `useFieldName`; not
+ * `SegmentedField`), while the visible labels stay short. Two gradient
+ * editors in one panel use it, so a screen reader hears "Stroke Angle" rather
+ * than a second "Angle".
+ */
+export const FieldPrefix = createContext("");
+
+/** Turns a visible label into the accessible name under the current `FieldPrefix`. */
+export function useFieldName(): (label: string) => string {
+  const prefix = useContext(FieldPrefix);
+  return (label) => (prefix ? `${prefix} ${label}` : label);
+}
 
 /**
  * Handlers that make every change made through one control a single undo
@@ -74,6 +91,7 @@ function Row({
   htmlFor: string;
   children: ReactNode;
 }) {
+  const prefix = useContext(FieldPrefix);
   return (
     <div className="grid grid-cols-[6rem_1fr] items-center gap-2">
       {/* Long labels ("Same X and Y") wrap rather than being cut off. */}
@@ -81,6 +99,7 @@ function Row({
         htmlFor={htmlFor}
         className="min-w-0 leading-tight text-balance break-words text-muted"
       >
+        {prefix && <span className="sr-only">{prefix} </span>}
         {label}
       </label>
       <div className="flex min-w-0 items-center gap-1.5">{children}</div>
@@ -326,12 +345,13 @@ export function ColorField({
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
   const swatch = swatchValue(value);
+  const name = useFieldName();
 
   return (
     <Row label={label} htmlFor={id}>
       <input
         type="color"
-        aria-label={`${label} swatch`}
+        aria-label={`${name(label)} swatch`}
         className="h-6 w-8 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0 disabled:cursor-default"
         value={swatch ?? "#000000"}
         disabled={disabled}

@@ -186,8 +186,8 @@ interface GroupNode extends NodeBase {
 } // bottom -> top
 
 interface Style {
-  fill: string;
-  stroke: string;
+  fill: Paint; // a color or a gradient
+  stroke: Paint; // likewise (decision 22)
   strokeWidth: number;
   opacity: number;
 } // 'none' allowed
@@ -207,7 +207,7 @@ interface Keyframe {
   value: KeyValue;
   easing?: Easing;
 }
-type KeyValue = number | string | { x: number; y: number }; // per-prop meaning below
+type KeyValue = number | string | { x: number; y: number } | { color: string; opacity: number }[]; // per-prop meaning below
 
 interface AnimationTiming {
   duration: number;
@@ -227,7 +227,8 @@ Key conventions:
 - **Geometry is local and centered on (0,0).** `transform.x/y` is the node's center in parent space. Rotation and scale therefore
   pivot on the center with no extra origin bookkeeping. Pen paths are re-centered when they are created or edited.
 - **Animated values are offsets from the static pose.** translate is `{x,y}` in px, rotate is in degrees, scale is `{x,y}` factors,
-  opacity is a multiplier from 0 to 1, fill and stroke are colors, draw is the fraction of the stroke revealed from 0 to 1.
+  opacity is a multiplier from 0 to 1, fill and stroke are colors (or, for a gradient, one `{color, opacity}` per stop, in stop
+  order), draw is the fraction of the stroke revealed from 0 to 1.
 - **Keyframe offsets are normalized,** so changing the duration rescales the animation automatically.
 - Rounded rectangle is the `rect` shape with `rx > 0`. The registry exposes it as its own tool entry.
 - Groups can animate translate, rotate, scale and opacity. Fill, stroke and draw are hidden in the UI for groups.
@@ -454,8 +455,8 @@ interface Emitter {
 
 ## 7. Persistence
 
-- File envelope: `{ "format": "primo-project", "version": 5, "document": { ... } }` (version 2 since M8, see decision 14; 3 with
-  gradients; 4 with scale per axis, see decision 18; 5 with text, see decision 21).
+- File envelope: `{ "format": "primo-project", "version": 6, "document": { ... } }` (version 2 since M8, see decision 14; 3 with
+  gradients; 4 with scale per axis, see decision 18; 5 with text, see decision 21; 6 with gradient strokes, see decision 22).
 - `parseProject(text)` runs JSON.parse, then `migrate` (a chain of pure `vN -> vN+1` functions), then zod validation, and returns
   `Result<Document, ProjectError>`. A newer version is rejected with "made with a newer version". Every id is checked with `isCssSafeId`, so imported ids
   cannot inject CSS or markup.
@@ -1119,7 +1120,7 @@ after M9) needs all three, and settling the format here means it changes once.
       about the origin, as CSS scales: the handles sit on the box the scale stretches (the local bounds through the
       resting rotation and scale), so on a rotated shape they show an upright box (decision 18).
     - **Inspector:** fill, stroke and opacity show and key the frame at the playhead. Opacity keys are a share of the
-      resting opacity, capped at 1; a resting opacity of 0 is set instead. Gradient fills, stroke width, size and the
+      resting opacity, capped at 1; a resting opacity of 0 is set instead. Gradients, stroke width, size and the
       position fields still edit the resting pose.
     - **Nudges** key translate through `applyMerged`, which joins a run of changes with the same key (time and
       selection) into one undo step, as long as nothing else changed the document in between.
@@ -1168,6 +1169,27 @@ ascent, descent }`, with generic font families only (sans serif, serif, monospac
       left for later.
     - **File version 5:** a no-op migration from 4, so older builds refuse files with text as newer rather than
       damaged. `project.v5.json` is its fixture.
+22. **Gradient strokes (backlog #46, second half):**
+    - **One paint, two places.** `Style.stroke` is a `Paint` like `fill`. `PaintProp = "fill" | "stroke"` names both
+      the style property and its animation track, so export (`gradientElement`, `stopAnimations`), sampling, the
+      schema's keyframe check and the editor's paint commands (`editor/paint.ts`, formerly `editor/fill.ts`) take it
+      as a parameter instead of having a stroke copy of each.
+    - **The box:** a stroke's gradient spans the shape's bounds grown by half the stroke width (`inflate`). It covers
+      the whole stroke, so a linear gradient still reaches the outer corners (Spread stays radial-only, as for fills),
+      and a straight line, whose bounds have no height or width, still has a box to lay a gradient across. Miter tips
+      can reach past it; Pad carries the end colors there.
+    - **Names:** `primo-<project>-<node>-stroke` for the gradient and `…-stroke-<i>` for its animated stops, beside the
+      unchanged `…-fill` ones, so existing exports are byte for byte the same. A solid stroke's `@keyframes` share the
+      gradient's name, but ids and keyframe names don't clash, and a gradient stroke has no node-level stroke track.
+    - **Inspector:** one `PaintField` (type, then a color or a `GradientEditor`) for each paint. The stroke's editor
+      sits in a `FieldPrefix` context, so its fields are heard as "Stroke Angle" and so on while the visible labels
+      stay short.
+    - **Mixed selections (review fix):** setting a color skips shapes whose paint is a gradient (`setPaintColor`), and
+      a stop moved on one gradient no longer writes an empty value into another, shorter one's keyframes
+      (`remapStopValues`). Before, either could leave a file that wouldn't load. Pressing on a stop bar first blurs a
+      field elsewhere, so its blur can't end the drag's undo step.
+    - **File version 6:** an identity migration, so older builds refuse a gradient stroke as "made with a newer
+      version" rather than as damaged. `project.v6.json` is its fixture.
 
 ### Open
 

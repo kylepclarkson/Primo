@@ -1,11 +1,11 @@
 /**
- * Paint: what a shape's fill is made of. A CSS color string (the default, as
- * before), or a linear or radial gradient.
+ * Paint: what a shape's fill or stroke is made of. A CSS color string (the
+ * default, as before), or a linear or radial gradient.
  *
  * Gradients are plain JSON, like the rest of the document. Their stops are
  * kept sorted by offset (stops at the same offset make a hard edge), so a
- * stop's index is its identity: the fill track's keyframes hold one value
- * per stop, in the same order. Every helper here returns new objects.
+ * stop's index is its identity: the fill or stroke track's keyframes hold one
+ * value per stop, in the same order. Every helper here returns new objects.
  */
 import { formatColor, mixColors, parseColor } from "../animation/color";
 import type { Rect } from "../geometry/bbox";
@@ -56,8 +56,18 @@ export interface RadialGradient {
 
 export type Gradient = LinearGradient | RadialGradient;
 
-/** A shape's fill: a CSS color (or `"none"`), or a gradient. */
+/** A shape's fill or stroke: a CSS color (or `"none"`), or a gradient. */
 export type Paint = string | Gradient;
+
+/** The two style properties that hold a paint. Each is also an animation track of the same name. */
+export type PaintProp = "fill" | "stroke";
+export const PAINT_PROPS: readonly PaintProp[] = ["fill", "stroke"];
+export const isPaintProp = (prop: string): prop is PaintProp =>
+  prop === "fill" || prop === "stroke";
+
+/** `{ fill: value }` or `{ stroke: value }`: a style patch or keyed edit for one paint. */
+export const paintPatch = <T>(prop: PaintProp, value: T): Partial<Record<PaintProp, T>> =>
+  prop === "fill" ? { fill: value } : { stroke: value };
 
 export type PaintKind = "solid" | Gradient["kind"];
 
@@ -65,14 +75,14 @@ export type PaintKind = "solid" | Gradient["kind"];
 export const MIN_STOPS = 2;
 export const MAX_STOPS = 16;
 
-/** The fill a new gradient starts from when the shape has no usable color. */
+/** The color a new gradient starts from when the shape has no usable color. */
 const FALLBACK_COLOR = "#6366f1";
 
 export const isGradient = (paint: Paint): paint is Gradient => typeof paint !== "string";
 
 export const paintKind = (paint: Paint): PaintKind => (isGradient(paint) ? paint.kind : "solid");
 
-/** The stops' colors and opacities, in order: the value a fill keyframe holds for a gradient. */
+/** The stops' colors and opacities, in order: the value a fill or stroke keyframe holds for a gradient. */
 export const stopPaints = (gradient: Gradient): StopPaint[] =>
   gradient.stops.map(({ color, opacity }) => ({ color, opacity }));
 
@@ -133,7 +143,7 @@ function stopsFrom(color: string): GradientStop[] {
 }
 
 /**
- * How a stop edit changed the order of the stops, so that the fill track's
+ * How a stop edit changed the order of the stops, so that the fill or stroke track's
  * keyframes (one value per stop) can follow it.
  */
 export type StopRemap =
@@ -203,7 +213,7 @@ export function patchStop(gradient: Gradient, index: number, patch: Partial<Stop
 }
 
 /**
- * One fill keyframe's per-stop values after a stop edit. `before` is the
+ * One fill or stroke keyframe's per-stop values after a stop edit. `before` is the
  * gradient as it was, `after` as it is now. A new stop takes the keyframe's
  * own color at that spot. Values that don't line up with the stops (they
  * should) are fitted: extra ones dropped, missing ones taken from `after`.
@@ -221,7 +231,8 @@ export function remapStopValues(
       out.splice(remap.index, 0, sampleStops(keyed, remap.offset));
     } else if (remap.type === "remove") {
       out.splice(remap.index, 1);
-    } else {
+    } else if (remap.from < out.length) {
+      // (A remap made on another selected shape's longer gradient may point past these.)
       const [moved] = out.splice(remap.from, 1);
       out.splice(remap.to, 0, moved);
     }

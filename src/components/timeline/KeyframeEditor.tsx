@@ -164,8 +164,9 @@ function ValueFields({
         />
       );
     case "fill":
+    case "stroke":
       if (Array.isArray(value)) {
-        // A gradient fill: one color and opacity per stop.
+        // A gradient: one color and opacity per stop.
         const set = (i: number, patch: Partial<StopPaint>) =>
           onChange(value.map((v, k) => (k === i ? { ...v, ...patch } : v)));
         return (
@@ -192,8 +193,6 @@ function ValueFields({
           </>
         );
       }
-    // falls through: a solid fill is a color, like a stroke
-    case "stroke":
       return (
         <ColorField
           label={PROP_LABELS[prop]}
